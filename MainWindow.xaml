@@ -575,12 +575,40 @@
                                 </Border>
                             </Grid>
                         </Border>
-                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="1" Margin="12,0,22,0" VerticalAlignment="Center">
                             <TextBlock x:Name="PeekHeader" Foreground="{StaticResource Dim}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="PeekTitle" Foreground="{StaticResource Fg}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="PeekBody" Foreground="#C7C7CC" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
+
+                    <Button x:Name="PeekClose" Content="&#xE711;" Click="PeekClose_Click" Cursor="Arrow"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,12,0"
+                            Width="22" Height="22" FontSize="9" ToolTip="Delete notification">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource IconBtn}">
+                                <Setter Property="Opacity" Value="0"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMouseOver, ElementName=PeekView}" Value="True">
+                                        <Setter Property="Opacity" Value="1"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid Background="Transparent">
+                                    <Ellipse x:Name="bg" Fill="#2EFFFFFF"/>
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bg" Property="Fill" Value="#FF453A"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </Grid>
 
                 <Grid x:Name="ExpandedView" Width="540" Height="214" HorizontalAlignment="Center" VerticalAlignment="Top"

@@ -75,7 +75,7 @@ public partial class MainWindow : Window
         ApplyShape();
 
         _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!_dragging) GoTo(Mode.Collapsed); };
-        _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); if (_mode == Mode.Peek && !Notch.IsMouseOver) GoTo(Mode.Collapsed); };
+        _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); if (_mode == Mode.Peek && !Notch.IsMouseOver && !_peekPressed) GoTo(Mode.Collapsed); };
         _tick.Tick += (_, _) => OnTick();
         _notifTimer.Tick += async (_, _) => await PollNotificationsAsync();
         _weatherTimer.Tick += async (_, _) => await RefreshWeatherAsync();
@@ -94,7 +94,7 @@ public partial class MainWindow : Window
         Notch.MouseLeave += (_, _) =>
         {
             _peekExpandTimer.Stop();
-            if (_dragging) return;
+            if (_dragging || _peekPressed) return;
             if (_mode == Mode.Peek) { _peekTimer.Interval = TimeSpan.FromSeconds(1.5); _peekTimer.Start(); }
             else _collapseTimer.Start();
         };
@@ -105,12 +105,46 @@ public partial class MainWindow : Window
             SelectTab(NotifTab);
             GoTo(Mode.Expanded);
         };
+        PeekView.MouseLeftButtonDown += (_, e) =>
+        {
+            if (IsInsideButton(e.OriginalSource as DependencyObject)) return;
+            _peekPressed = true;
+            _peekPress = e.GetPosition(this);
+            _peekDragDy = 0;
+            _peekExpandTimer.Stop();
+            _peekTimer.Stop();
+            PeekView.CaptureMouse();
+            e.Handled = true;
+        };
+        PeekView.MouseMove += (_, e) =>
+        {
+            if (!_peekPressed) return;
+            _peekDragDy = Math.Min(0, e.GetPosition(this).Y - _peekPress.Y);
+            if (_peekDragDy > -4) return;
+            _h.Value = _h.Target = Math.Max(CollapsedSize.Height, PeekSize.Height + _peekDragDy);
+            _h.Velocity = 0;
+            ApplyShape();
+        };
         PeekView.MouseLeftButtonUp += (_, e) =>
         {
+            if (!_peekPressed) return;
+            _peekPressed = false;
+            PeekView.ReleaseMouseCapture();
             e.Handled = true;
-            _peekExpandTimer.Stop();
-            if (_peekItem != null) OpenNotification(_peekItem);
+            var p = e.GetPosition(this);
+            double moved = Math.Abs(p.X - _peekPress.X) + Math.Abs(p.Y - _peekPress.Y);
+
+            if (_peekDragDy < -18) DismissPeek();
+            else if (moved < 6) { if (_peekItem != null) OpenNotification(_peekItem); }
+            else
+            {
+                _h.Target = PeekSize.Height;
+                StartAnimating();
+                _peekTimer.Interval = TimeSpan.FromSeconds(1.5);
+                _peekTimer.Start();
+            }
         };
+        PeekClose.MouseEnter += (_, _) => _peekExpandTimer.Stop();
         DragEnter += OnDragEnterFiles;
         DragOver += (_, e) => { e.Effects = DragDropEffects.Copy; e.Handled = true; _collapseTimer.Stop(); };
         DragLeave += (_, _) => { if (!_dragging) _collapseTimer.Start(); };
@@ -849,6 +883,31 @@ private async Task PollNotificationsAsync()
 
     private NotifItem? _peekItem;
     private readonly DispatcherTimer _peekExpandTimer = new() { Interval = TimeSpan.FromMilliseconds(900) };
+    private bool _peekPressed;
+    private Point _peekPress;
+    private double _peekDragDy;
+
+    private void DismissPeek()
+    {
+        _peekTimer.Stop();
+        _peekExpandTimer.Stop();
+        GoTo(Mode.Collapsed);
+    }
+
+    private void PeekClose_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (_peekItem is { } item)
+        {
+            _notifs.Remove(item.Id);
+            if (NotifList.ItemsSource is List<NotifItem> list)
+                ShowNotifList(list.Where(n => n.Id != item.Id).ToList());
+            if (_unseen > 0 && --_unseen == 0) ClearBadge();
+            else if (_unseen > 0) NotifBadgeText.Text = _unseen > 9 ? "9+" : _unseen.ToString();
+            _peekItem = null;
+        }
+        DismissPeek();
+    }
 
     private void OpenNotification(NotifItem item)
     {

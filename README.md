@@ -24,7 +24,8 @@
 - **System** – CPU, memory (GB used), battery (time left) and iOS-style volume and brightness sliders (drag, click or scroll; brightness works on laptop displays).
 - **Calendar** – big clock, today's date and the current month.
 - **Weather** – your city, hourly forecast, UV index, wind and humidity.
-- **Notifications** – banners drop out of the notch; click one to open what it points to (e.g. the screenshot you just took). Clear one or all.
+- **Notifications** – banners drop out of the notch; click one to open what it points to (e.g. the screenshot you just took),
+  swipe it up to put it away (it stays in the list) or hit its ✕ to delete it. Clear one or all from the Notifications tab.
 - **Stays out of your way** – the collapsed pill lets clicks through to the window beneath, hides over maximized and fullscreen windows (rest the mouse at the top edge to reveal it), and `Win + Alt + N` hides/shows it anytime.
 - **Starts with Windows** and installs like a regular app (Start menu entry, uninstall from Settings).
 
@@ -66,6 +67,8 @@ dotnet run -c Release
 | Switch tabs | Click the icons in the top bar |
 | Keep a file | Drag it onto the notch; drag it out again to copy it anywhere |
 | Open a notification | Click the banner or the item in the Notifications tab |
+| Put a banner away | Drag it up (it stays in the Notifications tab) |
+| Delete a banner's notification | Hover the banner and click its ✕ |
 | Reveal over a maximized window | Rest the mouse at the very top edge of the screen |
 | Hide / show | `Win + Alt + N` |
 | Settings | Right-click the open notch |

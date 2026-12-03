@@ -84,7 +84,7 @@ public static class NotificationActivator
         catch { return null; }
     }
 
-[ComImport, Guid("53E31837-6600-4A81-9395-75CFFE746F94"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport, Guid("53E31837-6600-4A81-9395-75CFFE746F94"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface INotificationActivationCallback
     {
         void Activate([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
@@ -114,7 +114,7 @@ public static class NotificationActivator
         catch { return false; }
     }
 
-[ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IApplicationActivationManager
     {
         [PreserveSig]

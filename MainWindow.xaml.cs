@@ -169,7 +169,7 @@ public partial class MainWindow : Window
         };
     }
 
-protected override void OnSourceInitialized(EventArgs e)
+    protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         _hwnd = new WindowInteropHelper(this).Handle;
@@ -362,7 +362,7 @@ protected override void OnSourceInitialized(EventArgs e)
         Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
     }
 
-private void GoTo(Mode mode)
+    private void GoTo(Mode mode)
     {
         if (_mode == mode) return;
         _mode = mode;
@@ -458,7 +458,7 @@ private void GoTo(Mode mode)
         view.BeginAnimation(OpacityProperty, a);
     }
 
-private void Tab_Click(object sender, RoutedEventArgs e) => SelectTab(int.Parse((string)((Button)sender).Tag));
+    private void Tab_Click(object sender, RoutedEventArgs e) => SelectTab(int.Parse((string)((Button)sender).Tag));
 
     private readonly Spring _tabX = new(0) { Stiffness = 380, Damping = 30 };
     private const double TabSlot = 46;
@@ -504,7 +504,7 @@ private void Tab_Click(object sender, RoutedEventArgs e) => SelectTab(int.Parse(
         move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, dur) { EasingFunction = ease });
     }
 
-private void UpdateWeatherPanel()
+    private void UpdateWeatherPanel()
     {
         if (!_weather.HasData)
         {
@@ -551,7 +551,7 @@ private void UpdateWeatherPanel()
     private static string Deg(double t) =>
         ((int)Math.Round(t, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture) + "°";
 
-private void OnTick()
+    private void OnTick()
     {
         var now = DateTime.Now;
         PillTime.Text = now.ToString("HH:mm");
@@ -586,7 +586,7 @@ private void OnTick()
 
     private static string Fmt(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
 
-private void UpdatePillBattery()
+    private void UpdatePillBattery()
     {
         int pct = _stats.BatteryPercent;
         if (pct < 0) { PillBattery.Visibility = Visibility.Collapsed; return; }
@@ -611,7 +611,7 @@ private void UpdatePillBattery()
         UpdateWeatherPanel();
     }
 
-private void UpdateMedia()
+    private void UpdateMedia()
     {
         TitleText.Text = _media.Title.Length > 0 ? _media.Title : "Nothing playing";
         ArtistText.Text = _media.Artist;
@@ -681,7 +681,7 @@ private void UpdateMedia()
     private void Next_Click(object s, RoutedEventArgs e) => _media.Next();
     private void Prev_Click(object s, RoutedEventArgs e) => _media.Previous();
 
-private void UpdateSystemPanel()
+    private void UpdateSystemPanel()
     {
         _stats.Update();
 
@@ -810,7 +810,7 @@ private void UpdateSystemPanel()
         e.Handled = true;
     }
 
-private void BuildCalendar(bool force)
+    private void BuildCalendar(bool force)
     {
         var today = DateTime.Today;
         if (!force && _calBuiltFor == today) return;
@@ -851,7 +851,7 @@ private void BuildCalendar(bool force)
         };
     }
 
-private async Task PollNotificationsAsync()
+    private async Task PollNotificationsAsync()
     {
         var res = await _notifs.PollAsync();
         if (res is not { } r) return;
@@ -962,7 +962,7 @@ private async Task PollNotificationsAsync()
         NotifBadge.Visibility = Visibility.Collapsed;
     }
 
-private void OnDragEnterFiles(object sender, DragEventArgs e)
+    private void OnDragEnterFiles(object sender, DragEventArgs e)
     {
         _collapseTimer.Stop();
         GoTo(Mode.Expanded);
@@ -1033,7 +1033,7 @@ private void OnDragEnterFiles(object sender, DragEventArgs e)
         }
     }
 
-private void AutoStart_Click(object sender, RoutedEventArgs e)
+    private void AutoStart_Click(object sender, RoutedEventArgs e)
     {
         _settings.AutoStart = AutoStartItem.IsChecked;
         _settings.Save();

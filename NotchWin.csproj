@@ -14,7 +14,9 @@
     <AssemblyTitle>NotchWin</AssemblyTitle>
     <Description>A notch for Windows: music, files, system, calendar, weather and notifications.</Description>
     <Version>1.0.0</Version>
-    <Copyright>© 2026</Copyright>
+    <Authors>Srecko Ivanovic</Authors>
+    <Company>Srecko Ivanovic</Company>
+    <Copyright>© 2026 Srecko Ivanovic</Copyright>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' != ''">

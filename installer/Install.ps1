@@ -36,7 +36,7 @@ New-Item -Path $uninstKey -Force | Out-Null
 $props = @{
     DisplayName          = 'NotchWin'
     DisplayVersion       = $version
-    Publisher            = 'NotchWin'
+    Publisher            = 'Srecko Ivanovic'
     DisplayIcon          = "$exe,0"
     InstallLocation      = $dest
     UninstallString      = $uninstallCmd

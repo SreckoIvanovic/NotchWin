@@ -39,9 +39,16 @@
 | **File shelf** | **Notification banner** |
 | ![File shelf](docs/screenshots/files.png) | ![Notification banner](docs/screenshots/notification.png) |
 
-## Install
+## Download
 
-Requirements: Windows 10 (19041+) or Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build.
+**[⬇ Download the latest NotchWin.exe](https://github.com/SreckoIvanovic/NotchWin/releases/latest)**: Windows 10 (19041+) or Windows 11, x64.
+
+A single self-contained file (about 80 MB, .NET included), with nothing else to install. Run it and the notch appears at the top of your screen.
+Windows SmartScreen may warn that the publisher is unknown, because the app is not code-signed: click **More info → Run anyway**.
+
+## Build from source
+
+Requirements: Windows 10 (19041+) or Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
 git clone https://github.com/SreckoIvanovic/NotchWin.git
@@ -115,3 +122,7 @@ NotchWin/
 ├── installer/                  Install.ps1 / Uninstall.ps1
 └── Install.cmd                 one-click install / update
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Srecko Ivanovic

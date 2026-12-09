@@ -14,6 +14,21 @@ internal static class NativeMethods
     [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
+    private const int APPMODEL_ERROR_NO_PACKAGE = 15700;
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetCurrentPackageFullName(ref int length, System.Text.StringBuilder? packageFullName);
+
+    /// <summary>True when running from an MSIX package (the Microsoft Store build).</summary>
+    public static bool IsPackaged()
+    {
+        try
+        {
+            int length = 0;
+            return GetCurrentPackageFullName(ref length, null) != APPMODEL_ERROR_NO_PACKAGE;
+        }
+        catch { return false; } // very old Windows without the API
+    }
+
     public const int GWL_STYLE = -16;
     public const long WS_CAPTION = 0x00C00000;
     public const uint MONITOR_DEFAULTTONEAREST = 2;

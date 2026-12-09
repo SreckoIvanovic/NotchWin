@@ -1,0 +1,40 @@
+# NotchWin privacy policy
+
+*Last updated: December 9, 2026*
+
+NotchWin is a desktop app that runs entirely on your computer. It has no account, no ads, no analytics and no telemetry,
+and the developer does not collect or receive any of your data.
+
+## What stays on your computer
+
+NotchWin reads the following to show it in the notch. None of it is stored elsewhere or sent anywhere:
+
+- **Notifications.** Windows notifications are read with your permission (Windows asks the first time).
+  To open a clicked notification, NotchWin reads a temporary local copy of the Windows notification database.
+- **Media.** The title, artist, album art and playback state that apps report to Windows.
+- **System information.** CPU and memory usage, battery level, volume and display brightness.
+- **Files you drop on the notch.** Only their names and paths are kept, and only while the app is running.
+
+Your settings (`settings.json`) and a small diagnostic log (`log.txt`) are saved in `%APPDATA%\NotchWin` on your computer.
+They are never uploaded.
+
+## What is sent over the internet
+
+The only network requests NotchWin makes are for the weather:
+
+- **Your approximate location.** If you allow location access in Windows, NotchWin rounds the coordinates to about 1 km and sends them to
+  [Open-Meteo](https://open-meteo.com/en/terms) (weather forecast) and [OpenStreetMap Nominatim](https://osmfoundation.org/wiki/Privacy_Policy)
+  (the name of your city).
+- **Your city.** If you set a city in the settings instead, its name is sent to Open-Meteo's geocoding service.
+
+These services receive the request like any website does (including your IP address) under their own privacy policies.
+If you don't allow location access and set no city, NotchWin makes no network requests.
+
+## Your choices
+
+- Turn off notification or location access at any time in **Windows Settings → Privacy & security**.
+- Uninstalling NotchWin removes the app. To also remove its settings and log, delete `%APPDATA%\NotchWin`.
+
+## Contact
+
+Questions or concerns: open an issue at <https://github.com/SreckoIvanovic/NotchWin/issues>.

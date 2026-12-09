@@ -44,9 +44,16 @@ public static class AutoStart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Name = "NotchWin";
+    private const string StartupTaskId = "NotchWinStartup"; // must match the TaskId in store/AppxManifest.xml
 
     public static void Apply(bool enabled)
     {
+        if (NativeMethods.IsPackaged())
+        {
+            _ = ApplyPackagedAsync(enabled);
+            return;
+        }
+
         var exe = Environment.ProcessPath;
         try
         {
@@ -66,6 +73,27 @@ public static class AutoStart
             }
             catch { }
         });
+    }
+
+    // Store (MSIX) build: a packaged app can't use the Run key or Task Scheduler (its exe lives in
+    // WindowsApps), so it uses the startup task declared in the package manifest instead.
+    private static async Task ApplyPackagedAsync(bool enabled)
+    {
+        try
+        {
+            var task = await Windows.ApplicationModel.StartupTask.GetAsync(StartupTaskId);
+            if (enabled)
+            {
+                var state = await task.RequestEnableAsync();
+                Log.Write($"Startup task: {state}");
+            }
+            else
+            {
+                task.Disable();
+                Log.Write("Startup task disabled");
+            }
+        }
+        catch (Exception ex) { Log.Write("Startup task failed: " + ex.Message); }
     }
 
     private static void CreateLogonTask(string exe)

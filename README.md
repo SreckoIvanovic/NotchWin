@@ -46,6 +46,13 @@
 A single self-contained file (about 80 MB, .NET included), with nothing else to install. Run it and the notch appears at the top of your screen.
 Windows SmartScreen may warn that the publisher is unknown, because the app is not code-signed: click **More info → Run anyway**.
 
+Or install it with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add sreckoivanovic https://github.com/SreckoIvanovic/scoop-bucket
+scoop install notchwin
+```
+
 ## Build from source
 
 Requirements: Windows 10 (19041+) or Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).

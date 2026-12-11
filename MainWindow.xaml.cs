@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -358,8 +359,28 @@ public partial class MainWindow : Window
 
     private void PlaceWindow()
     {
-        Top = 0;
-        Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
+        // SystemParameters.PrimaryScreenWidth is measured in the DPI the process started with, so it
+        // goes stale when the display scale changes while the app runs (the notch drifts sideways).
+        // Use the primary monitor's physical pixels and this window's current DPI instead.
+        var mi = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+        var mon = NativeMethods.MonitorFromPoint(default, NativeMethods.MONITOR_DEFAULTTOPRIMARY);
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (mon == IntPtr.Zero || !NativeMethods.GetMonitorInfo(mon, ref mi) || scale <= 0)
+        {
+            Top = 0;
+            Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
+            return;
+        }
+        double monLeft = mi.rcMonitor.Left / scale;
+        double monWidth = (mi.rcMonitor.Right - mi.rcMonitor.Left) / scale;
+        Top = mi.rcMonitor.Top / scale;
+        Left = monLeft + (monWidth - Width) / 2;
+    }
+
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        Dispatcher.BeginInvoke(PlaceWindow);
     }
 
     private void GoTo(Mode mode)

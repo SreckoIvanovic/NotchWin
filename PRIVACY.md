@@ -15,7 +15,7 @@ NotchWin reads the following to show it in the notch. None of it is stored elsew
 - **System information.** CPU and memory usage, battery level, volume and display brightness.
 - **Files you drop on the notch.** Only their names and paths are kept, and only while the app is running.
 
-Your settings (`settings.json`) and a small diagnostic log (`log.txt`) are saved in `%APPDATA%\NotchWin` on your computer.
+Your settings (`settings.json`) and a small diagnostic log (`log.txt`) are saved on your computer, in `%APPDATA%\NotchWin` (or, for the Microsoft Store version, in the app's own folder under `%LOCALAPPDATA%\Packages`).
 They are never uploaded.
 
 ## What is sent over the internet
@@ -33,7 +33,7 @@ If you don't allow location access and set no city, NotchWin makes no network re
 ## Your choices
 
 - Turn off notification or location access at any time in **Windows Settings → Privacy & security**.
-- Uninstalling NotchWin removes the app. To also remove its settings and log, delete `%APPDATA%\NotchWin`.
+- Uninstalling NotchWin removes the app. The Microsoft Store version also removes its settings and log; for the other versions, delete `%APPDATA%\NotchWin`.
 
 ## Contact
 

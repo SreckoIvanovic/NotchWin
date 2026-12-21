@@ -68,7 +68,6 @@ Music tab while a song plays, System tab, Weather tab, a notification banner, th
 NotchWin is a full-trust desktop app (WPF, .NET). Restricted capabilities:
 
 - runFullTrust: the app is a Win32 desktop app.
-- unvirtualizedResources: file-system write virtualization is disabled so the settings file in %APPDATA%\NotchWin is the real file; the "Settings" menu item opens it in Notepad for the user to edit (e.g. to set a weather city).
 
 Other capabilities: userNotificationListener (shows the user's Windows notifications in the notch, after the user allows it), location (approximate location for the weather forecast, rounded to ~1 km), internetClient (weather data from Open-Meteo).
 

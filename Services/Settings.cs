@@ -12,8 +12,11 @@ public sealed class Settings
 
     public string City { get; set; } = "";
 
-    private static readonly string Dir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NotchWin");
+    // The Store (MSIX) build keeps its files in the package's own LocalState folder, a real path that Notepad can open.
+    // Writes to %APPDATA% would be redirected there by the package, so "Settings…" would open a different file.
+    public static readonly string Dir = NativeMethods.IsPackaged()
+        ? Windows.Storage.ApplicationData.Current.LocalFolder.Path
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NotchWin");
     public static string FilePath => Path.Combine(Dir, "settings.json");
 
     public static Settings Load()
@@ -142,8 +145,7 @@ public static class AutoStart
 
 public static class Log
 {
-    private static readonly string FilePath =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NotchWin", "log.txt");
+    private static readonly string FilePath = Path.Combine(Settings.Dir, "log.txt");
     private static readonly object Gate = new();
 
     public static void Write(string msg)

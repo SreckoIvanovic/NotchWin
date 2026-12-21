@@ -41,6 +41,10 @@
 
 ## Download
 
+**[Get NotchWin from the Microsoft Store](https://apps.microsoft.com/detail/9P9Q5R62G2FV)**: the easiest way. It installs and updates automatically, with no SmartScreen warning.
+
+Or download the standalone version:
+
 **[⬇ Download the latest NotchWin.exe](https://github.com/SreckoIvanovic/NotchWin/releases/latest)**: Windows 10 (19041+) or Windows 11, x64.
 
 A single self-contained file (about 80 MB, .NET included), with nothing else to install. Run it and the notch appears at the top of your screen.

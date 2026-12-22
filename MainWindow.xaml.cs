@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private readonly NotificationService _notifs = new();
     private readonly WeatherService _weather = new();
     private readonly Settings _settings = Settings.Load();
+    private SettingsWindow? _settingsWindow;
     private readonly ObservableCollection<ShelfItem> _shelf = new();
 
     private readonly DispatcherTimer _collapseTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -297,9 +298,8 @@ public partial class MainWindow : Window
 
     private void AutoHide_Click(object sender, RoutedEventArgs e)
     {
-        _settings.AutoHide = AutoHideItem.IsChecked;
-        _settings.Save();
-        ApplyVisibility();
+        bool on = AutoHideItem.IsChecked;
+        ChangeSettings(s => s.AutoHide = on);
     }
 
     private IntPtr _hwnd;
@@ -620,6 +620,11 @@ public partial class MainWindow : Window
     {
         bool ok = await _weather.RefreshAsync(_settings.City) && _weather.HasData;
         _weatherTimer.Interval = ok ? TimeSpan.FromMinutes(15) : TimeSpan.FromSeconds(30);
+        if (!_weather.HasData)
+        {
+            PillWeather.Visibility = Visibility.Collapsed;
+            UpdateWeatherPanel();
+        }
         if (!ok) return;
         WeatherIcons.Draw(WeatherCanvas, _weather.Kind, _weather.IsDay);
         PillTemp.Text = Formatting.Degrees(_weather.Temperature);
@@ -1051,16 +1056,55 @@ public partial class MainWindow : Window
 
     private void AutoStart_Click(object sender, RoutedEventArgs e)
     {
-        _settings.AutoStart = AutoStartItem.IsChecked;
-        _settings.Save();
-        AutoStart.Apply(_settings.AutoStart);
+        bool on = AutoStartItem.IsChecked;
+        ChangeSettings(s => s.AutoStart = on);
+    }
+
+    private void ChangeSettings(Action<Settings> change)
+    {
+        var (autoStart, city) = (_settings.AutoStart, _settings.City);
+        _settings.Change(change);
+
+        AutoStartItem.IsChecked = _settings.AutoStart;
+        AutoHideItem.IsChecked = _settings.AutoHide;
+        _settingsWindow?.ShowValues(_settings);
+        if (_settings.AutoStart != autoStart) AutoStart.Apply(_settings.AutoStart);
+        if (_settings.City != city) _ = RefreshWeatherAsync();
+        ApplyVisibility();
+    }
+
+    private async Task<string> SetCityAsync(string city)
+    {
+        if (city.Length > 0)
+        {
+            try
+            {
+                if (await _weather.FindCityAsync(city) == null) return $"No city called “{city}” was found.";
+            }
+            catch (Exception ex)
+            {
+                Log.Write("City lookup failed: " + ex.Message);
+                return "The city could not be looked up. Check your internet connection.";
+            }
+        }
+
+        ChangeSettings(s => s.City = city);
+        await RefreshWeatherAsync();
+        return _weather.HasData ? $"Showing the weather for {_weather.City}."
+            : city.Length > 0 ? "Saved. The weather will appear once it can be loaded."
+            : "Saved, but your Windows location isn't available. Turn it on in Windows Settings, or enter a city.";
     }
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
     {
-        // Only create the file: saving over it would discard edits made by hand since NotchWin started
-        if (!System.IO.File.Exists(Settings.FilePath)) _settings.Save();
-        try { Process.Start(new ProcessStartInfo("notepad.exe", $"\"{Settings.FilePath}\"") { UseShellExecute = true }); } catch { }
+        if (_settingsWindow == null)
+        {
+            _settingsWindow = new SettingsWindow(_settings, ChangeSettings, SetCityAsync);
+            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.Show();
+        }
+        if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
+        _settingsWindow.Activate();
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Application.Current.Shutdown();

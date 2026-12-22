@@ -14,6 +14,9 @@ internal static class NativeMethods
     [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
+    public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
+
     private const int APPMODEL_ERROR_NO_PACKAGE = 15700;
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetCurrentPackageFullName(ref int length, System.Text.StringBuilder? packageFullName);

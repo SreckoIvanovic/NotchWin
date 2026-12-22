@@ -11,8 +11,14 @@ public sealed record HourForecast(DateTime Time, double Temp, WeatherKind Kind, 
 
 public sealed class WeatherService
 {
-    private static readonly HttpClient Http = CreateClient();
+    private static readonly HttpClient SharedHttp = CreateClient();
+    private readonly HttpClient _http;
     private (double lat, double lon)? _loc;
+    private string _locFor = "";
+    private int _request;
+
+    public WeatherService() : this(SharedHttp) { }
+    internal WeatherService(HttpClient http) => _http = http;
 
     public bool HasData { get; private set; }
     public string City { get; private set; } = "";
@@ -37,10 +43,19 @@ public sealed class WeatherService
 
     public async Task<bool> RefreshAsync(string? city)
     {
+        int request = ++_request;
+        city = city?.Trim() ?? "";
         try
         {
-            if (_loc == null) await ResolveLocationAsync(city);
-            if (_loc is not { } loc) return false;
+            if (_loc == null || _locFor != city)
+            {
+                HasData = false; // what is loaded belongs to the previous city
+                var place = await ResolveLocationAsync(city);
+                if (request != _request) return HasData; // the city changed meanwhile: the newer refresh takes over
+                if (place is not { } found) return false;
+                (_loc, _locFor, City) = ((found.Lat, found.Lon), city, found.Name);
+            }
+            var loc = _loc.Value;
 
             var url = string.Format(CultureInfo.InvariantCulture,
                 "https://api.open-meteo.com/v1/forecast?latitude={0:F2}&longitude={1:F2}" +
@@ -49,7 +64,9 @@ public sealed class WeatherService
                 "&daily=temperature_2m_max,temperature_2m_min,uv_index_max" +
                 "&timezone=auto&forecast_days=2",
                 loc.lat, loc.lon);
-            Apply(await Http.GetStringAsync(url));
+            var json = await _http.GetStringAsync(url);
+            if (request != _request) return HasData;
+            Apply(json);
             return true;
         }
         catch { return false; }
@@ -95,43 +112,41 @@ public sealed class WeatherService
         HasData = true;
     }
 
-    private async Task ResolveLocationAsync(string? city)
+    internal sealed record Place(double Lat, double Lon, string Name);
+
+    /// <summary>Null when no such city exists; throws when the lookup itself fails (e.g. offline).</summary>
+    internal async Task<Place?> FindCityAsync(string city)
     {
-        if (!string.IsNullOrWhiteSpace(city))
-        {
-            try
-            {
-                var url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" + Uri.EscapeDataString(city.Trim());
-                using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
-                if (doc.RootElement.TryGetProperty("results", out var res) && res.GetArrayLength() > 0)
-                {
-                    _loc = (res[0].GetProperty("latitude").GetDouble(), res[0].GetProperty("longitude").GetDouble());
-                    City = res[0].GetProperty("name").GetString() ?? city.Trim();
-                    return;
-                }
-            }
-            catch { }
-        }
+        var url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" + Uri.EscapeDataString(city);
+        using var doc = JsonDocument.Parse(await _http.GetStringAsync(url));
+        if (!doc.RootElement.TryGetProperty("results", out var res) || res.GetArrayLength() == 0) return null;
+        return new Place(res[0].GetProperty("latitude").GetDouble(), res[0].GetProperty("longitude").GetDouble(),
+            res[0].GetProperty("name").GetString() ?? city);
+    }
+
+    private async Task<Place?> ResolveLocationAsync(string city)
+    {
+        // Offline this throws and the refresh is retried, instead of settling for the Windows location
+        if (city.Length > 0 && await FindCityAsync(city) is { } place) return place;
 
         try
         {
-            if (await Geolocator.RequestAccessAsync() != GeolocationAccessStatus.Allowed) return;
+            if (await Geolocator.RequestAccessAsync() != GeolocationAccessStatus.Allowed) return null;
             var g = new Geolocator { DesiredAccuracy = PositionAccuracy.Default };
-            var p = await g.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(15));
-            _loc = (p.Coordinate.Point.Position.Latitude, p.Coordinate.Point.Position.Longitude);
-            City = await ReverseGeocodeAsync(_loc.Value) ?? "My Location";
+            var p = (await g.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(15))).Coordinate.Point.Position;
+            return new Place(p.Latitude, p.Longitude, await ReverseGeocodeAsync((p.Latitude, p.Longitude)) ?? "My Location");
         }
-        catch { }
+        catch { return null; }
     }
 
-    private static async Task<string?> ReverseGeocodeAsync((double lat, double lon) loc)
+    private async Task<string?> ReverseGeocodeAsync((double lat, double lon) loc)
     {
         try
         {
             var url = string.Format(CultureInfo.InvariantCulture,
                 "https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=en&lat={0:F2}&lon={1:F2}",
                 loc.lat, loc.lon);
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+            using var doc = JsonDocument.Parse(await _http.GetStringAsync(url));
             if (!doc.RootElement.TryGetProperty("address", out var a)) return null;
             foreach (var key in new[] { "city", "town", "village", "municipality", "county" })
                 if (a.TryGetProperty(key, out var v) && v.GetString() is { Length: > 0 } s) return s;

@@ -19,7 +19,9 @@ Free and open source, with no account, ads or tracking.
 
 ## What's new in this version
 
-First release.
+• New settings window: start with Windows, auto-hide and your weather city in one place
+• Changing the city takes effect right away, without a restart
+• Fixed: a typo in the settings file no longer resets all your settings
 
 ## Product features (one per line)
 

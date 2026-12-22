@@ -12,8 +12,8 @@ public sealed class Settings
 
     public string City { get; set; } = "";
 
-    // The Store (MSIX) build keeps its files in the package's own LocalState folder, a real path that Notepad can open.
-    // Writes to %APPDATA% would be redirected there by the package, so "Settings…" would open a different file.
+    // The Store (MSIX) build keeps its files in the package's own LocalState folder, a real path that people can
+    // open. Writes to %APPDATA% would be redirected by the package, so the file would not be where it seems to be.
     public static readonly string Dir = NativeMethods.IsPackaged()
         ? Windows.Storage.ApplicationData.Current.LocalFolder.Path
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NotchWin");
@@ -30,25 +30,45 @@ public sealed class Settings
             return s;
         }
 
-        // People edit this file by hand, so a typo must not cost them their settings: run on the defaults, leave the
-        // file as it is and keep a copy, because the next change made in the menu saves over it.
+        return TryRead(path, log) ?? new Settings();
+    }
+
+    /// <summary>Makes one change and saves it, on top of what the file holds now: it may have been edited by hand meanwhile.</summary>
+    public void Change(Action<Settings> change) => Change(FilePath, change, Log.Write);
+
+    internal void Change(string path, Action<Settings> change, Action<string>? log = null)
+    {
+        if (File.Exists(path) && TryRead(path, log) is { } current)
+        {
+            AutoStart = current.AutoStart;
+            AutoHide = current.AutoHide;
+            City = current.City;
+        }
+        change(this);
+        Save(path);
+    }
+
+    /// <summary>
+    /// Null when the file can't be used. A typo must not cost people their settings, so an invalid file is left as it is
+    /// and kept as a copy too, because the next change saves over it.
+    /// </summary>
+    private static Settings? TryRead(string path, Action<string>? log)
+    {
         try
         {
-            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) ?? new Settings();
+            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path));
         }
         catch (JsonException ex)
         {
-            log?.Invoke("settings.json is not valid, using the defaults: " + ex.Message);
+            log?.Invoke("settings.json is not valid: " + ex.Message);
             try { File.Copy(path, InvalidCopyPath(path), overwrite: true); }
             catch (Exception copyEx) { log?.Invoke("Could not keep a copy of settings.json: " + copyEx.Message); }
         }
-        catch (Exception ex) { log?.Invoke("settings.json could not be read, using the defaults: " + ex.Message); }
-        return new Settings();
+        catch (Exception ex) { log?.Invoke("settings.json could not be read: " + ex.Message); }
+        return null;
     }
 
     internal static string InvalidCopyPath(string path) => Path.ChangeExtension(path, ".invalid.json");
-
-    public void Save() => Save(FilePath);
 
     internal void Save(string path)
     {

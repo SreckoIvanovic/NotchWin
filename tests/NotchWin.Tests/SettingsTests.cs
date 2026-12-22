@@ -87,6 +87,43 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void A_change_keeps_edits_made_by_hand_while_running()
+    {
+        var s = Settings.Load(FilePath);
+        Write("""{ "AutoStart": false, "City": "Maribor" }""");
+
+        s.Change(FilePath, x => x.AutoHide = false);
+
+        foreach (var result in new[] { s, Settings.Load(FilePath) })
+        {
+            Assert.False(result.AutoStart);
+            Assert.False(result.AutoHide);
+            Assert.Equal("Maribor", result.City);
+        }
+    }
+
+    [Fact]
+    public void A_change_over_a_typo_keeps_the_running_settings_and_a_copy()
+    {
+        const string typo = """{ "City": "Graz """;
+        var s = new Settings { City = "Maribor" };
+        Write(typo);
+
+        s.Change(FilePath, x => x.AutoHide = false);
+
+        Assert.Equal("Maribor", Settings.Load(FilePath).City);
+        Assert.Equal(typo, File.ReadAllText(Settings.InvalidCopyPath(FilePath)));
+    }
+
+    [Fact]
+    public void A_change_creates_a_missing_file()
+    {
+        new Settings().Change(FilePath, x => x.City = "Beč");
+
+        Assert.Equal("Beč", Settings.Load(FilePath).City);
+    }
+
+    [Fact]
     public void A_locked_file_is_left_alone()
     {
         const string json = """{ "City": "Maribor" }""";

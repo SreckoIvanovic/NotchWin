@@ -110,9 +110,10 @@ Right-click the open notch for:
 
 - **Start with Windows** – on by default.
 - **Auto-hide over maximized / fullscreen windows** – on by default.
-- **Settings (weather city)…** – opens `%APPDATA%\NotchWin\settings.json`. Set `"City"` (e.g. `"Ljubljana"`) to use a fixed city
-  instead of your Windows location, then restart NotchWin. If the file has a typo, NotchWin starts with the defaults and keeps
-  your version as `settings.invalid.json` next to it.
+- **Settings…** – the same options in a window, plus the weather city. Leave the city empty to use your Windows location.
+
+The settings are stored in `%APPDATA%\NotchWin\settings.json`. If you edit the file by hand, restart NotchWin afterwards. If it has
+a typo, NotchWin uses the defaults and keeps your version as `settings.invalid.json` next to it.
 
 ## How it works
 
@@ -132,6 +133,7 @@ NotchWin/
 ├── MainWindow.xaml(.cs)        the notch: pill, tabs, animations, auto-hide
 ├── Spring.cs                   damped spring used for all motion
 ├── WeatherIcons.cs             vector weather icons
+├── SettingsWindow.xaml(.cs)    settings window
 ├── Formatting.cs               temperatures, durations and calendar layout as text
 ├── Services/
 │   ├── MediaService.cs         now playing + controls

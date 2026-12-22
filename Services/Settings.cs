@@ -19,20 +19,34 @@ public sealed class Settings
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NotchWin");
     public static string FilePath => Path.Combine(Dir, "settings.json");
 
-    public static Settings Load() => Load(FilePath);
+    public static Settings Load() => Load(FilePath, Log.Write);
 
-    internal static Settings Load(string path)
+    internal static Settings Load(string path, Action<string>? log = null)
     {
+        if (!File.Exists(path))
+        {
+            var s = new Settings();
+            s.Save(path);
+            return s;
+        }
+
+        // People edit this file by hand, so a typo must not cost them their settings: run on the defaults, leave the
+        // file as it is and keep a copy, because the next change made in the menu saves over it.
         try
         {
-            if (File.Exists(path))
-                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) ?? new Settings();
+            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) ?? new Settings();
         }
-        catch { }
-        var s = new Settings();
-        s.Save(path);
-        return s;
+        catch (JsonException ex)
+        {
+            log?.Invoke("settings.json is not valid, using the defaults: " + ex.Message);
+            try { File.Copy(path, InvalidCopyPath(path), overwrite: true); }
+            catch (Exception copyEx) { log?.Invoke("Could not keep a copy of settings.json: " + copyEx.Message); }
+        }
+        catch (Exception ex) { log?.Invoke("settings.json could not be read, using the defaults: " + ex.Message); }
+        return new Settings();
     }
+
+    internal static string InvalidCopyPath(string path) => Path.ChangeExtension(path, ".invalid.json");
 
     public void Save() => Save(FilePath);
 

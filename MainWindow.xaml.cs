@@ -1058,7 +1058,8 @@ public partial class MainWindow : Window
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
     {
-        _settings.Save();
+        // Only create the file: saving over it would discard edits made by hand since NotchWin started
+        if (!System.IO.File.Exists(Settings.FilePath)) _settings.Save();
         try { Process.Start(new ProcessStartInfo("notepad.exe", $"\"{Settings.FilePath}\"") { UseShellExecute = true }); } catch { }
     }
 

@@ -111,7 +111,8 @@ Right-click the open notch for:
 - **Start with Windows** – on by default.
 - **Auto-hide over maximized / fullscreen windows** – on by default.
 - **Settings (weather city)…** – opens `%APPDATA%\NotchWin\settings.json`. Set `"City"` (e.g. `"Ljubljana"`) to use a fixed city
-  instead of your Windows location.
+  instead of your Windows location, then restart NotchWin. If the file has a typo, NotchWin starts with the defaults and keeps
+  your version as `settings.invalid.json` next to it.
 
 ## How it works
 

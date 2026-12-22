@@ -67,5 +67,45 @@ public sealed class SettingsTests : IDisposable
 
         Assert.True(s.AutoStart);
         Assert.Equal("", s.City);
+        Assert.Equal(content, File.ReadAllText(FilePath));
+    }
+
+    [Fact]
+    public void A_typo_survives_the_next_save_as_a_copy()
+    {
+        const string typo = """{ "AutoHide": false, "City": "Maribor }""";
+        Write(typo);
+        var log = new List<string>();
+
+        var s = Settings.Load(FilePath, log.Add);
+        s.AutoHide = false;
+        s.Save(FilePath);
+
+        Assert.Equal(typo, File.ReadAllText(Settings.InvalidCopyPath(FilePath)));
+        Assert.False(Settings.Load(FilePath).AutoHide);
+        Assert.Single(log);
+    }
+
+    [Fact]
+    public void A_locked_file_is_left_alone()
+    {
+        const string json = """{ "City": "Maribor" }""";
+        Write(json);
+
+        using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Equal("", Settings.Load(FilePath).City);
+
+        Assert.Equal(json, File.ReadAllText(FilePath));
+        Assert.False(File.Exists(Settings.InvalidCopyPath(FilePath)));
+    }
+
+    [Fact]
+    public void A_valid_file_leaves_no_copy()
+    {
+        Write("""{ "City": "Maribor" }""");
+
+        Assert.Equal("Maribor", Settings.Load(FilePath).City);
+
+        Assert.False(File.Exists(Settings.InvalidCopyPath(FilePath)));
     }
 }

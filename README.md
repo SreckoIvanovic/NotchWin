@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/SreckoIvanovic/NotchWin/actions/workflows/ci.yml"><img src="https://github.com/SreckoIvanovic/NotchWin/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/pill.png" alt="Collapsed notch: battery, clock and weather" width="440">
 </p>
 
@@ -77,6 +81,12 @@ To just run it from source:
 dotnet run -c Release
 ```
 
+To run the tests:
+
+```powershell
+dotnet test tests/NotchWin.Tests
+```
+
 ## Usage
 
 | Action | How |
@@ -121,6 +131,7 @@ NotchWin/
 ├── MainWindow.xaml(.cs)        the notch: pill, tabs, animations, auto-hide
 ├── Spring.cs                   damped spring used for all motion
 ├── WeatherIcons.cs             vector weather icons
+├── Formatting.cs               temperatures, durations and calendar layout as text
 ├── Services/
 │   ├── MediaService.cs         now playing + controls
 │   ├── AudioService.cs         system volume
@@ -130,6 +141,7 @@ NotchWin/
 │   ├── NotificationActivator.cs opens a clicked notification
 │   ├── WeatherService.cs       weather + forecast
 │   └── Settings.cs             settings, start with Windows, log
+├── tests/NotchWin.Tests/       unit tests (xUnit)
 ├── installer/                  Install.ps1 / Uninstall.ps1
 └── Install.cmd                 one-click install / update
 ```

@@ -21,7 +21,7 @@ public sealed class SystemStats
             ulong i = idle.Value, total = kernel.Value + user.Value;
             ulong dIdle = i - _lastIdle, dTotal = total - _lastTotal;
             if (_lastTotal != 0 && dTotal > 0)
-                CpuPercent = (int)Math.Clamp(100.0 * (dTotal - dIdle) / dTotal, 0, 100);
+                CpuPercent = BusyPercent(dIdle, dTotal);
             _lastIdle = i;
             _lastTotal = total;
         }
@@ -36,6 +36,9 @@ public sealed class SystemStats
 
         UpdateBattery();
     }
+
+    internal static int BusyPercent(ulong idle, ulong total) =>
+        (int)Math.Clamp(100.0 * (total - idle) / total, 0, 100);
 
     public void UpdateBattery()
     {

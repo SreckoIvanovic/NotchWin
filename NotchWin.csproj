@@ -34,6 +34,15 @@
     <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.11" />
   </ItemGroup>
 
+  <!-- The tests live in this folder tree but are a separate project -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NotchWin.Tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="Assets\NotchWin.ico" />
     <None Include="installer\**" />

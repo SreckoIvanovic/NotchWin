@@ -533,9 +533,9 @@ public partial class MainWindow : Window
             return;
         }
         WxCity.Text = _weather.City.Length > 0 ? _weather.City : "My Location";
-        WxTemp.Text = Deg(_weather.Temperature);
+        WxTemp.Text = Formatting.Degrees(_weather.Temperature);
         WxCond.Text = _weather.Condition;
-        WxHiLo.Text = $"H:{Deg(_weather.High)}   L:{Deg(_weather.Low)}";
+        WxHiLo.Text = $"H:{Formatting.Degrees(_weather.High)}   L:{Formatting.Degrees(_weather.Low)}";
 
         double uv = _weather.UvIndex;
         string uvLevel = uv < 3 ? "Low" : uv < 6 ? "Moderate" : uv < 8 ? "High" : "Very High";
@@ -560,7 +560,7 @@ public partial class MainWindow : Window
             cell.Children.Add(new Viewbox { Width = 20, Height = 20, Margin = new Thickness(0, 4, 0, 4), Child = canvas });
             cell.Children.Add(new TextBlock
             {
-                Text = Deg(h.Temp),
+                Text = Formatting.Degrees(h.Temp),
                 Foreground = Brushes.White,
                 FontSize = 13, FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -568,9 +568,6 @@ public partial class MainWindow : Window
             WxHourly.Children.Add(cell);
         }
     }
-
-    private static string Deg(double t) =>
-        ((int)Math.Round(t, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture) + "°";
 
     private void OnTick()
     {
@@ -590,9 +587,9 @@ public partial class MainWindow : Window
                 {
                     SeekSlider.Maximum = Math.Max(1, dur.TotalSeconds);
                     SeekSlider.Value = pos.TotalSeconds;
-                    PosText.Text = Fmt(pos);
+                    PosText.Text = Formatting.Duration(pos);
                 }
-                DurText.Text = Fmt(dur);
+                DurText.Text = Formatting.Duration(dur);
                 break;
             case 2:
                 UpdateSystemPanel();
@@ -604,8 +601,6 @@ public partial class MainWindow : Window
                 break;
         }
     }
-
-    private static string Fmt(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
 
     private void UpdatePillBattery()
     {
@@ -627,7 +622,7 @@ public partial class MainWindow : Window
         _weatherTimer.Interval = ok ? TimeSpan.FromMinutes(15) : TimeSpan.FromSeconds(30);
         if (!ok) return;
         WeatherIcons.Draw(WeatherCanvas, _weather.Kind, _weather.IsDay);
-        PillTemp.Text = Deg(_weather.Temperature);
+        PillTemp.Text = Formatting.Degrees(_weather.Temperature);
         PillWeather.Visibility = Visibility.Visible;
         UpdateWeatherPanel();
     }
@@ -695,7 +690,7 @@ public partial class MainWindow : Window
     private void Seek_MouseUp(object sender, MouseButtonEventArgs e)
     {
         _media.Seek(TimeSpan.FromSeconds(SeekSlider.Value));
-        PosText.Text = Fmt(TimeSpan.FromSeconds(SeekSlider.Value));
+        PosText.Text = Formatting.Duration(TimeSpan.FromSeconds(SeekSlider.Value));
     }
 
     private void PlayPause_Click(object s, RoutedEventArgs e) => _media.PlayPause();
@@ -844,7 +839,7 @@ public partial class MainWindow : Window
             CalGrid.Children.Add(Cell(h, dim: true, highlight: false));
 
         var first = new DateTime(today.Year, today.Month, 1);
-        int offset = ((int)first.DayOfWeek + 6) % 7;
+        int offset = Formatting.MondayOffset(first);
         for (int i = 0; i < offset; i++) CalGrid.Children.Add(new TextBlock());
         int days = DateTime.DaysInMonth(today.Year, today.Month);
         for (int d = 1; d <= days; d++)

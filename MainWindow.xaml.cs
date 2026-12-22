@@ -303,7 +303,7 @@ public partial class MainWindow : Window
     }
 
     private IntPtr _hwnd;
-    private readonly DispatcherTimer _hoverPoll = new() { Interval = TimeSpan.FromMilliseconds(30) };
+    private readonly DispatcherTimer _hoverPoll = new() { Interval = HoverPolling.Fast };
     private DateTime? _hoverSince;
     private static readonly TimeSpan HoverDelay = TimeSpan.FromMilliseconds(220);
     private static readonly TimeSpan RevealDelay = TimeSpan.FromMilliseconds(300);
@@ -316,12 +316,22 @@ public partial class MainWindow : Window
         NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(ex));
     }
 
+    private void SetHoverInterval(TimeSpan interval)
+    {
+        if (_hoverPoll.Interval != interval) _hoverPoll.Interval = interval; // setting it restarts the timer
+    }
+
     private void PollHover()
     {
-        if (_hidden || !NativeMethods.GetCursorPos(out var cp)) { _hoverSince = null; return; }
+        if (_hidden || !NativeMethods.GetCursorPos(out var cp)) { _hoverSince = null; SetHoverInterval(HoverPolling.Slow); return; }
         var src = PresentationSource.FromVisual(this);
         if (src?.CompositionTarget == null) return;
         var p = src.CompositionTarget.TransformFromDevice.Transform(new Point(cp.X, cp.Y));
+
+        double left = Left + (Width - CollapsedSize.Width) / 2;
+        SetHoverInterval(_mode == Mode.Collapsed
+            ? HoverPolling.IntervalFor(p, new Rect(left, Top, CollapsedSize.Width, CollapsedSize.Height))
+            : HoverPolling.Fast);
 
         if (_mode == Mode.Expanded)
         {
@@ -336,7 +346,6 @@ public partial class MainWindow : Window
         bool autoHidden = !_shown;
         if (autoHidden && _fg == FgState.Fullscreen) { _hoverSince = null; return; }
 
-        double left = Left + (Width - CollapsedSize.Width) / 2;
         double hotHeight = autoHidden ? 3 : CollapsedSize.Height;
         bool over = p.X >= left && p.X <= left + CollapsedSize.Width && p.Y >= Top && p.Y <= Top + hotHeight;
 
@@ -602,9 +611,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private (int Percent, bool Charging)? _shownBattery;
+
     private void UpdatePillBattery()
     {
         int pct = _stats.BatteryPercent;
+        // Runs every second, and new brushes make WPF redraw the window even when they have the same color
+        if (_shownBattery == (pct, _stats.Charging)) return;
+        _shownBattery = (pct, _stats.Charging);
+
         if (pct < 0) { PillBattery.Visibility = Visibility.Collapsed; return; }
         PillBattery.Visibility = Visibility.Visible;
 
@@ -877,7 +892,8 @@ public partial class MainWindow : Window
         var res = await _notifs.PollAsync();
         if (res is not { } r) return;
 
-        ShowNotifList(r.all);
+        // Rebuilding an unchanged list every two seconds costs CPU and resets the scroll position
+        if (NotifList.ItemsSource is not List<NotifItem> shown || !shown.SequenceEqual(r.all)) ShowNotifList(r.all);
         if (r.fresh.Count == 0) return;
         var latest = r.fresh.OrderByDescending(n => n.Time).First();
 

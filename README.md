@@ -126,6 +126,18 @@ a typo, NotchWin uses the defaults and keeps your version as `settings.invalid.j
   (Windows' built-in SQLite) and activates it the same way Windows does.
 - Start with Windows uses a per-user Task Scheduler sign-in task plus the classic `Run` entry as a fallback.
 
+### CPU use at rest
+
+With the notch collapsed and the laptop charging, NotchWin uses about 1 % of one CPU core, down from 3.3 % in version 1.0.2:
+
+| | 1.0.2 | Now |
+|---|---|---|
+| CPU time per second | 33 ms | 10 ms |
+| CPU cycles per second | 81 million | 25 million |
+
+The mouse is polled every 30 ms only near the pill and every 100 ms elsewhere, and the battery icon and the notification list
+are redrawn only when they change. Averages of three copies of each version running side by side for 50 seconds (Intel Core i5-1335U).
+
 ## Project structure
 
 ```
@@ -134,6 +146,7 @@ NotchWin/
 ├── Spring.cs                   damped spring used for all motion
 ├── WeatherIcons.cs             vector weather icons
 ├── SettingsWindow.xaml(.cs)    settings window
+├── HoverPolling.cs             how often to check the mouse position
 ├── Formatting.cs               temperatures, durations and calendar layout as text
 ├── Services/
 │   ├── MediaService.cs         now playing + controls

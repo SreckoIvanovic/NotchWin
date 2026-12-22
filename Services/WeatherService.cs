@@ -49,45 +49,50 @@ public sealed class WeatherService
                 "&daily=temperature_2m_max,temperature_2m_min,uv_index_max" +
                 "&timezone=auto&forecast_days=2",
                 loc.lat, loc.lon);
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
-            var root = doc.RootElement;
-
-            var cur = root.GetProperty("current");
-            Temperature = cur.GetProperty("temperature_2m").GetDouble();
-            int code = cur.GetProperty("weather_code").GetInt32();
-            Kind = FromWmo(code);
-            Condition = Describe(code);
-            IsDay = cur.GetProperty("is_day").GetInt32() == 1;
-            Humidity = (int)Math.Round(cur.GetProperty("relative_humidity_2m").GetDouble());
-            WindKmh = cur.GetProperty("wind_speed_10m").GetDouble();
-            var nowLocal = DateTime.Parse(cur.GetProperty("time").GetString()!, CultureInfo.InvariantCulture);
-
-            var daily = root.GetProperty("daily");
-            High = daily.GetProperty("temperature_2m_max")[0].GetDouble();
-            Low = daily.GetProperty("temperature_2m_min")[0].GetDouble();
-            UvIndex = daily.GetProperty("uv_index_max")[0].ValueKind == JsonValueKind.Number
-                ? daily.GetProperty("uv_index_max")[0].GetDouble() : 0;
-
-            var hourly = root.GetProperty("hourly");
-            var times = hourly.GetProperty("time");
-            var temps = hourly.GetProperty("temperature_2m");
-            var codes = hourly.GetProperty("weather_code");
-            var days = hourly.GetProperty("is_day");
-            var list = new List<HourForecast>();
-            var thisHour = new DateTime(nowLocal.Year, nowLocal.Month, nowLocal.Day, nowLocal.Hour, 0, 0);
-            for (int i = 0; i < times.GetArrayLength() && list.Count < 6; i++)
-            {
-                var t = DateTime.Parse(times[i].GetString()!, CultureInfo.InvariantCulture);
-                if (t < thisHour) continue;
-                list.Add(new HourForecast(t, temps[i].GetDouble(), FromWmo(codes[i].GetInt32()), days[i].GetInt32() == 1));
-            }
-            Hourly = list;
-
-            UpdatedAt = DateTime.Now;
-            HasData = true;
+            Apply(await Http.GetStringAsync(url));
             return true;
         }
         catch { return false; }
+    }
+
+    internal void Apply(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+
+        var cur = root.GetProperty("current");
+        Temperature = cur.GetProperty("temperature_2m").GetDouble();
+        int code = cur.GetProperty("weather_code").GetInt32();
+        Kind = FromWmo(code);
+        Condition = Describe(code);
+        IsDay = cur.GetProperty("is_day").GetInt32() == 1;
+        Humidity = (int)Math.Round(cur.GetProperty("relative_humidity_2m").GetDouble());
+        WindKmh = cur.GetProperty("wind_speed_10m").GetDouble();
+        var nowLocal = DateTime.Parse(cur.GetProperty("time").GetString()!, CultureInfo.InvariantCulture);
+
+        var daily = root.GetProperty("daily");
+        High = daily.GetProperty("temperature_2m_max")[0].GetDouble();
+        Low = daily.GetProperty("temperature_2m_min")[0].GetDouble();
+        UvIndex = daily.GetProperty("uv_index_max")[0].ValueKind == JsonValueKind.Number
+            ? daily.GetProperty("uv_index_max")[0].GetDouble() : 0;
+
+        var hourly = root.GetProperty("hourly");
+        var times = hourly.GetProperty("time");
+        var temps = hourly.GetProperty("temperature_2m");
+        var codes = hourly.GetProperty("weather_code");
+        var days = hourly.GetProperty("is_day");
+        var list = new List<HourForecast>();
+        var thisHour = new DateTime(nowLocal.Year, nowLocal.Month, nowLocal.Day, nowLocal.Hour, 0, 0);
+        for (int i = 0; i < times.GetArrayLength() && list.Count < 6; i++)
+        {
+            var t = DateTime.Parse(times[i].GetString()!, CultureInfo.InvariantCulture);
+            if (t < thisHour) continue;
+            list.Add(new HourForecast(t, temps[i].GetDouble(), FromWmo(codes[i].GetInt32()), days[i].GetInt32() == 1));
+        }
+        Hourly = list;
+
+        UpdatedAt = DateTime.Now;
+        HasData = true;
     }
 
     private async Task ResolveLocationAsync(string? city)
@@ -135,7 +140,7 @@ public sealed class WeatherService
         return null;
     }
 
-    private static WeatherKind FromWmo(int code) => code switch
+    internal static WeatherKind FromWmo(int code) => code switch
     {
         0 => WeatherKind.Clear,
         1 or 2 => WeatherKind.PartlyCloudy,
@@ -149,7 +154,7 @@ public sealed class WeatherService
         _ => WeatherKind.Cloudy,
     };
 
-    private static string Describe(int code) => code switch
+    internal static string Describe(int code) => code switch
     {
         0 => "Clear",
         1 => "Mostly Clear",

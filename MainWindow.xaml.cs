@@ -847,7 +847,7 @@ public partial class MainWindow : Window
         if (_locked) return; // it comes when they are back
         _timerSeen = true;
         if (_hidden) return; // people who bring the notch back see it there
-        ShowBanner(new NotifItem(0, "Timer", "Time is up", Formatting.Minutes((int)_timer.Length.TotalMinutes) + " have passed.", _timer.End, Tile.Of("\uE916", Palette.Black[Tone.Orange].Color)),
+        ShowBanner(new NotifItem(0, "Timer", "Time is up", $"The timer ran for {Formatting.Minutes((int)_timer.Length.TotalMinutes)}.", _timer.End, Tile.Of("\uE916", Palette.Black[Tone.Orange].Color)),
             NotchTab.Calendar, RingTime);
     }
 

@@ -169,7 +169,7 @@ internal static class Stills
             }
         }
         var rings = Demo.Notch();
-        rings.ShowBanner(new NotifItem(0, "Timer", "Time is up", "25 min have passed.", Demo.Now, Tile.Of("\uE916", Palette.Black[Tone.Orange].Color)), canRemove: false);
+        rings.ShowBanner(new NotifItem(0, "Timer", "Time is up", "The timer ran for 25 min.", Demo.Now, Tile.Of("\uE916", Palette.Black[Tone.Orange].Color)), canRemove: false);
         Shot("timer-banner", rings);
 
         foreach (var (name, message) in new (string, Message)[]

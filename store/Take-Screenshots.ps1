@@ -27,7 +27,7 @@ $scale  = [Input]::GetDpiForSystem() / 96.0
 $cx     = $screen.X + [int]($screen.Width / 2)
 $tabY   = $screen.Y + [int](26 * $scale)
 # Tab icon offsets from the centre of the screen, in 100 % pixels
-$tabs = [ordered]@{ music = -113; files = -68; system = -23; calendar = 23; weather = 68; notifications = 113 }
+$tabs = [ordered]@{ music = -126; controls = -84; files = -42; system = 0; calendar = 42; weather = 84; notifications = 126 }
 
 function Save-Screen([string]$name) {
     $bmp = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
@@ -47,7 +47,7 @@ for ($i = $Countdown; $i -gt 0; $i--) { Write-Host "Switch to the clean desktop 
 Start-Sleep -Milliseconds 1800
 
 $n = 1
-foreach ($shot in 'music', 'system', 'weather', 'calendar') {
+foreach ($shot in 'music', 'controls', 'system', 'weather', 'calendar') {
     [Input]::Click($cx + [int]($tabs[$shot] * $scale), $tabY)
     Start-Sleep -Milliseconds 1200
     Save-Screen "$n-$shot"

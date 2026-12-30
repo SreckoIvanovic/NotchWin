@@ -11,7 +11,7 @@ namespace NotchWin.Views;
 /// <summary>Closed is the small pill, Banner shows a notification that has just arrived and Open has the tabs.</summary>
 internal enum NotchMode { Closed, Banner, Open }
 
-internal enum NotchTab { Music, Files, System, Calendar, Weather, Notifications }
+internal enum NotchTab { Music, Controls, Files, System, Calendar, Weather, Notifications }
 
 internal sealed partial class NotchView : UserControl
 {
@@ -24,6 +24,7 @@ internal sealed partial class NotchView : UserControl
     private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint;
     private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot;
     private readonly Page[] _pages;
+    private readonly (SwitchTile Tile, Spring Lit)[] _switches;
 
     private NowPlaying _track = NowPlaying.Nothing;
     private bool _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched;
@@ -58,8 +59,9 @@ internal sealed partial class NotchView : UserControl
         // The cover grows exactly as fast as it moves, or it would seem to drift
         foreach (var s in _cover.Springs) (s.Stiffness, s.Damping) = (_coverSide.Stiffness, _coverSide.Damping);
 
-        _pages = new FrameworkElement[] { MusicPage, FilesPage, SystemPage, CalendarPage, WeatherPage, NotificationsPage }.Select(v => new Page(v, Motion)).ToArray();
+        _pages = new FrameworkElement[] { MusicPage, ControlsPage, FilesPage, SystemPage, CalendarPage, WeatherPage, NotificationsPage }.Select(v => new Page(v, Motion)).ToArray();
         _pages[0].Opacity.Value = _pages[0].Opacity.Target = 1;
+        _switches = ControlsPage.Tiles.Select(t => (t, Motion.Add(0, 0.004, stiffness: 420, damping: 42))).ToArray();
         ShowSelected();
 
         Cover.Click += () => { if (Mode == NotchMode.Open) SelectTab(NotchTab.Music); };
@@ -174,6 +176,19 @@ internal sealed partial class NotchView : UserControl
         if (before == (_hasBattery, _batteryLow, text)) return;
         PercentMark.Text = text;
         Refresh(animate: before._batteryLow != _batteryLow);
+    }
+
+    public void ShowControls(SwitchState wifi, SwitchState bluetooth, SwitchState keepAwake, SwitchState batterySaver)
+    {
+        ControlsPage.Show(wifi, bluetooth, keepAwake, batterySaver);
+        bool changed = false;
+        foreach (var (tile, lit) in _switches)
+        {
+            double target = tile.IsChecked == true ? 1 : 0;
+            changed |= lit.Target != target;
+            lit.Target = target;
+        }
+        if (changed) Refresh(animate: Mode == NotchMode.Open && Tab == NotchTab.Controls);
     }
 
     public void ShowWeather(WeatherService w, bool fahrenheit)
@@ -351,6 +366,7 @@ internal sealed partial class NotchView : UserControl
         double open = Math.Clamp((_open.Value - 0.3) / 0.6, 0, 1);
         PagesScale.ScaleX = PagesScale.ScaleY = 0.9 + 0.1 * Math.Clamp(_open.Value, 0, 1);
         foreach (var p in _pages) p.Apply(open);
+        foreach (var (tile, lit) in _switches) tile.Lit = lit.Value;
 
         Show(Banner, Math.Clamp((_banner.Value - 0.5) / 0.4, 0, 1));
         // While it is pushed up it leaves through the top

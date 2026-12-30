@@ -52,6 +52,7 @@
                     <ScaleTransform x:Name="PagesScale"/>
                 </Grid.RenderTransform>
                 <v:MusicView x:Name="MusicPage"/>
+                <v:ControlsView x:Name="ControlsPage"/>
                 <v:FilesView x:Name="FilesPage"/>
                 <v:SystemView x:Name="SystemPage"/>
                 <v:CalendarView x:Name="CalendarPage"/>
@@ -61,7 +62,7 @@
 
             <v:BannerView x:Name="Banner"/>
 
-            <Grid x:Name="Tabs" Width="252" Height="30">
+            <Grid x:Name="Tabs" Width="294" Height="30">
                 <Border Width="38" Height="28" CornerRadius="14" Background="#2C2C31" HorizontalAlignment="Left" Margin="2,0,0,0">
                     <Border.RenderTransform>
                         <TranslateTransform x:Name="TabIndicator"/>
@@ -69,6 +70,7 @@
                 </Border>
                 <UniformGrid x:Name="TabButtons" Rows="1">
                     <RadioButton Style="{StaticResource Tab}" Content="&#xE8D6;" ToolTip="Music" AutomationProperties.Name="Music" Click="Tab_Click"/>
+                    <RadioButton Style="{StaticResource Tab}" Content="&#xE9E9;" ToolTip="Controls" AutomationProperties.Name="Controls" Click="Tab_Click"/>
                     <RadioButton Style="{StaticResource Tab}" Content="&#xE8B7;" ToolTip="Files" AutomationProperties.Name="Files" Click="Tab_Click"/>
                     <RadioButton Style="{StaticResource Tab}" Content="&#xE9D9;" ToolTip="System" AutomationProperties.Name="System" Click="Tab_Click"/>
                     <RadioButton Style="{StaticResource Tab}" Content="&#xE787;" ToolTip="Calendar" AutomationProperties.Name="Calendar" Click="Tab_Click"/>

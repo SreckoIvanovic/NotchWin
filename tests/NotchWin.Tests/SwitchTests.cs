@@ -71,6 +71,26 @@ public class SwitchTests
         Assert.Null(s.On);
     }
 
+    public static TheoryData<bool?, string[], string> Radios => new()
+    {
+        { null, new[] { "Headphones" }, "Not available" },
+        { false, new[] { "Headphones" }, "Off" }, // Windows still lists it
+        { true, Array.Empty<string>(), "Not connected" },
+        { true, new[] { "Headphones" }, "Headphones" },
+        { true, new[] { "Headphones", "Mouse", "Keyboard" }, "3 devices" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Radios))]
+    public void A_radio_says_what_it_is_connected_to(bool? on, string[] names, string expected) =>
+        Assert.Equal(new SwitchState(on, expected), SwitchState.Of(on, names));
+
+    [Theory]
+    [InlineData(null, "No battery")]
+    [InlineData(true, "On")]
+    [InlineData(false, "Off")]
+    public void The_others_say_how_they_are(bool? on, string expected) => Assert.Equal(expected, SwitchState.Of(on, missing: "No battery").Text);
+
     [Fact]
     public void The_PC_stays_awake_only_as_long_as_it_is_on()
     {

@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using NotchWin.Services;
 using NotchWin.Views;
+using Windows.Devices.Radios;
 
 namespace NotchWin;
 
@@ -32,6 +33,9 @@ public partial class MainWindow : Window
     private readonly MediaService _media = new();
     private readonly AudioService _audio = new();
     private readonly BrightnessService _brightness = new();
+    private readonly RadioService _radios = new();
+    private readonly KeepAwake _keepAwake = new();
+    private readonly BatterySaver _saver;
     private readonly SystemStats _stats = new();
     private readonly NotificationService _notifs = new();
     private readonly WeatherService _weather = new();
@@ -44,6 +48,7 @@ public partial class MainWindow : Window
     public MainWindow(Settings settings)
     {
         _settings = settings;
+        _saver = new BatterySaver(settings.SaverLevel, own => settings.Change(s => s.SaverLevel = own));
         InitializeComponent();
         ShowSettings();
 
@@ -62,6 +67,11 @@ public partial class MainWindow : Window
         Notch.MusicPage.Repeat += _media.CycleRepeat;
         Notch.MusicPage.Seek += _media.Seek;
         _media.Changed += () => Dispatcher.BeginInvoke(ShowTrack);
+
+        Notch.ControlsPage.WifiSwitched += on => _ = SwitchRadioAsync(RadioKind.WiFi, on);
+        Notch.ControlsPage.BluetoothSwitched += on => _ = SwitchRadioAsync(RadioKind.Bluetooth, on);
+        Notch.ControlsPage.KeepAwakeSwitched += on => { _keepAwake.On = on; ShowControls(); };
+        Notch.ControlsPage.BatterySaverSwitched += on => _ = SwitchSaverAsync(on);
 
         Notch.SystemPage.VolumeChanged += v => { _audio.Muted = false; _audio.Volume = v; };
         Notch.SystemPage.MuteToggled += () => { _audio.Muted = !_audio.Muted; Notch.SystemPage.ShowVolume(_audio.Volume, _audio.Muted); };
@@ -88,6 +98,8 @@ public partial class MainWindow : Window
         _rounds.Every(TimeSpan.FromSeconds(1), OnTick);
         if (_settings.FirstRun) Welcome();
         _ = _brightness.RefreshAsync();
+        _ = ShowRadiosAsync();
+        _rounds.Every(TimeSpan.FromSeconds(3), () => { if (Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Controls) _ = ShowRadiosAsync(); });
         await _media.InitAsync();
         await _notifs.InitAsync();
         await PollNotificationsAsync();
@@ -138,6 +150,7 @@ public partial class MainWindow : Window
         _rounds.Stop();
         _beat.Stop();
         _audio.Dispose();
+        _saver.Dispose();
         base.OnClosed(e);
     }
 
@@ -410,6 +423,7 @@ public partial class MainWindow : Window
         if (Notch.Mode == NotchMode.Open)
         {
             if (Notch.Tab == NotchTab.Notifications) ShowUnread(0);
+            if (Notch.Tab == NotchTab.Controls) _ = ShowRadiosAsync();
             if (Notch.Tab == NotchTab.Files) _ = Notch.FilesPage.RemoveMissingAsync();
             ShowTab();
         }
@@ -451,6 +465,7 @@ public partial class MainWindow : Window
     private void OnTick()
     {
         _stats.Update();
+        _saver.Follow(_stats);
         Notch.ShowTime(DateTime.Now);
         Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging);
         if (_pausedSince is { } since && DateTime.UtcNow - since > PausedMusicStays) ShowTrack(); // it leaves the pill
@@ -467,6 +482,9 @@ public partial class MainWindow : Window
                 var (position, length) = _media.Timeline();
                 Notch.MusicPage.ShowTime(position, length);
                 break;
+            case NotchTab.Controls:
+                ShowControls();
+                break;
             case NotchTab.System:
                 Notch.SystemPage.Show(_stats);
                 Notch.SystemPage.ShowVolume(_audio.Volume, _audio.Muted);
@@ -477,6 +495,34 @@ public partial class MainWindow : Window
                 Notch.CalendarPage.Show(DateTime.Now);
                 break;
         }
+    }
+
+    private void ShowControls() => Notch.ShowControls(
+        SwitchState.Of(_radios.Wifi, _radios.Networks.Take(1).ToList()),
+        SwitchState.Of(_radios.Bluetooth, _radios.Devices),
+        SwitchState.Of(_keepAwake.On),
+        SwitchState.Of(_saver.On, missing: _stats.BatteryPercent < 0 ? "No battery" : "Only on battery"));
+
+    /// <summary>They can be switched in Windows as well, and what they are connected to comes and goes.</summary>
+    private async Task ShowRadiosAsync()
+    {
+        await _radios.RefreshAsync();
+        ShowControls();
+    }
+
+    private async Task SwitchRadioAsync(RadioKind kind, bool on)
+    {
+        var switching = _radios.SwitchAsync(kind, on);
+        ShowControls(); // at once, although Windows takes a moment
+        if (!await switching) OpenInWindows("ms-settings:privacy-radios");
+        ShowControls();
+    }
+
+    private async Task SwitchSaverAsync(bool on)
+    {
+        var switching = _saver.SwitchAsync(on);
+        ShowControls();
+        if (!await switching) OpenInWindows("ms-settings:batterysaver");
     }
 
     private async Task ShowBrightnessAsync()

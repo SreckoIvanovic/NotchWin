@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
 using NotchWin.Controls;
@@ -246,6 +249,48 @@ public class NotchViewTests(WpfThread wpf)
         page.Show(new NowPlaying { App = "Player" }, Brushes.White, playOpens: false);
         Assert.Equal("Not playing", page.TitleText.Text);
         Assert.True(page.PlayButton.IsEnabled); // it goes on with what it has
+    });
+
+    [Fact]
+    public void A_switch_asks_and_waits_for_the_answer() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        var page = notch.ControlsPage;
+        var asked = new List<(string, bool)>();
+        page.WifiSwitched += on => asked.Add(("Wi-Fi", on));
+        page.BluetoothSwitched += on => asked.Add(("Bluetooth", on));
+        page.KeepAwakeSwitched += on => asked.Add(("Keep awake", on));
+        page.BatterySaverSwitched += on => asked.Add(("Battery saver", on));
+        notch.ShowControls(new SwitchState(true, "Home"), SwitchState.Of(false), SwitchState.Of(true), SwitchState.Of(false));
+
+        // The way a screen reader does it
+        foreach (var tile in page.Tiles) ((IToggleProvider)new ToggleButtonAutomationPeer(tile)).Toggle();
+
+        Assert.Equal(new[] { ("Wi-Fi", false), ("Bluetooth", true), ("Keep awake", false), ("Battery saver", true) }, asked);
+        Assert.Equal(new bool?[] { true, false, true, false }, page.Tiles.Select(t => t.IsChecked));
+        Assert.Equal("Home", AutomationProperties.GetHelpText(page.Wifi));
+
+        notch.ShowControls(SwitchState.Of(null), SwitchState.Of(null), SwitchState.Of(false), SwitchState.Of(null));
+        Assert.Equal(new[] { false, false, true, false }, page.Tiles.Select(t => t.IsEnabled));
+    });
+
+    [Fact]
+    public void A_switch_lights_up_softly_where_it_can_be_seen() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        void Wifi(bool on) => notch.ShowControls(SwitchState.Of(on), SwitchState.Of(false), SwitchState.Of(false), SwitchState.Of(false));
+
+        Wifi(true);
+        Assert.Equal(1, notch.ControlsPage.Wifi.Lit); // the notch is closed
+
+        notch.SelectTab(NotchTab.Controls);
+        notch.GoTo(NotchMode.Open);
+        LayOut(notch);
+        Wifi(false);
+        notch.Motion.Step(1.0 / 60);
+        Assert.InRange(notch.ControlsPage.Wifi.Lit, 0.5, 0.999);
+        notch.Motion.Finish();
+        Assert.Equal(0, notch.ControlsPage.Wifi.Lit);
     });
 
     [Fact]

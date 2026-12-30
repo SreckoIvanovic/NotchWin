@@ -5,7 +5,8 @@ using Windows.UI.Notifications.Management;
 
 namespace NotchWin.Services;
 
-public sealed record NotifItem(uint Id, string App, string Title, string Body, DateTime Time, ImageSource? Icon)
+/// <param name="AppId">What Windows calls the app that sent it (its AppUserModelID); empty when it doesn't say.</param>
+public sealed record NotifItem(uint Id, string App, string Title, string Body, DateTime Time, ImageSource? Icon, string AppId = "")
 {
     public string Header => App.Length > 0 ? $"{App} · {When}" : When;
     private string When => Formatting.When(Time, DateTime.Now, CultureInfo.CurrentCulture);
@@ -117,10 +118,11 @@ public sealed class NotificationService
 
     private static async Task<NotifItem> ParseAsync(UserNotification n)
     {
-        string app = "";
+        string app = "", appId = "";
         ImageSource? icon = null;
         // Windows doesn't know every app that sends notifications, and then each of these can fail
         try { app = n.AppInfo?.DisplayInfo?.DisplayName ?? ""; } catch { }
+        try { appId = n.AppInfo?.AppUserModelId ?? ""; } catch { }
         try { icon = await ImageUtil.LoadAsync(n.AppInfo?.DisplayInfo?.GetLogo(new Windows.Foundation.Size(64, 64)), maxPixels: 96); } catch { }
 
         var texts = new List<string>();
@@ -134,6 +136,6 @@ public sealed class NotificationService
 
         string title = texts.FirstOrDefault() ?? (app.Length > 0 ? app : "Notification");
         string body = string.Join(" — ", texts.Skip(1));
-        return new NotifItem(n.Id, app, title, body, n.CreationTime.LocalDateTime, icon);
+        return new NotifItem(n.Id, app, title, body, n.CreationTime.LocalDateTime, icon, appId);
     }
 }

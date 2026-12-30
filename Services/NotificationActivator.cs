@@ -32,7 +32,9 @@ public static class NotificationActivator
 
     private static bool Activate(NotifItem item)
     {
-        if (ReadToast(item.Id) is not { } t) return false;
+        // The database isn't documented. If it changes, a click still opens the app, just not the exact message
+        var t = ReadToast(item.Id) ?? new ToastInfo(item.AppId, "", "foreground");
+        if (t.Aumid.Length == 0) return false;
 
         try
         {

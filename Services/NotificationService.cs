@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Media;
 using Windows.UI.Notifications;
 using Windows.UI.Notifications.Management;
@@ -6,7 +7,8 @@ namespace NotchWin.Services;
 
 public sealed record NotifItem(uint Id, string App, string Title, string Body, DateTime Time, ImageSource? Icon)
 {
-    public string Header => App.Length > 0 ? $"{App} · {Time:HH:mm}" : Time.ToString("HH:mm");
+    public string Header => App.Length > 0 ? $"{App} · {When}" : When;
+    private string When => Formatting.Clock(Time, CultureInfo.CurrentCulture);
     public bool HasBody => Body.Length > 0;
 }
 

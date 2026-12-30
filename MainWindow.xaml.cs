@@ -561,7 +561,7 @@ public partial class MainWindow : Window
             var cell = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             cell.Children.Add(new TextBlock
             {
-                Text = i == 0 ? "Now" : h.Time.ToString("HH"),
+                Text = i == 0 ? "Now" : Formatting.Hour(h.Time, CultureInfo.CurrentCulture),
                 Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
                 FontSize = 11, FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -581,7 +581,7 @@ public partial class MainWindow : Window
     private void OnTick()
     {
         var now = DateTime.Now;
-        PillTime.Text = now.ToString("HH:mm");
+        PillTime.Text = Formatting.Clock(now, CultureInfo.CurrentCulture);
 
         _stats.UpdateBattery();
         UpdatePillBattery();
@@ -604,7 +604,7 @@ public partial class MainWindow : Window
                 UpdateSystemPanel();
                 break;
             case 3:
-                BigClock.Text = now.ToString("HH:mm");
+                BigClock.Text = PillTime.Text;
                 DateText.Text = now.ToString("dddd, MMMM d", En);
                 BuildCalendar(force: false);
                 break;

@@ -1,7 +1,11 @@
+using System.Globalization;
+
 namespace NotchWin.Tests;
 
 public class FormattingTests
 {
+    private static readonly CultureInfo American = new("en-US", useUserOverride: false), Slovenian = new("sl-SI", useUserOverride: false);
+
     [Theory]
     [InlineData(21.4, "21°")]
     [InlineData(21.5, "22°")]
@@ -27,4 +31,27 @@ public class FormattingTests
     [InlineData(2026, 11, 1, 6)] // Sunday
     public void Calendar_weeks_start_on_Monday(int year, int month, int day, int expected) =>
         Assert.Equal(expected, Formatting.MondayOffset(new DateTime(year, month, day)));
+
+    [Fact]
+    public void The_time_follows_the_setting_of_Windows()
+    {
+        var t = new DateTime(2026, 12, 30, 15, 7, 0);
+        Assert.Equal("3:07", Formatting.Clock(t, American)); // without PM, which there is no room for
+        Assert.Equal("15:07", Formatting.Clock(t, Slovenian));
+        Assert.Equal("3 PM", Formatting.Hour(t, American));
+        Assert.Equal("15", Formatting.Hour(t, Slovenian));
+    }
+
+    [Theory]
+    [InlineData("H 'h' mm", "15 h 07")]
+    [InlineData("h:mm tt", "3:07")]
+    [InlineData("tt h:mm", "3:07")]
+    [InlineData("H", "15:07")] // one letter alone would mean something else to .NET
+    public void Any_time_format_that_Windows_allows_works(string pattern, string expected)
+    {
+        var culture = (CultureInfo)American.Clone();
+        culture.DateTimeFormat.ShortTimePattern = pattern;
+
+        Assert.Equal(expected, Formatting.Clock(new DateTime(2026, 12, 30, 15, 7, 0), culture));
+    }
 }

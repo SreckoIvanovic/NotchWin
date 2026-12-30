@@ -1,0 +1,31 @@
+<!-- A notification that has just arrived -->
+<UserControl x:Class="NotchWin.Views.BannerView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="420">
+    <Grid Margin="16,13,18,15">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="52"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Border Width="40" Height="40" CornerRadius="10.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0" Background="{StaticResource Smoke}">
+            <Border CornerRadius="10.5">
+                <Border.Background>
+                    <ImageBrush x:Name="Icon" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border.Background>
+            </Border>
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <Grid Margin="0,0,0,1">
+                <TextBlock x:Name="AppText" Style="{StaticResource Caption}" Margin="0,0,54,0"/>
+                <TextBlock x:Name="WhenText" Style="{StaticResource Caption}" Foreground="{StaticResource Faint}" HorizontalAlignment="Right"/>
+            </Grid>
+            <TextBlock x:Name="TitleText" Style="{StaticResource Strong}" FontSize="14"/>
+            <TextBlock x:Name="BodyText" Style="{StaticResource Body}" Foreground="#D2D2D8" TextWrapping="Wrap" MaxHeight="36"
+                       LineHeight="18" LineStackingStrategy="BlockLineHeight"/>
+        </StackPanel>
+        <Button x:Name="RemoveButton" Grid.Column="1" Style="{StaticResource SmallIconButton}" Content="&#xE711;" Background="{StaticResource Smoke}"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-6,0" Visibility="Hidden"
+                AutomationProperties.Name="Delete this notification" Click="Remove_Click"/>
+    </Grid>
+</UserControl>

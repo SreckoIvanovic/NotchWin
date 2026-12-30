@@ -157,7 +157,7 @@ public partial class MainWindow : Window
         };
         PeekClose.MouseEnter += (_, _) => _peekExpandTimer.Stop();
         DragEnter += OnDragEnterFiles;
-        DragOver += (_, e) => { e.Effects = DragDropEffects.Copy; e.Handled = true; _collapseTimer.Stop(); };
+        DragOver += (_, e) => { e.Effects = DropEffect(e); e.Handled = true; _collapseTimer.Stop(); };
         DragLeave += (_, _) => { if (!_dragging) _collapseTimer.Start(); };
         Drop += OnDropFiles;
 
@@ -1047,18 +1047,28 @@ public partial class MainWindow : Window
         NotifBadge.Visibility = Visibility.Collapsed;
     }
 
+    private static DragDropEffects DropEffect(DragEventArgs e) =>
+        // The shelf only remembers where a file is, so it never asks for a move: that would delete the file at its place
+        !e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.None
+        : e.AllowedEffects.HasFlag(DragDropEffects.Copy) ? DragDropEffects.Copy
+        : e.AllowedEffects & DragDropEffects.Link;
+
     private void OnDragEnterFiles(object sender, DragEventArgs e)
     {
+        e.Effects = DropEffect(e);
+        e.Handled = true;
+        if (e.Effects == DragDropEffects.None) return;
         _collapseTimer.Stop();
         GoTo(Mode.Expanded);
         SelectTab(1);
-        e.Effects = DragDropEffects.Copy;
-        e.Handled = true;
     }
 
     private void OnDropFiles(object sender, DragEventArgs e)
     {
-        if (_dragging) return;
+        // Left alone, it would answer with everything the source allows, and so with a move as well
+        e.Effects = DropEffect(e);
+        e.Handled = true;
+        if (e.Effects == DragDropEffects.None || _dragging) return;
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
         {
             foreach (var f in files)

@@ -26,12 +26,13 @@
 ## Features
 
 - **Live pill** – battery level (fills in proportion, green while charging), clock and the current outdoor weather.
+  While music plays, its cover and an equalizer that moves with the sound replace battery and weather.
 - **Smooth, spring-based animations** – the notch grows and shrinks like a real island; interrupting it mid-way stays fluid.
-- **Music** – title, artist, album art, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows.
-- **File shelf** – drop files on the notch, then drag them out anywhere later.
-- **System** – CPU, memory (GB used), battery (time left) and iOS-style volume and brightness sliders (drag, click or scroll; brightness works on laptop displays).
-- **Calendar** – big clock, today's date and the current month.
-- **Weather** – your city, hourly forecast, UV index, wind and humidity.
+- **Music** – title, artist, album art, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows. The notch glows in the color of the cover.
+- **File shelf** – drop files on the notch, then drag them out anywhere later, one by one or all at once.
+- **System** – CPU with a graph of the last minute, memory (GB used), battery (time left) and volume and brightness sliders (drag, click or scroll; brightness works on laptop displays).
+- **Calendar** – big clock, today's date and the month, with the months before and after it a scroll away.
+- **Weather** – your city, the next hours as a curve, UV index, wind and humidity, in °C or °F.
 - **Notifications** – banners drop out of the notch; click one to open what it points to (e.g. the screenshot you just took),
   swipe it up to put it away (it stays in the list) or hit its ✕ to delete it. Clear one or all from the Notifications tab.
 - **Stays out of your way** – the collapsed pill lets clicks through to the window beneath, hides over maximized and fullscreen windows (rest the mouse at the top edge to reveal it), and `Win + Alt + N` hides/shows it anytime.
@@ -98,8 +99,9 @@ dotnet test tests/NotchWin.Tests
 | Action | How |
 |---|---|
 | Open the notch | Rest the mouse on the pill for a moment |
-| Switch tabs | Click the icons in the top bar |
+| Switch tabs | Click the icons in the top bar, or scroll over it |
 | Keep a file | Drag it onto the notch; drag it out again to copy it anywhere |
+| Change volume or brightness | Drag, click or scroll the sliders in the System tab |
 | Open a notification | Click the banner or the item in the Notifications tab |
 | Put a banner away | Drag it up (it stays in the Notifications tab) |
 | Delete a banner's notification | Hover the banner and click its ✕ |

@@ -9,6 +9,7 @@ internal static class NativeMethods
     public const int WS_EX_TOOLWINDOW = 0x00000080;
     public const int WS_EX_TRANSPARENT = 0x00000020;
 
+    public const int WM_TIMECHANGE = 0x1E;
     public const int WM_SETTINGCHANGE = 0x001A;
     public const int SPI_SETWORKAREA = 0x002F;
 

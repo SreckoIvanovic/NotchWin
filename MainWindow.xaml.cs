@@ -186,6 +186,8 @@ public partial class MainWindow : Window
         if (msg == NativeMethods.WM_SETTINGCHANGE && wParam.ToInt32() == NativeMethods.SPI_SETWORKAREA) Dispatcher.BeginInvoke(PlaceWindow);
         // Another accent color, or from light to dark
         if (msg == NativeMethods.WM_SETTINGCHANGE && lParam != 0 && Marshal.PtrToStringUni(lParam) == "ImmersiveColorSet") Dispatcher.BeginInvoke(ShowTheme);
+        // The clock has been set, or the PC has travelled to another time zone
+        if (msg == NativeMethods.WM_TIMECHANGE) Dispatcher.BeginInvoke(() => { TimeZoneInfo.ClearCachedData(); OnTick(); });
         return IntPtr.Zero;
     }
 

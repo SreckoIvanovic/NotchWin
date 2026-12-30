@@ -91,9 +91,10 @@ public sealed class WeatherService
         WindKmh = cur.GetProperty("wind_speed_10m").GetDouble();
         var nowLocal = DateTime.Parse(cur.GetProperty("time").GetString()!, CultureInfo.InvariantCulture);
 
+        // The day's range is a forecast; what it is right now can lie outside of it
         var daily = root.GetProperty("daily");
-        High = daily.GetProperty("temperature_2m_max")[0].GetDouble();
-        Low = daily.GetProperty("temperature_2m_min")[0].GetDouble();
+        High = Math.Max(Temperature, daily.GetProperty("temperature_2m_max")[0].GetDouble());
+        Low = Math.Min(Temperature, daily.GetProperty("temperature_2m_min")[0].GetDouble());
         UvIndex = daily.GetProperty("uv_index_max")[0].ValueKind == JsonValueKind.Number
             ? daily.GetProperty("uv_index_max")[0].GetDouble() : 0;
 
@@ -108,7 +109,10 @@ public sealed class WeatherService
         {
             var t = DateTime.Parse(times[i].GetString()!, CultureInfo.InvariantCulture);
             if (t < thisHour) continue;
-            list.Add(new HourForecast(t, temps[i].GetDouble(), FromWmo(codes[i].GetInt32()), days[i].GetInt32() == 1));
+            // "Now" is the current weather, not what was forecast for this hour: the two differ often enough to look wrong
+            list.Add(t == thisHour
+                ? new HourForecast(t, Temperature, Kind, IsDay)
+                : new HourForecast(t, temps[i].GetDouble(), FromWmo(codes[i].GetInt32()), days[i].GetInt32() == 1));
         }
         Hourly = list;
 

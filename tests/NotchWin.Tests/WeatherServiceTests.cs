@@ -51,15 +51,16 @@ public class WeatherServiceTests
     }
 
     [Fact]
-    public void Hourly_forecast_is_six_hours_from_the_current_one()
+    public void Hourly_forecast_starts_with_the_current_weather()
     {
         var w = new WeatherService();
 
         w.Apply(Forecast(now: "2026-12-22T14:30"));
 
         Assert.Equal(new[] { 14, 15, 16, 17, 18, 19 }, w.Hourly.Select(h => h.Time.Hour));
-        Assert.Equal(14.5, w.Hourly[0].Temp);
-        Assert.Equal(WeatherKind.Thunder, w.Hourly[1].Kind);
+        // The forecast for this hour says 14.5° and clear, but it is -2.6° and snowing
+        Assert.Equal((-2.6, WeatherKind.Snow), (w.Hourly[0].Temp, w.Hourly[0].Kind));
+        Assert.Equal((15.5, WeatherKind.Thunder), (w.Hourly[1].Temp, w.Hourly[1].Kind));
         Assert.True(w.Hourly[1].IsDay);
         Assert.False(w.Hourly[2].IsDay);
     }
@@ -73,6 +74,18 @@ public class WeatherServiceTests
 
         Assert.Equal(new[] { 22, 23, 0, 1, 2, 3 }, w.Hourly.Select(h => h.Time.Hour));
         Assert.Equal(new DateTime(2027, 1, 1), w.Hourly[2].Time);
+    }
+
+    [Fact]
+    public void The_range_of_the_day_includes_what_it_is_now()
+    {
+        var w = new WeatherService();
+
+        w.Apply(Forecast().Replace("\"temperature_2m\": -2.6", "\"temperature_2m\": 4.0"));
+        Assert.Equal((4.0, -5.1), (w.High, w.Low));
+
+        w.Apply(Forecast().Replace("\"temperature_2m\": -2.6", "\"temperature_2m\": -8.0"));
+        Assert.Equal((1.4, -8.0), (w.High, w.Low));
     }
 
     [Fact]

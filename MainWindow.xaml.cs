@@ -71,7 +71,6 @@ public partial class MainWindow : Window
         AutoStartItem.IsChecked = _settings.AutoStart;
         AutoHideItem.IsChecked = _settings.AutoHide;
 
-        PlaceWindow();
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(PlaceWindow);
         SystemEvents.PowerModeChanged += (_, e) =>
         {
@@ -188,6 +187,7 @@ public partial class MainWindow : Window
         NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(ex));
 
         SetClickThrough(true);
+        PlaceWindow();
         _hoverPoll.Tick += (_, _) => PollHover();
         _hoverPoll.Start();
         _fgPoll.Tick += (_, _) => PollForeground();
@@ -216,6 +216,8 @@ public partial class MainWindow : Window
             OnHideHotkey();
             handled = true;
         }
+        // The taskbar has moved
+        if (msg == NativeMethods.WM_SETTINGCHANGE && wParam.ToInt32() == NativeMethods.SPI_SETWORKAREA) Dispatcher.BeginInvoke(PlaceWindow);
         return IntPtr.Zero;
     }
 
@@ -391,24 +393,15 @@ public partial class MainWindow : Window
         base.OnClosed(e);
     }
 
+    /// <summary>Centers the window at the top of the main display, below a taskbar that is up there.</summary>
     private void PlaceWindow()
     {
-        // SystemParameters.PrimaryScreenWidth is measured in the DPI the process started with, so it
-        // goes stale when the display scale changes while the app runs (the notch drifts sideways).
-        // Use the primary monitor's physical pixels and this window's current DPI instead.
+        // In physical pixels: WPF's own units depend on the scale of the display that the window is on at the moment
         var mi = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
-        var mon = NativeMethods.MonitorFromPoint(default, NativeMethods.MONITOR_DEFAULTTOPRIMARY);
-        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        if (mon == IntPtr.Zero || !NativeMethods.GetMonitorInfo(mon, ref mi) || scale <= 0)
-        {
-            Top = 0;
-            Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
-            return;
-        }
-        double monLeft = mi.rcMonitor.Left / scale;
-        double monWidth = (mi.rcMonitor.Right - mi.rcMonitor.Left) / scale;
-        Top = mi.rcMonitor.Top / scale;
-        Left = monLeft + (monWidth - Width) / 2;
+        var monitor = NativeMethods.MonitorFromPoint(default, NativeMethods.MONITOR_DEFAULTTOPRIMARY);
+        if (_hwnd == IntPtr.Zero || !NativeMethods.GetMonitorInfo(monitor, ref mi) || !NativeMethods.GetWindowRect(_hwnd, out var me)) return;
+        int x = mi.rcMonitor.Left + (mi.rcMonitor.Right - mi.rcMonitor.Left - (me.Right - me.Left)) / 2;
+        if (me.Left != x || me.Top != mi.rcWork.Top) NativeMethods.MoveWindow(_hwnd, x, mi.rcWork.Top);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)

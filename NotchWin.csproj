@@ -10,6 +10,7 @@
     <RootNamespace>NotchWin</RootNamespace>
 
     <ApplicationIcon>Assets\NotchWin.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>NotchWin</Product>
     <AssemblyTitle>NotchWin</AssemblyTitle>
     <Description>A notch for Windows: music, files, system, calendar, weather and notifications.</Description>

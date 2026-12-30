@@ -45,11 +45,7 @@ public static class NotificationActivator
             }
 
             if (TryComActivator(t.Aumid, t.Launch)) return true;
-
-            if (t.Aumid.Contains('!') && TryActivateStoreApp(t.Aumid, t.Launch)) return true;
-
-            Process.Start(new ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{t.Aumid}") { UseShellExecute = true });
-            return true;
+            return Apps.Open(t.Aumid, t.Launch);
         }
         catch (Exception ex)
         {
@@ -139,31 +135,6 @@ public static class NotificationActivator
         catch (Exception ex)
         {
             Log.Error("An app didn't take its notification", ex);
-            return false;
-        }
-    }
-
-    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IApplicationActivationManager
-    {
-        [PreserveSig]
-        int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
-                                [MarshalAs(UnmanagedType.LPWStr)] string? arguments, int options, out uint processId);
-    }
-
-    private static bool TryActivateStoreApp(string aumid, string args)
-    {
-        try
-        {
-            var type = Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"));
-            if (type == null || Activator.CreateInstance(type) is not IApplicationActivationManager mgr) return false;
-            int hr = mgr.ActivateApplication(aumid, args.Length > 0 ? args : null, 0, out _);
-            Marshal.ReleaseComObject(mgr);
-            return hr >= 0;
-        }
-        catch (Exception ex)
-        {
-            Log.Error("A Store app could not be opened", ex);
             return false;
         }
     }

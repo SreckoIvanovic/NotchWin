@@ -546,7 +546,7 @@
                         <StackPanel x:Name="PillWeather" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right"
                                     VerticalAlignment="Center" Visibility="Collapsed">
                             <Viewbox Width="17" Height="17" VerticalAlignment="Center">
-                                <Canvas x:Name="WeatherCanvas" Width="24" Height="24"/>
+                                <Image x:Name="WeatherIcon" Width="24" Height="24"/>
                             </Viewbox>
                             <TextBlock x:Name="PillTemp" Foreground="White" FontSize="13" FontWeight="SemiBold"
                                        Margin="5,0,0,0" VerticalAlignment="Center"/>

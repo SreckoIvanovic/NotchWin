@@ -579,8 +579,6 @@ public partial class MainWindow : Window
         for (int i = 0; i < _weather.Hourly.Count; i++)
         {
             var h = _weather.Hourly[i];
-            var canvas = new Canvas { Width = 24, Height = 24 };
-            WeatherIcons.Draw(canvas, h.Kind, h.IsDay);
             var cell = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             cell.Children.Add(new TextBlock
             {
@@ -589,7 +587,7 @@ public partial class MainWindow : Window
                 FontSize = 11, FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
             });
-            cell.Children.Add(new Viewbox { Width = 20, Height = 20, Margin = new Thickness(0, 4, 0, 4), Child = canvas });
+            cell.Children.Add(new Image { Width = 20, Height = 20, Margin = new Thickness(0, 4, 0, 4), Source = WeatherIcons.For(h.Kind, h.IsDay) });
             cell.Children.Add(new TextBlock
             {
                 Text = Formatting.Degrees(h.Temp, Fahrenheit),
@@ -668,7 +666,7 @@ public partial class MainWindow : Window
         PillWeather.Visibility = _weather.HasData ? Visibility.Visible : Visibility.Collapsed;
         if (_weather.HasData)
         {
-            WeatherIcons.Draw(WeatherCanvas, _weather.Kind, _weather.IsDay);
+            WeatherIcon.Source = WeatherIcons.For(_weather.Kind, _weather.IsDay);
             PillTemp.Text = Formatting.Degrees(_weather.Temperature, Fahrenheit);
         }
         UpdateWeatherPanel();

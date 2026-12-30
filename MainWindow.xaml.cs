@@ -592,7 +592,7 @@ public partial class MainWindow : Window
         switch (_tab)
         {
             case 0:
-                var (pos, dur) = _media.GetTimeline();
+                var (pos, dur) = _media.Timeline();
                 if (!SeekSlider.IsMouseCaptureWithin)
                 {
                     SeekSlider.Maximum = Math.Max(1, dur.TotalSeconds);

@@ -14,6 +14,7 @@ public sealed class MediaService
     public string Title { get; private set; } = "";
     public string Artist { get; private set; } = "";
     public bool Playing { get; private set; }
+    public double Speed { get; private set; } = 1;
     public bool HasSession => _session != null;
     public BitmapImage? Art { get; private set; }
     public bool Shuffle { get; private set; }
@@ -69,6 +70,7 @@ public sealed class MediaService
                 Artist = props.Artist ?? "";
                 var info = s.GetPlaybackInfo();
                 Playing = info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                Speed = info.PlaybackRate is > 0 and var rate ? rate : 1;
                 Shuffle = info.IsShuffleActive ?? false;
                 Repeat = info.AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None;
                 CanShuffle = info.Controls.IsShuffleEnabled;
@@ -81,24 +83,29 @@ public sealed class MediaService
         Changed?.Invoke();
     }
 
-    public (TimeSpan pos, TimeSpan dur) GetTimeline()
+    /// <summary>Zero length when the player doesn't report one, e.g. for a live stream.</summary>
+    public (TimeSpan Position, TimeSpan Length) Timeline()
     {
         try
         {
-            var tl = _session?.GetTimelineProperties();
-            if (tl == null) return (TimeSpan.Zero, TimeSpan.Zero);
-            var dur = tl.EndTime - tl.StartTime;
-            var pos = tl.Position - tl.StartTime;
-            if (Playing) pos += DateTimeOffset.Now - tl.LastUpdatedTime;
-            if (pos > dur) pos = dur;
-            if (pos < TimeSpan.Zero) pos = TimeSpan.Zero;
-            return (pos, dur);
+            if (_session?.GetTimelineProperties() is not { } t) return default;
+            var length = t.EndTime - t.StartTime;
+            return (PositionNow(t.Position - t.StartTime, length, t.LastUpdatedTime, DateTimeOffset.Now, Playing ? Speed : 0), length);
         }
         catch (Exception ex)
         {
             Log.Error("The position could not be read", ex);
-            return (TimeSpan.Zero, TimeSpan.Zero);
+            return default;
         }
+    }
+
+    /// <summary>Players report the position only now and then; in between it moves on at the playback speed.</summary>
+    internal static TimeSpan PositionNow(TimeSpan reported, TimeSpan length, DateTimeOffset reportedAt, DateTimeOffset now, double speed)
+    {
+        // Some players never say when they reported it (the time stays in 1601), so it can't be carried on
+        var sinceThen = reportedAt.Year > 2000 && now > reportedAt ? now - reportedAt : TimeSpan.Zero;
+        var position = reported + sinceThen * speed;
+        return position > length ? length : position < TimeSpan.Zero ? TimeSpan.Zero : position;
     }
 
     public void ToggleShuffle() => _ = _session?.TryChangeShuffleActiveAsync(!Shuffle);

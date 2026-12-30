@@ -13,8 +13,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>NotchWin</Product>
     <AssemblyTitle>NotchWin</AssemblyTitle>
-    <Description>A notch for Windows: music, quick controls, files, system, calendar, weather and notifications.</Description>
-    <Version>1.2.0</Version>
+    <Description>A notch for Windows: music, quick controls, files, system, calendar, timer, weather and notifications.</Description>
+    <Version>1.3.0</Version>
     <Authors>Srecko Ivanovic</Authors>
     <Company>Srecko Ivanovic</Company>
     <Copyright>© 2026 Srecko Ivanovic</Copyright>

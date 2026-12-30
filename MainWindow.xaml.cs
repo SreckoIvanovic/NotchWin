@@ -855,11 +855,12 @@ public partial class MainWindow : Window
         MonthText.Text = today.ToString("MMMM yyyy", En).ToUpper(En);
         CalGrid.Children.Clear();
 
-        foreach (var h in new[] { "M", "T", "W", "T", "F", "S", "S" })
-            CalGrid.Children.Add(Cell(h, dim: true, highlight: false));
+        var firstDay = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+        for (int i = 0; i < 7; i++)
+            CalGrid.Children.Add(Cell(En.DateTimeFormat.GetDayName((DayOfWeek)(((int)firstDay + i) % 7))[..1], dim: true, highlight: false));
 
         var first = new DateTime(today.Year, today.Month, 1);
-        int offset = Formatting.MondayOffset(first);
+        int offset = Formatting.WeekOffset(first, firstDay);
         for (int i = 0; i < offset; i++) CalGrid.Children.Add(new TextBlock());
         int days = DateTime.DaysInMonth(today.Year, today.Month);
         for (int d = 1; d <= days; d++)

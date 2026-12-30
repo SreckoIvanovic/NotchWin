@@ -23,6 +23,6 @@ internal static class Formatting
     public static string Hour(DateTime t, CultureInfo culture) =>
         culture.DateTimeFormat.ShortTimePattern.Contains('H') ? t.ToString("HH", En) : t.ToString("h tt", En);
 
-    /// <summary>Empty cells before the given day in a calendar row that starts on Monday.</summary>
-    public static int MondayOffset(DateTime day) => ((int)day.DayOfWeek + 6) % 7;
+    /// <summary>Empty cells before the given day in a calendar row that starts on <paramref name="firstDay"/>.</summary>
+    public static int WeekOffset(DateTime day, DayOfWeek firstDay) => ((int)day.DayOfWeek - (int)firstDay + 7) % 7;
 }

@@ -25,12 +25,14 @@ public class FormattingTests
         Assert.Equal(expected, Formatting.Duration(TimeSpan.FromSeconds(seconds)));
 
     [Theory]
-    [InlineData(2026, 6, 1, 0)]  // Monday
-    [InlineData(2026, 12, 1, 1)] // Tuesday
-    [InlineData(2026, 8, 1, 5)]  // Saturday
-    [InlineData(2026, 11, 1, 6)] // Sunday
-    public void Calendar_weeks_start_on_Monday(int year, int month, int day, int expected) =>
-        Assert.Equal(expected, Formatting.MondayOffset(new DateTime(year, month, day)));
+    [InlineData(2026, 6, 1, DayOfWeek.Monday, 0)]   // a Monday
+    [InlineData(2026, 12, 1, DayOfWeek.Monday, 1)]  // a Tuesday
+    [InlineData(2026, 11, 1, DayOfWeek.Monday, 6)]  // a Sunday
+    [InlineData(2026, 11, 1, DayOfWeek.Sunday, 0)]
+    [InlineData(2026, 6, 1, DayOfWeek.Sunday, 1)]
+    [InlineData(2026, 6, 1, DayOfWeek.Saturday, 2)]
+    public void Calendar_weeks_start_on_the_day_that_is_usual_there(int year, int month, int day, DayOfWeek first, int expected) =>
+        Assert.Equal(expected, Formatting.WeekOffset(new DateTime(year, month, day), first));
 
     [Fact]
     public void The_time_follows_the_setting_of_Windows()

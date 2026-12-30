@@ -7,20 +7,31 @@ namespace NotchWin.Services;
 
 public enum WeatherKind { Clear, PartlyCloudy, Cloudy, Fog, Rain, Snow, Thunder }
 
+/// <summary>Why there is no weather to show (yet).</summary>
+public enum WeatherGap { None, Loading, NoLocation, Offline }
+
 public sealed record HourForecast(DateTime Time, double Temp, WeatherKind Kind, bool IsDay);
 
 public sealed class WeatherService
 {
     private static readonly HttpClient SharedHttp = CreateClient();
     private readonly HttpClient _http;
-    private (double lat, double lon)? _loc;
+    private readonly Func<Task<(double Lat, double Lon)?>> _locate;
+    private (double Lat, double Lon)? _loc;
     private string _locFor = "";
+    private string? _askedFor;
     private int _request;
 
     public WeatherService() : this(SharedHttp) { }
-    internal WeatherService(HttpClient http) => _http = http;
+
+    internal WeatherService(HttpClient http, Func<Task<(double Lat, double Lon)?>>? locate = null)
+    {
+        _http = http;
+        _locate = locate ?? LocateWithWindowsAsync;
+    }
 
     public bool HasData { get; private set; }
+    public WeatherGap Gap { get; private set; } = WeatherGap.Loading;
     public string City { get; private set; } = "";
     public double Temperature { get; private set; }
     public WeatherKind Kind { get; private set; }
@@ -31,7 +42,6 @@ public sealed class WeatherService
     public int Humidity { get; private set; }
     public double WindKmh { get; private set; }
     public double UvIndex { get; private set; }
-    public DateTime UpdatedAt { get; private set; }
     public List<HourForecast> Hourly { get; private set; } = new();
 
     private static HttpClient CreateClient()
@@ -50,20 +60,23 @@ public sealed class WeatherService
             if (_loc == null || _locFor != city)
             {
                 HasData = false; // what is loaded belongs to the previous city
+                if (_askedFor != city) Gap = WeatherGap.Loading; // a retry keeps saying what is wrong
+                _askedFor = city;
                 var place = await ResolveLocationAsync(city);
                 if (request != _request) return HasData; // the city changed meanwhile: the newer refresh takes over
-                if (place is not { } found) return false;
-                (_loc, _locFor, City) = ((found.Lat, found.Lon), city, found.Name);
+                if (place is not { } found) { Gap = WeatherGap.NoLocation; return false; }
+                (_loc, _locFor) = ((found.Lat, found.Lon), city);
+                City = found.Name;
             }
-            var loc = _loc.Value;
 
+            var loc = _loc.Value;
             var url = string.Format(CultureInfo.InvariantCulture,
                 "https://api.open-meteo.com/v1/forecast?latitude={0:F2}&longitude={1:F2}" +
                 "&current=temperature_2m,weather_code,is_day,relative_humidity_2m,wind_speed_10m" +
                 "&hourly=temperature_2m,weather_code,is_day" +
                 "&daily=temperature_2m_max,temperature_2m_min,uv_index_max" +
                 "&timezone=auto&forecast_days=2",
-                loc.lat, loc.lon);
+                loc.Lat, loc.Lon);
             var json = await _http.GetStringAsync(url);
             if (request != _request) return HasData;
             Apply(json);
@@ -72,9 +85,13 @@ public sealed class WeatherService
         catch (Exception ex)
         {
             Log.Error("The weather could not be loaded", ex);
+            if (request != _request) return false;
+            if (!HasData) Gap = WeatherGap.Offline;
             return false;
         }
     }
+
+    private const string Unnamed = "My location";
 
     internal void Apply(string json)
     {
@@ -116,8 +133,8 @@ public sealed class WeatherService
         }
         Hourly = list;
 
-        UpdatedAt = DateTime.Now;
         HasData = true;
+        Gap = WeatherGap.None;
     }
 
     internal sealed record Place(double Lat, double Lon, string Name);
@@ -129,20 +146,28 @@ public sealed class WeatherService
         using var doc = JsonDocument.Parse(await _http.GetStringAsync(url));
         if (!doc.RootElement.TryGetProperty("results", out var res) || res.GetArrayLength() == 0) return null;
         return new Place(res[0].GetProperty("latitude").GetDouble(), res[0].GetProperty("longitude").GetDouble(),
-            res[0].GetProperty("name").GetString() ?? city);
+            Text(res[0], "name") ?? city);
     }
+
+    private static string? Text(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.GetString() is { Length: > 0 } s ? s : null;
 
     private async Task<Place?> ResolveLocationAsync(string city)
     {
         // Offline this throws and the refresh is retried, instead of settling for the Windows location
         if (city.Length > 0 && await FindCityAsync(city) is { } place) return place;
+        return await _locate() is { } here ? await NameAsync(here) : null;
+    }
 
+    /// <summary>Null when the location is turned off in Windows or can't be determined.</summary>
+    private static async Task<(double Lat, double Lon)?> LocateWithWindowsAsync()
+    {
         try
         {
             if (await Geolocator.RequestAccessAsync() != GeolocationAccessStatus.Allowed) return null;
             var g = new Geolocator { DesiredAccuracy = PositionAccuracy.Default };
             var p = (await g.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(15))).Coordinate.Point.Position;
-            return new Place(p.Latitude, p.Longitude, await ReverseGeocodeAsync((p.Latitude, p.Longitude)) ?? "My location");
+            return (p.Latitude, p.Longitude);
         }
         catch (Exception ex)
         {
@@ -151,20 +176,20 @@ public sealed class WeatherService
         }
     }
 
-    private async Task<string?> ReverseGeocodeAsync((double lat, double lon) loc)
+    private async Task<Place> NameAsync((double Lat, double Lon) loc)
     {
         try
         {
             var url = string.Format(CultureInfo.InvariantCulture,
                 "https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=en&lat={0:F2}&lon={1:F2}",
-                loc.lat, loc.lon);
+                loc.Lat, loc.Lon);
             using var doc = JsonDocument.Parse(await _http.GetStringAsync(url));
-            if (!doc.RootElement.TryGetProperty("address", out var a)) return null;
-            foreach (var key in new[] { "city", "town", "village", "municipality", "county" })
-                if (a.TryGetProperty(key, out var v) && v.GetString() is { Length: > 0 } s) return s;
+            if (doc.RootElement.TryGetProperty("address", out var a))
+                return new Place(loc.Lat, loc.Lon,
+                    new[] { "city", "town", "village", "municipality", "county" }.Select(key => Text(a, key)).FirstOrDefault(s => s != null) ?? Unnamed);
         }
         catch (Exception ex) { Log.Error("The name of the city could not be looked up", ex); }
-        return null;
+        return new Place(loc.Lat, loc.Lon, Unnamed);
     }
 
     internal static WeatherKind FromWmo(int code) => code switch

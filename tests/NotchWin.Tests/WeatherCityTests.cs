@@ -28,6 +28,12 @@ public class WeatherCityTests
                 }
                 return Json("""{ "generationtime_ms": 0.5 }""");
             }
+            if (url.Contains("nominatim"))
+            {
+                return Json(url.Contains("lat=40.71")
+                    ? """{ "address": { "city": "New York", "country_code": "us" } }"""
+                    : """{ "address": { "village": "Bled", "country_code": "si" } }""");
+            }
             if (ForecastDown) return new HttpResponseMessage(HttpStatusCode.BadGateway);
             return Json(Forecast(url.Contains("latitude=46.55") ? 5 : 9));
         }
@@ -35,7 +41,7 @@ public class WeatherCityTests
         private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body) };
 
         private static string Found(string name, double lat) => FormattableString.Invariant(
-            $$"""{ "results": [{ "name": "{{name}}", "latitude": {{lat}}, "longitude": 15.6 }] }""");
+            $$"""{ "results": [{ "name": "{{name}}", "latitude": {{lat}}, "longitude": 15.6, "country_code": "{{(name == "Graz" ? "AT" : "SI")}}" }] }""");
 
         private static string Forecast(int temperature) => $$"""
             {
@@ -50,7 +56,40 @@ public class WeatherCityTests
     private readonly FakeServer _server = new();
     private readonly WeatherService _weather;
 
-    public WeatherCityTests() => _weather = new WeatherService(new HttpClient(_server));
+    // Where Windows says the PC is
+    private (double, double)? _here = (46.37, 14.11);
+
+    public WeatherCityTests() => _weather = new WeatherService(new HttpClient(_server),
+        locate: () => Task.FromResult(_here));
+
+    [Fact]
+    public async Task Without_a_city_it_uses_the_Windows_location()
+    {
+        Assert.Equal(WeatherGap.Loading, _weather.Gap);
+
+        Assert.True(await _weather.RefreshAsync(""));
+
+        Assert.Equal(("Bled", WeatherGap.None), (_weather.City, _weather.Gap));
+    }
+
+    [Fact]
+    public async Task Without_a_location_it_says_so_until_there_is_one()
+    {
+        _here = null;
+        Assert.False(await _weather.RefreshAsync(""));
+        Assert.Equal(WeatherGap.NoLocation, _weather.Gap);
+
+        var gaps = new List<WeatherGap>();
+        _here = (46.37, 14.11);
+        _server.ForecastDown = true;
+        await _weather.RefreshAsync("");
+        gaps.Add(_weather.Gap);
+        _server.ForecastDown = false;
+        await _weather.RefreshAsync("");
+        gaps.Add(_weather.Gap);
+
+        Assert.Equal(new[] { WeatherGap.Offline, WeatherGap.None }, gaps);
+    }
 
     [Fact]
     public async Task A_new_city_is_used_without_a_restart()

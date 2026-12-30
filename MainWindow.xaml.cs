@@ -539,7 +539,12 @@ public partial class MainWindow : Window
     {
         if (!_weather.HasData)
         {
-            WxCity.Text = "Locating…";
+            WxCity.Text = _weather.Gap switch
+            {
+                WeatherGap.NoLocation => "Location is off",
+                WeatherGap.Offline => "No connection",
+                _ => "Loading…",
+            };
             return;
         }
         WxCity.Text = _weather.City.Length > 0 ? _weather.City : "My location";

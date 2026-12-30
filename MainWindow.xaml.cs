@@ -171,11 +171,9 @@ public partial class MainWindow : Window
             _tick.Start();
             _ = _brightness.RefreshAsync();
             await _media.InitAsync();
-            if (await _notifs.InitAsync())
-            {
-                await PollNotificationsAsync();
-                _notifTimer.Start();
-            }
+            await _notifs.InitAsync();
+            await PollNotificationsAsync();
+            _notifTimer.Start();
             await RefreshWeatherAsync();
             _weatherTimer.Start();
         };
@@ -919,7 +917,12 @@ public partial class MainWindow : Window
     private async Task PollNotificationsAsync()
     {
         var res = await _notifs.PollAsync();
-        if (res is not { } r) return;
+        NotifEmpty.Text = _notifs.Allowed ? "No notifications" : "Turn on notification access in Windows Settings to see them here";
+        if (res is not { } r)
+        {
+            if (!_notifs.Allowed) ShowNotifList(new List<NotifItem>());
+            return;
+        }
 
         // Rebuilding an unchanged list every two seconds costs CPU and resets the scroll position
         if (NotifList.ItemsSource is not List<NotifItem> shown || !shown.SequenceEqual(r.all)) ShowNotifList(r.all);

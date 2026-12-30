@@ -22,27 +22,35 @@ public sealed class NotificationService
     private bool _busy;
     private int _generation;
 
-    public bool Available { get; private set; }
+    /// <summary>False when people turned off the access in Windows Settings.</summary>
+    public bool Allowed { get; private set; }
 
-    public async Task<bool> InitAsync()
+    /// <summary>Windows may ask for permission the first time.</summary>
+    public async Task InitAsync()
     {
         try
         {
             _listener = UserNotificationListener.Current;
-            var status = await _listener.RequestAccessAsync();
-            Available = status == UserNotificationListenerAccessStatus.Allowed;
+            Allowed = await _listener.RequestAccessAsync() == UserNotificationListenerAccessStatus.Allowed;
         }
+        catch (Exception ex) { Log.Error("Notifications can't be read", ex); }
+    }
+
+    private bool CheckAccess()
+    {
+        try { return _listener?.GetAccessStatus() == UserNotificationListenerAccessStatus.Allowed; }
         catch (Exception ex)
         {
-            Log.Error("Notifications can't be read", ex);
-            Available = false;
+            Log.Error("Notification access could not be checked", ex);
+            return false;
         }
-        return Available;
     }
 
     public async Task<(List<NotifItem> all, List<NotifItem> fresh)?> PollAsync()
     {
-        if (!Available || _listener == null || _busy) return null;
+        // It can be turned on or off in Windows Settings at any time, without a restart
+        if (!Allowed) Allowed = CheckAccess();
+        if (!Allowed || _listener == null || _busy) return null;
         _busy = true;
         int gen = _generation;
         try
@@ -78,6 +86,7 @@ public sealed class NotificationService
         catch (Exception ex)
         {
             Log.Error("Notifications could not be read", ex);
+            Allowed = CheckAccess();
             return null;
         }
         finally { _busy = false; }

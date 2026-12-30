@@ -223,15 +223,16 @@ public class NotchViewTests(WpfThread wpf)
     }
 
     [Theory]
-    [InlineData(false, 0, 0)]
-    [InlineData(false, 3, 0)]
-    [InlineData(true, 0, 0)]
-    [InlineData(true, 3, 0)]
-    [InlineData(false, 0, 25)]
-    [InlineData(false, 3, 300)]
-    [InlineData(true, 0, 300)]
-    [InlineData(true, 3, 25)]
-    public void The_closed_notch_shows_what_people_want_and_has_room_for_it(bool music, int unread, int timer) => wpf.Run(() =>
+    [InlineData(false, 0, 0, false)]
+    [InlineData(false, 3, 0, false)]
+    [InlineData(true, 0, 0, false)]
+    [InlineData(true, 3, 0, true)]
+    [InlineData(false, 0, 0, true)]
+    [InlineData(false, 0, 25, false)]
+    [InlineData(false, 3, 300, true)]
+    [InlineData(true, 0, 300, true)]
+    [InlineData(true, 3, 25, false)]
+    public void The_closed_notch_shows_what_people_want_and_has_room_for_it(bool music, int unread, int timer, bool awake) => wpf.Run(() =>
     {
         var notch = NewNotch();
         notch.ShowBattery(82, charging: false);
@@ -239,6 +240,7 @@ public class NotchViewTests(WpfThread wpf)
         notch.ShowUnread(unread);
         if (music) notch.ShowTrack(Song, inPill: true);
         if (timer > 0) notch.ShowTimer(Timer(timer));
+        notch.ShowControls(SwitchState.Of(null), SwitchState.Of(null), SwitchState.Of(awake), SwitchState.Of(null));
         var all = Enum.GetValues<PillMark>();
         var elements = new Dictionary<PillMark, string>
         {
@@ -256,7 +258,7 @@ public class NotchViewTests(WpfThread wpf)
             var seen = AssertNothingOverlaps(notch, what);
             // The cover and the equalizer are there instead of everything but the time, and a timer instead of the battery
             Assert.All(all, m => Assert.True(seen.Contains(elements[m]) == (chosen.Contains(m) && (!music || m == PillMark.Clock) && (timer == 0 || m != PillMark.Battery)), $"{what}: {m}"));
-            Assert.Equal((music, music, unread > 0, timer > 0), (seen.Contains("Cover"), seen.Contains("Equalizer"), seen.Contains("UnreadDot"), seen.Contains("TimerMark")));
+            Assert.Equal((music, music, unread > 0, timer > 0, awake), (seen.Contains("Cover"), seen.Contains("Equalizer"), seen.Contains("UnreadDot"), seen.Contains("TimerMark"), seen.Contains("CupMark")));
             Assert.True(notch.Pill.Width >= NotchView.ClosedSize.Width, what);
             Assert.Equal(notch.Pill.Width, notch.Outline.Width, tolerance: 0.5); // where the mouse finds it is where it is
             Assert.Equal(notch.Pill.Left, notch.Outline.Left, tolerance: 0.5);
@@ -686,6 +688,33 @@ public class NotchViewTests(WpfThread wpf)
 
         notch.ShowControls(SwitchState.Of(null), SwitchState.Of(null), SwitchState.Of(false), SwitchState.Of(null));
         Assert.Equal(new[] { false, false, true, false }, page.Tiles.Select(t => t.IsEnabled));
+    });
+
+    [Fact]
+    public void How_long_the_PC_stays_awake_is_chosen_on_the_tile() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        var page = notch.ControlsPage;
+        notch.SelectTab(NotchTab.Controls);
+        notch.GoTo(NotchMode.Open);
+        int clicks = 0;
+        page.AwakeLengthClicked += () => clicks++;
+        void Show(SwitchState state) { notch.ShowControls(SwitchState.Of(null), SwitchState.Of(null), state, SwitchState.Of(null)); LayOut(notch); }
+
+        Show(SwitchState.KeepAwake(false, null, 60));
+        Assert.Equal(Visibility.Collapsed, page.AwakeLength.Visibility); // nothing to choose while it is off
+        foreach (int minutes in KeepAwake.Lengths)
+        {
+            Show(SwitchState.KeepAwake(true, minutes > 0 ? new DateTime(2026, 12, 30, 22, 48, 0) : null, minutes));
+            Assert.Equal(minutes switch { 0 => "∞", 30 => "30 min", 60 => "1 h", _ => "2 h" }, page.AwakeLengthText.Text);
+            var (tile, chip) = (page.KeepAwake.TransformToAncestor(page).TransformBounds(new Rect(page.KeepAwake.RenderSize)), page.AwakeLength.TransformToAncestor(page).TransformBounds(new Rect(page.AwakeLength.RenderSize)));
+            Assert.Equal(14, tile.Right - chip.Right, tolerance: 1);
+            Assert.Equal(26, chip.Height, tolerance: 1);
+            Assert.Equal(tile.Top + tile.Height / 2, chip.Top + chip.Height / 2, tolerance: 1);
+            Assert.True(chip.Left >= tile.Right - page.KeepAwake.End, $"{minutes}: the words of the tile run under it");
+        }
+        Click(page.AwakeLength);
+        Assert.Equal(1, clicks);
     });
 
     [Fact]

@@ -13,7 +13,7 @@ internal sealed class SwitchTile : ToggleButton
     static SwitchTile() => Pushed.Freeze();
 
     private string _state = "";
-    private double _lit;
+    private double _lit, _end = 16;
 
     public SwitchTile()
     {
@@ -26,6 +26,18 @@ internal sealed class SwitchTile : ToggleButton
 
     /// <summary>A letter of the icon font. Without one it is a battery that is half empty.</summary>
     public string Icon { get; set; } = "";
+
+    /// <summary>How much room its words leave at the right end, where a button can lie on the tile.</summary>
+    public double End
+    {
+        get => _end;
+        set
+        {
+            if (_end == value) return;
+            _end = value;
+            InvalidateVisual();
+        }
+    }
 
     /// <summary>Of the circle while the switch is on.</summary>
     public Tone Color { get; set; }
@@ -102,7 +114,7 @@ internal sealed class SwitchTile : ToggleButton
         void Write(string text, Typeface face, double size, Brush brush, double top)
         {
             var t = Ink.Write(text, face, size, brush, this);
-            (t.MaxTextWidth, t.MaxLineCount, t.Trimming) = (Math.Max(1, ActualWidth - TextLeft - 16), 1, TextTrimming.CharacterEllipsis);
+            (t.MaxTextWidth, t.MaxLineCount, t.Trimming) = (Math.Max(1, ActualWidth - TextLeft - End), 1, TextTrimming.CharacterEllipsis);
             dc.DrawText(t, new Point(TextLeft, top));
         }
         if (!IsEnabled) dc.Pop();

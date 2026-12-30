@@ -23,7 +23,7 @@ internal static class Demo
     };
 
     public const byte Percent = 82;
-    public static readonly SwitchState Wifi = new(true, "Home 5G"), Bluetooth = new(true, "Headphones");
+    public static readonly SwitchState Wifi = new(true, "Home 5G"), Bluetooth = new(true, "Headphones"), Awake = SwitchState.KeepAwake(true, Now.AddHours(1), 60);
 
     private static NowPlaying Track(string title, string artist, BitmapSource cover) => new()
     {
@@ -123,7 +123,7 @@ internal static class Demo
         notch.ShowTime(Now);
         var stats = Stats();
         notch.ShowBattery(stats.BatteryPercent, stats.Charging);
-        notch.ShowControls(Wifi, Bluetooth, SwitchState.Of(true), SwitchState.Of(false));
+        notch.ShowControls(Wifi, Bluetooth, SwitchState.Of(false), SwitchState.Of(false));
         notch.SystemPage.Show(stats);
         notch.SystemPage.ShowVolume(0.42, false);
         notch.SystemPage.ShowBrightness(75);

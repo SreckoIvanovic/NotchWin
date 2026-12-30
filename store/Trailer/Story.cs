@@ -374,7 +374,7 @@ internal sealed class Story
     private void Switch(bool awake, bool saving)
     {
         (_awake, _saving) = (awake, saving);
-        _notch.ShowControls(Demo.Wifi, Demo.Bluetooth, SwitchState.Of(awake), SwitchState.Of(saving));
+        _notch.ShowControls(Demo.Wifi, Demo.Bluetooth, awake ? Demo.Awake : SwitchState.Of(false), SwitchState.Of(saving));
         _notch.ShowBattery(Demo.Percent, charging: false, saver: saving);
     }
 

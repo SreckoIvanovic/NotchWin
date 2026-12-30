@@ -76,7 +76,12 @@ public partial class MainWindow : Window
 
         Notch.ControlsPage.WifiSwitched += on => _ = SwitchRadioAsync(RadioKind.WiFi, on);
         Notch.ControlsPage.BluetoothSwitched += on => _ = SwitchRadioAsync(RadioKind.Bluetooth, on);
-        Notch.ControlsPage.KeepAwakeSwitched += on => { _keepAwake.On = _awakeIsNews = on; ShowControls(); };
+        Notch.ControlsPage.KeepAwakeSwitched += SwitchKeepAwake;
+        Notch.ControlsPage.AwakeLengthClicked += () =>
+        {
+            _settings.Change(s => s.AwakeMinutes = KeepAwake.LengthAfter(s.AwakeMinutes));
+            SwitchKeepAwake(true);
+        };
         Notch.ControlsPage.BatterySaverSwitched += on => _ = SwitchSaverAsync(on);
 
         Notch.SystemPage.VolumeChanged += v => { _audio.Muted = false; _audio.Volume = v; };
@@ -457,7 +462,7 @@ public partial class MainWindow : Window
         if (Notch.Mode == NotchMode.Closed && _awakeIsNews)
         {
             _awakeIsNews = false;
-            Say(Message.KeepAwake("on"));
+            Say(Message.KeepAwake(_keepAwake.Until is { } end ? "until " + Formatting.Clock(end, CultureInfo.CurrentCulture) : "on"));
         }
         SeeTimer();
         ApplyVisibility();
@@ -502,6 +507,12 @@ public partial class MainWindow : Window
         Notch.ShowTime(DateTime.Now);
         Notch.ShowProcessor(_stats.CpuPercent);
         ShowPower();
+        if (_keepAwake.GoesOff())
+        {
+            _awakeIsNews = false;
+            ShowControls();
+            Say(Message.KeepAwake("off"));
+        }
         if (_pausedSince is { } since && DateTime.UtcNow - since > PausedMusicStays) ShowTrack(); // it leaves the pill
         if (Notch.Mode == NotchMode.Open) ShowTab();
         ChooseRenderer();
@@ -544,8 +555,16 @@ public partial class MainWindow : Window
     private void ShowControls() => Notch.ShowControls(
         SwitchState.Of(_radios.Wifi, _radios.Networks.Take(1).ToList()),
         SwitchState.Of(_radios.Bluetooth, _radios.Devices),
-        SwitchState.Of(_keepAwake.On),
+        SwitchState.KeepAwake(_keepAwake.On, _keepAwake.Until, _settings.AwakeMinutes),
         SwitchState.Of(_saver.On, missing: HasBattery ? "Only on battery" : "No battery"));
+
+    private void SwitchKeepAwake(bool on)
+    {
+        if (on) _keepAwake.SwitchOn(_settings.AwakeMinutes);
+        else _keepAwake.SwitchOff();
+        _awakeIsNews = _keepAwake.On;
+        ShowControls();
+    }
 
     /// <summary>They can be switched in Windows as well, and what they are connected to comes and goes.</summary>
     private async Task ShowRadiosAsync()

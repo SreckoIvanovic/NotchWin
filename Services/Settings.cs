@@ -35,6 +35,9 @@ public sealed class Settings
     /// <summary>How long the last timer was. The next one is suggested to be the same.</summary>
     public int TimerMinutes { get; set; } = 25;
 
+    /// <summary>For how many minutes Keep awake stays on. 0 is until people switch it off.</summary>
+    public int AwakeMinutes { get; set; }
+
     public string City { get; set; } = "";
 
     /// <summary>

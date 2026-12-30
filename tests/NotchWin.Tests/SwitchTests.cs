@@ -94,14 +94,68 @@ public class SwitchTests
     [Fact]
     public void The_PC_stays_awake_only_as_long_as_it_is_on()
     {
-        const uint nothing = NativeMethods.ES_CONTINUOUS, awake = nothing | NativeMethods.ES_SYSTEM_REQUIRED | NativeMethods.ES_DISPLAY_REQUIRED;
+        const uint nothing = NativeMethods.ES_CONTINUOUS, system = nothing | NativeMethods.ES_SYSTEM_REQUIRED, awake = system | NativeMethods.ES_DISPLAY_REQUIRED;
         // Asking for the same again answers with what applied before
-        var keep = new KeepAwake { On = true };
-        Assert.True(keep.On);
-        Assert.Equal(awake, NativeMethods.SetThreadExecutionState(awake));
+        void Applies(uint expected) => Assert.Equal(expected, NativeMethods.SetThreadExecutionState(expected));
+        var keep = new KeepAwake();
+        keep.SwitchOn(0);
+        Assert.Equal((true, null), (keep.On, keep.Until));
+        Applies(awake);
 
-        keep.On = false;
+        keep.SwitchOff();
         Assert.False(keep.On);
-        Assert.Equal(nothing, NativeMethods.SetThreadExecutionState(nothing));
+        Applies(nothing);
+
+        // A timer needs the PC but not its display
+        keep.ForTimer = true;
+        Applies(system);
+        keep.SwitchOn(0);
+        Applies(awake);
+        keep.ForTimer = false;
+        Applies(awake);
+        keep.ForTimer = true;
+        keep.SwitchOff();
+        Applies(system);
+        keep.ForTimer = false;
+        Applies(nothing);
+    }
+
+    [Fact]
+    public void It_can_go_off_by_itself()
+    {
+        var now = new DateTime(2026, 12, 30, 9, 41, 0, DateTimeKind.Utc);
+        var keep = new KeepAwake(() => now);
+        Assert.False(keep.GoesOff());
+        keep.SwitchOn(0);
+        now = now.AddDays(3);
+        Assert.False(keep.GoesOff()); // it has no end
+
+        keep.SwitchOn(60);
+        Assert.Equal(now.AddHours(1).ToLocalTime(), keep.Until);
+        now = now.AddMinutes(20);
+        keep.SwitchOn(30); // people changed their mind: from now on
+        now = now.AddMinutes(29);
+        Assert.False(keep.GoesOff());
+        now = now.AddMinutes(1);
+        Assert.True(keep.GoesOff());
+        Assert.Equal((false, null), (keep.On, keep.Until));
+        Assert.False(keep.GoesOff()); // only once
+    }
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(30, 60)]
+    [InlineData(60, 120)]
+    [InlineData(120, 0)]
+    [InlineData(45, 0)] // written into the file by hand
+    public void One_length_follows_the_other(int minutes, int expected) => Assert.Equal(expected, KeepAwake.LengthAfter(minutes));
+
+    [Fact]
+    public void Keep_awake_says_how_long()
+    {
+        var end = new DateTime(2026, 12, 30, 11, 24, 0);
+        Assert.Equal(new SwitchState(true, "On") { Length = "∞" }, SwitchState.KeepAwake(true, null, 0));
+        Assert.Equal(new SwitchState(true, "Until " + Formatting.Clock(end, System.Globalization.CultureInfo.CurrentCulture)) { Length = "1 h" }, SwitchState.KeepAwake(true, end, 60));
+        Assert.Equal(new SwitchState(false, "Off"), SwitchState.KeepAwake(false, null, 60));
     }
 }

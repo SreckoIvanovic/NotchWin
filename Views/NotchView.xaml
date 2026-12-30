@@ -105,6 +105,7 @@
                 <c:Ring x:Name="TimerRing" Width="16" Height="16" Thickness="2.6" Color="Orange" VerticalAlignment="Center"/>
                 <TextBlock x:Name="TimerText" Style="{StaticResource Strong}" Foreground="{DynamicResource OrangeText}" Margin="7,0,0,1"/>
             </StackPanel>
+            <TextBlock x:Name="CupMark" Text="&#xEC32;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{DynamicResource Orange}" IsHitTestVisible="False"/>
             <c:CoverArt x:Name="Cover"/>
             <c:Equalizer x:Name="Equalizer"/>
         </Canvas>

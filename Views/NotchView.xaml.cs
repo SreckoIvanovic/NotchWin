@@ -27,7 +27,7 @@ internal sealed partial class NotchView : UserControl
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
     private readonly Spring _width, _height, _open, _banner, _said, _level, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
-    private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _timer, _equalizer, _dot;
+    private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _timer, _cup, _equalizer, _dot;
     private readonly Page[] _pages;
     private readonly RadioButton[] _tabButtons;
     private readonly (SwitchTile Tile, Spring Lit)[] _switches;
@@ -39,7 +39,7 @@ internal sealed partial class NotchView : UserControl
 
     private List<NotchTab> _tabs = Enum.GetValues<NotchTab>().ToList();
     private NowPlaying _track = NowPlaying.Nothing;
-    private bool _playOpens, _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched, _timing;
+    private bool _playOpens, _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched, _timing, _awake;
     private int _unread;
     private IReadOnlyCollection<PillMark>? _pillMarks;
     private double _pillWidth = ClosedSize.Width, _bannerHeight = 76;
@@ -73,6 +73,7 @@ internal sealed partial class NotchView : UserControl
         _degrees = new Glide(Motion, DegreesMark, visible: false);
         _processor = new Glide(Motion, ProcessorMark, visible: false);
         _timer = new Glide(Motion, TimerMark, visible: false);
+        _cup = new Glide(Motion, CupMark, visible: false);
         _equalizer = new Glide(Motion, Equalizer, visible: false);
         _dot = new Glide(Motion, UnreadDot, visible: false);
         // The cover grows exactly as fast as it moves, or it would seem to drift
@@ -320,7 +321,8 @@ internal sealed partial class NotchView : UserControl
     public void ShowControls(SwitchState wifi, SwitchState bluetooth, SwitchState keepAwake, SwitchState batterySaver)
     {
         ControlsPage.Show(wifi, bluetooth, keepAwake, batterySaver);
-        bool changed = false;
+        bool changed = _awake != (keepAwake.On == true);
+        _awake = keepAwake.On == true;
         foreach (var (tile, lit) in _switches)
         {
             double target = tile.IsChecked == true ? 1 : 0;
@@ -415,7 +417,7 @@ internal sealed partial class NotchView : UserControl
         }
         double TextTop(Size text) => middle - text.Height / 2 - 0.5;
 
-        // From the left edge: cover, battery, timer and date
+        // From the left edge: cover, battery, timer, the cup that reminds of Keep awake, and date
         double left = edge;
         if (open && Tab == NotchTab.Music)
         {
@@ -449,6 +451,14 @@ internal sealed partial class NotchView : UserControl
             left += timer.Width + 9;
         }
         else _timer.Away();
+
+        if (closed && _awake)
+        {
+            var cup = Measured(CupMark);
+            _cup.To(0, left == edge ? left : left - 2, middle - cup.Height / 2);
+            left += cup.Width + 7;
+        }
+        else _cup.Away();
 
         if (open ? !_hasBattery && Tab != NotchTab.Calendar : closed && !music && InPill(PillMark.Date))
         {
@@ -552,7 +562,7 @@ internal sealed partial class NotchView : UserControl
         MessageMark.RenderTransform = new TranslateTransform(Snap(left + (w - MessageMark.Width) / 2), Snap((h - MessageMark.Height) / 2));
         MessageMark.Level = _level.Value;
 
-        foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _timer, _equalizer, _dot }) g.Apply(left, w, open, snap);
+        foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _timer, _cup, _equalizer, _dot }) g.Apply(left, w, open, snap);
         double tabs = Snap(left + (w - Tabs.Width) / 2);
         Show(Tabs, open);
         Tabs.RenderTransform = new TranslateTransform(tabs, HeaderCenter - Tabs.Height / 2 - 6 * (1 - open));

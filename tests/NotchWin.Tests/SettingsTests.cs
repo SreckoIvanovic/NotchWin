@@ -42,7 +42,7 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void Saved_settings_are_read_back()
     {
-        new Settings { AutoStart = false, AutoHide = false, Banners = false, Messages = false, TimerMinutes = 40, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30, Theme = "Light", Tabs = new[] { "Files", "Music" }, HiddenTabs = new[] { "System" }, ClosedNotch = new[] { "Clock", "Date" } }.Save(FilePath);
+        new Settings { AutoStart = false, AutoHide = false, Banners = false, Messages = false, TimerMinutes = 40, AwakeMinutes = 120, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30, Theme = "Light", Tabs = new[] { "Files", "Music" }, HiddenTabs = new[] { "System" }, ClosedNotch = new[] { "Clock", "Date" } }.Save(FilePath);
 
         var s = Settings.Load(FilePath);
 
@@ -50,7 +50,7 @@ public sealed class SettingsTests : IDisposable
         Assert.False(s.AutoHide);
         Assert.False(s.Banners);
         Assert.False(s.Messages);
-        Assert.Equal(40, s.TimerMinutes);
+        Assert.Equal((40, 120), (s.TimerMinutes, s.AwakeMinutes));
         Assert.False(s.MusicInPill);
         Assert.True(s.Fahrenheit);
         Assert.Equal("Čačak", s.City);

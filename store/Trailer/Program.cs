@@ -117,6 +117,19 @@ internal static class Stills
             Shot("pill-with-" + name, pill);
         }
 
+        foreach (var (name, state) in new[] { ("-always", SwitchState.KeepAwake(true, null, 0)), ("-30", SwitchState.KeepAwake(true, Demo.Now.AddMinutes(30), 30)) })
+        {
+            var awake = Playing(NotchTab.Controls);
+            awake.ShowControls(Demo.Wifi, Demo.Bluetooth, state, SwitchState.Of(false));
+            Shot("controls-awake" + name, awake);
+        }
+        foreach (var (what, notch) in new[] { ("", Demo.Notch()), ("-music", Playing(mode: NotchMode.Closed)), ("-timer", Demo.Notch()) })
+        {
+            if (what == "-timer") notch.ShowTimer(Demo.Timer(1453, 40));
+            notch.ShowControls(Demo.Wifi, Demo.Bluetooth, SwitchState.Of(true), SwitchState.Of(false));
+            Shot("awake-pill" + what, notch);
+        }
+
         var setting = Playing(NotchTab.Calendar);
         ((Button)setting.CalendarPage.FindName("TimerButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         Shot("timer-setting", setting);
@@ -167,6 +180,7 @@ internal static class Stills
         Shot("music-light", Playing(), light: true);
 
         var controls = Playing(NotchTab.Controls);
+        controls.ShowControls(Demo.Wifi, Demo.Bluetooth, Demo.Awake, SwitchState.Of(false));
         Shot("controls", controls);
         controls.ShowControls(SwitchState.Of(false), SwitchState.Of(false), SwitchState.Of(false), SwitchState.Of(false));
         Shot("controls-off", controls);

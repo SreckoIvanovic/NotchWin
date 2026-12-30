@@ -542,7 +542,7 @@ public partial class MainWindow : Window
             WxCity.Text = "Locating…";
             return;
         }
-        WxCity.Text = _weather.City.Length > 0 ? _weather.City : "My Location";
+        WxCity.Text = _weather.City.Length > 0 ? _weather.City : "My location";
         WxTemp.Text = Formatting.Degrees(_weather.Temperature);
         WxCond.Text = _weather.Condition;
         WxHiLo.Text = $"H:{Formatting.Degrees(_weather.High)}   L:{Formatting.Degrees(_weather.Low)}";

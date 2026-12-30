@@ -142,7 +142,7 @@ public sealed class WeatherService
             if (await Geolocator.RequestAccessAsync() != GeolocationAccessStatus.Allowed) return null;
             var g = new Geolocator { DesiredAccuracy = PositionAccuracy.Default };
             var p = (await g.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(15))).Coordinate.Point.Position;
-            return new Place(p.Latitude, p.Longitude, await ReverseGeocodeAsync((p.Latitude, p.Longitude)) ?? "My Location");
+            return new Place(p.Latitude, p.Longitude, await ReverseGeocodeAsync((p.Latitude, p.Longitude)) ?? "My location");
         }
         catch (Exception ex)
         {
@@ -184,16 +184,16 @@ public sealed class WeatherService
     internal static string Describe(int code) => code switch
     {
         0 => "Clear",
-        1 => "Mostly Clear",
-        2 => "Partly Cloudy",
+        1 => "Mostly clear",
+        2 => "Partly cloudy",
         3 => "Cloudy",
         45 or 48 => "Fog",
         >= 51 and <= 57 => "Drizzle",
-        66 or 67 => "Freezing Rain",
+        66 or 67 => "Freezing rain",
         >= 61 and <= 65 => "Rain",
-        >= 80 and <= 82 => "Rain Showers",
+        >= 80 and <= 82 => "Rain showers",
         >= 71 and <= 77 => "Snow",
-        85 or 86 => "Snow Showers",
+        85 or 86 => "Snow showers",
         >= 95 => "Thunderstorm",
         _ => "Cloudy",
     };

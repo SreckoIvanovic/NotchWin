@@ -128,16 +128,16 @@ public class WeatherServiceTests
 
     [Theory]
     [InlineData(0, WeatherKind.Clear, "Clear")]
-    [InlineData(1, WeatherKind.PartlyCloudy, "Mostly Clear")]
-    [InlineData(2, WeatherKind.PartlyCloudy, "Partly Cloudy")]
+    [InlineData(1, WeatherKind.PartlyCloudy, "Mostly clear")]
+    [InlineData(2, WeatherKind.PartlyCloudy, "Partly cloudy")]
     [InlineData(3, WeatherKind.Cloudy, "Cloudy")]
     [InlineData(48, WeatherKind.Fog, "Fog")]
     [InlineData(53, WeatherKind.Rain, "Drizzle")]
     [InlineData(65, WeatherKind.Rain, "Rain")]
-    [InlineData(67, WeatherKind.Rain, "Freezing Rain")]
+    [InlineData(67, WeatherKind.Rain, "Freezing rain")]
     [InlineData(77, WeatherKind.Snow, "Snow")]
-    [InlineData(81, WeatherKind.Rain, "Rain Showers")]
-    [InlineData(86, WeatherKind.Snow, "Snow Showers")]
+    [InlineData(81, WeatherKind.Rain, "Rain showers")]
+    [InlineData(86, WeatherKind.Snow, "Snow showers")]
     [InlineData(99, WeatherKind.Thunder, "Thunderstorm")]
     [InlineData(42, WeatherKind.Cloudy, "Cloudy")] // not a code Open-Meteo sends
     public void Weather_codes_map_to_an_icon_and_a_description(int code, WeatherKind kind, string text)

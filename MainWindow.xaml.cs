@@ -306,6 +306,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // The menu belongs to a window that is never active, so it wouldn't notice clicks elsewhere
+        if (Menu.IsOpen && NativeMethods.IsAnyMouseButtonDown())
+        {
+            NativeMethods.GetWindowThreadProcessId(NativeMethods.WindowFromPoint(cursor), out uint owner);
+            if (owner != Environment.ProcessId) Menu.IsOpen = false;
+        }
+
         FollowPointer(Notch.PointFromScreen(new Point(cursor.X, cursor.Y)), NativeMethods.IsMouseDown(), DateTime.UtcNow);
     }
 

@@ -1,0 +1,189 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using NotchWin.Controls;
+using NotchWin.Services;
+using NotchWin.Views;
+
+namespace NotchWin.Trailer;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        // Numbers and dates look the same wherever this runs
+        Thread.CurrentThread.CurrentCulture = new CultureInfo("en-GB");
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/NotchWin;component/Theme.xaml") });
+
+        switch (args)
+        {
+            case ["check", var folder]:
+                Stills.Check(Directory.CreateDirectory(folder).FullName);
+                return 0;
+            default:
+                Console.WriteLine("""
+                    check <folder>                     every state of the notch
+                    """);
+                return 1;
+        }
+    }
+}
+
+internal static class Stills
+{
+    /// <summary>Every state of the notch, to look at after a change.</summary>
+    public static void Check(string folder)
+    {
+        void Shot(string name, NotchView notch, bool light = false)
+        {
+            notch.Motion.Finish();
+            Save(Render(notch, light ? Brushes.White : Desk, 2), Path.Combine(folder, name + ".png"));
+        }
+
+        NotchView Playing(NotchTab tab = NotchTab.Music, NotchMode mode = NotchMode.Open)
+        {
+            var n = Demo.Notch();
+            n.ShowTrack(Demo.Tracks[0], inPill: true);
+            n.SelectTab(tab);
+            n.GoTo(mode);
+            n.Dance();
+            return n;
+        }
+
+        Shot("pill", Demo.Notch());
+        Shot("pill-light", Demo.Notch(), light: true);
+        var unread = Demo.Notch();
+        unread.ShowUnread(2);
+        Shot("pill-unread", unread);
+        Shot("pill-music", Playing(mode: NotchMode.Closed));
+        var pc = Demo.Notch();
+        pc.ShowBattery(-1, false);
+        Shot("pill-desktop-pc", pc);
+        var low = Playing(mode: NotchMode.Closed);
+        low.ShowBattery(14, false);
+        Shot("pill-low", low);
+        var charging = Demo.Notch();
+        charging.ShowBattery(64, true);
+        Shot("pill-charging", charging);
+
+        Shot("music", Playing());
+        var second = Playing();
+        second.ShowTrack(Demo.Tracks[1] with { Repeat = RepeatMode.One, Shuffle = false }, true);
+        Shot("music-2", second);
+        var third = Playing();
+        third.ShowTrack(Demo.Tracks[2] with { Playing = false }, true);
+        third.Dance(playing: false);
+        Shot("music-paused", third);
+        var nothing = Demo.Notch();
+        nothing.GoTo(NotchMode.Open);
+        Shot("music-nothing", nothing);
+        Shot("music-light", Playing(), light: true);
+
+        var files = Playing(NotchTab.Files);
+        Shot("files-empty", files);
+        foreach (var (path, picture) in Demo.Files()) files.FilesPage.Add(path, picture);
+        Shot("files", files);
+        files.FilesPage.Expecting = true;
+        Shot("files-expecting", files);
+
+        Shot("system", Playing(NotchTab.System));
+        var desktop = Playing(NotchTab.System);
+        var stats = Demo.Stats();
+        stats.SetPower(new NativeMethods.SYSTEM_POWER_STATUS { ACLineStatus = 1, BatteryFlag = 128, BatteryLifePercent = 255 });
+        desktop.ShowBattery(-1, false);
+        desktop.SystemPage.Show(stats);
+        desktop.SystemPage.ShowBrightness(null);
+        desktop.SystemPage.ShowVolume(0.42, muted: true);
+        Shot("system-desktop-pc", desktop);
+        Shot("calendar", Playing(NotchTab.Calendar));
+        Shot("weather", Playing(NotchTab.Weather));
+        var f = Playing(NotchTab.Weather);
+        f.ShowWeather(Demo.Weather(), fahrenheit: true);
+        Shot("weather-fahrenheit", f);
+        var lost = Playing(NotchTab.Weather);
+        var nowhere = new WeatherService(new System.Net.Http.HttpClient(), () => Task.FromResult<(double, double)?>(null));
+        nowhere.RefreshAsync("").GetAwaiter().GetResult();
+        lost.ShowWeather(nowhere, false);
+        Shot("weather-no-location", lost);
+
+        var notifs = Playing(NotchTab.Notifications);
+        Shot("notifications", notifs);
+        notifs.NotificationsPage.Show(Array.Empty<NotifItem>(), allowed: true, Demo.Now);
+        Shot("notifications-none", notifs);
+        notifs.NotificationsPage.Show(Array.Empty<NotifItem>(), allowed: false, Demo.Now);
+        notifs.ShowUnread(3);
+        Shot("notifications-denied", notifs);
+
+        var banner = Demo.Notch();
+        banner.ShowBanner(Demo.Notifications()[0]);
+        Shot("banner", banner);
+        banner.ShowBanner(Demo.Notifications()[0] with { Body = "Dinner at eight? I booked the table by the window, and Tom brings the pictures from the coast. Tell me if you can't make it so I can call them." });
+        Shot("banner-long", banner);
+        banner.ShowBanner(Demo.Notifications()[1] with { Body = "" });
+        Shot("banner-short", banner);
+
+        // Halfway: the shapes in between
+        void Film(string name, NotchView notch, int frames, int every)
+        {
+            for (int i = 1; i <= frames; i++)
+            {
+                notch.Motion.Step(1 / 60.0);
+                if (i % every == 0) Save(Render(notch, Desk, 2), Path.Combine(folder, $"{name}-{i:00}.png"));
+            }
+        }
+        var moving = Playing(mode: NotchMode.Closed);
+        moving.Motion.Finish();
+        moving.GoTo(NotchMode.Open);
+        Film("opening", moving, 24, 3);
+        moving.Motion.Finish();
+        moving.GoTo(NotchMode.Closed);
+        Film("closing", moving, 24, 3);
+        moving.Motion.Finish();
+        moving.SelectTab(NotchTab.System);
+        moving.GoTo(NotchMode.Open);
+        moving.Motion.Finish();
+        moving.SelectTab(NotchTab.Music);
+        Film("tab", moving, 24, 3);
+        var touched = Demo.Notch();
+        touched.Touched = true;
+        Shot("pill-touched", touched);
+        var quiet = Demo.Notch();
+        quiet.GoTo(NotchMode.Open);
+        Film("opening-quiet", quiet, 24, 3);
+        var news = Demo.Notch();
+        news.ShowBanner(Demo.Notifications()[0]);
+        Film("banner-in", news, 24, 3);
+        news.Motion.Finish();
+        news.SelectTab(NotchTab.Notifications);
+        news.GoTo(NotchMode.Open);
+        Film("banner-open", news, 24, 3);
+    }
+
+    private static readonly Brush Desk = new LinearGradientBrush(Ink.Color(0x6C86B8), Ink.Color(0xC9A7B8), 60);
+
+    public static BitmapSource Render(NotchView notch, Brush background, double scale)
+    {
+        if (notch.Parent is Panel old) old.Children.Clear();
+        var desk = new Grid { Width = notch.Width, Height = notch.Height, Background = background, Children = { notch } };
+        var size = new Size(desk.Width, desk.Height);
+        desk.Measure(size);
+        desk.Arrange(new Rect(size));
+        desk.UpdateLayout();
+        var b = new RenderTargetBitmap((int)(size.Width * scale), (int)(size.Height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        b.Render(desk);
+        b.Freeze();
+        return b;
+    }
+
+    public static void Save(BitmapSource image, string path)
+    {
+        var png = new PngBitmapEncoder { Frames = { BitmapFrame.Create(image) } };
+        using var file = File.Create(path);
+        png.Save(file);
+    }
+}

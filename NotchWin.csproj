@@ -35,13 +35,14 @@
     <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.11" />
   </ItemGroup>
 
-  <!-- The tests live in this folder tree but are a separate project -->
+  <!-- The tests and the trailer live in this folder tree but are separate projects -->
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**;store\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="NotchWin.Tests" />
+    <InternalsVisibleTo Include="NotchWin.Trailer" />
   </ItemGroup>
 
   <ItemGroup>

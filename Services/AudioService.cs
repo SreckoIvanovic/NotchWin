@@ -23,6 +23,12 @@ public sealed class AudioService : IDisposable
         set => Change(d => d.AudioEndpointVolume.MasterVolumeLevelScalar = (float)Math.Clamp(value, 0, 1));
     }
 
+    public bool Muted
+    {
+        get => Read(d => d.AudioEndpointVolume.Mute);
+        set => Change(d => d.AudioEndpointVolume.Mute = value);
+    }
+
     private T? Read<T>(Func<MMDevice, T> read)
     {
         try { return Output() is { } d ? read(d) : default; }

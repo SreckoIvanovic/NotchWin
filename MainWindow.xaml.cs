@@ -153,7 +153,7 @@ public partial class MainWindow : Window
         Drop += OnDropFiles;
 
         _media.Changed += () => Dispatcher.BeginInvoke(UpdateMedia);
-        VolPill.SizeChanged += (_, _) => SetVolumeUi(_audio.Volume * 100);
+        VolPill.SizeChanged += (_, _) => SetVolumeUi(_audio.Muted ? 0 : _audio.Volume * 100);
         BrightPill.SizeChanged += (_, _) => { if (_brightLevel >= 0) SetPillUi(BrightPill, BrightFill, BrightIcon, BrightLabel, BrightText, _brightLevel); };
 
         Loaded += async (_, _) =>
@@ -749,7 +749,7 @@ public partial class MainWindow : Window
             BatSub.Text = "No battery";
         }
 
-        if (!VolPill.IsMouseCaptured) SetVolumeUi(_audio.Volume * 100);
+        if (!VolPill.IsMouseCaptured) SetVolumeUi(_audio.Muted ? 0 : _audio.Volume * 100);
         UpdateBrightnessPill();
     }
 
@@ -830,6 +830,7 @@ public partial class MainWindow : Window
     {
         double pct = 100 * e.GetPosition(VolPill).X / Math.Max(1, VolPill.ActualWidth);
         pct = Math.Clamp(pct, 0, 100);
+        _audio.Muted = false;
         _audio.Volume = pct / 100;
         SetVolumeUi(pct);
     }
@@ -841,6 +842,7 @@ public partial class MainWindow : Window
     private void VolPill_Wheel(object sender, MouseWheelEventArgs e)
     {
         double pct = Math.Clamp(_audio.Volume * 100 + (e.Delta > 0 ? 2 : -2), 0, 100);
+        _audio.Muted = false;
         _audio.Volume = pct / 100;
         SetVolumeUi(pct);
         e.Handled = true;

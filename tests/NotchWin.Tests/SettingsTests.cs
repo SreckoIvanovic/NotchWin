@@ -172,6 +172,13 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Starting_at_sign_in_is_told_apart_from_starting_it_by_hand()
+    {
+        Assert.True(AutoStart.StartedThis(new[] { "--autostart" }));
+        Assert.False(AutoStart.StartedThis(Array.Empty<string>()));
+    }
+
+    [Fact]
     public void A_valid_file_leaves_no_copy()
     {
         Write("""{ "City": "Maribor" }""");

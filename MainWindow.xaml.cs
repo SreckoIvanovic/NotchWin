@@ -30,7 +30,7 @@ public partial class MainWindow : Window
     private readonly SystemStats _stats = new();
     private readonly NotificationService _notifs = new();
     private readonly WeatherService _weather = new();
-    private readonly Settings _settings = Settings.Load();
+    private readonly Settings _settings;
     private SettingsWindow? _settingsWindow;
     private readonly ObservableCollection<ShelfItem> _shelf = new();
 
@@ -57,8 +57,9 @@ public partial class MainWindow : Window
     private Point _dragStart;
     private ShelfItem? _dragItem;
 
-    public MainWindow()
+    public MainWindow(Settings settings)
     {
+        _settings = settings;
         InitializeComponent();
 
         _panels = new FrameworkElement[] { Panel0, Panel1, Panel2, Panel3, Panel4, Panel5 };
@@ -69,7 +70,6 @@ public partial class MainWindow : Window
 
         AutoStartItem.IsChecked = _settings.AutoStart;
         AutoHideItem.IsChecked = _settings.AutoHide;
-        AutoStart.Apply(_settings.AutoStart);
 
         PlaceWindow();
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(PlaceWindow);
@@ -85,7 +85,7 @@ public partial class MainWindow : Window
         SelectTab(0);
         ApplyShape();
 
-        _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!_dragging) GoTo(Mode.Collapsed); };
+        _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!_dragging && DateTime.UtcNow >= _keepOpenUntil) GoTo(Mode.Collapsed); };
         _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); if (_mode == Mode.Peek && !Notch.IsMouseOver && !_peekPressed) GoTo(Mode.Collapsed); };
         _tick.Tick += (_, _) => OnTick();
         _notifTimer.Tick += async (_, _) => await PollNotificationsAsync();
@@ -229,11 +229,24 @@ public partial class MainWindow : Window
             _peekTimer.Stop();
             GoTo(Mode.Collapsed);
         }
-        else
-        {
-            _hidden = false;
-            if (_fg != FgState.Normal && _settings.AutoHide) _forceShow = true;
-        }
+        else ShowAnyway();
+        ApplyVisibility();
+    }
+
+    private void ShowAnyway()
+    {
+        _hidden = false;
+        if (AutoHidden) _forceShow = true;
+    }
+
+    private DateTime _keepOpenUntil;
+
+    /// <summary>For people who start NotchWin again because they can't find it.</summary>
+    internal void Reveal()
+    {
+        ShowAnyway();
+        _keepOpenUntil = DateTime.UtcNow + TimeSpan.FromSeconds(2.5);
+        GoTo(Mode.Expanded);
         ApplyVisibility();
     }
 

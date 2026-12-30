@@ -98,6 +98,28 @@ public static class AutoStart
     private const string Name = "NotchWin";
     private const string StartupTaskId = "NotchWinStartup"; // must match the TaskId in store/AppxManifest.xml
 
+    /// <summary>Tells a start at sign-in apart from one by hand.</summary>
+    private const string Argument = "--autostart";
+
+    /// <summary>
+    /// At sign-in a second copy is normal: the Run entry and the task both start one, so that one of them surely works.
+    /// Someone who starts NotchWin a second time by hand is looking for it.
+    /// </summary>
+    public static bool StartedThis(string[] args)
+    {
+        if (args.Contains(Argument)) return true;
+        try
+        {
+            return NativeMethods.IsPackaged() && Windows.ApplicationModel.AppInstance.GetActivatedEventArgs()?.Kind
+                == Windows.ApplicationModel.Activation.ActivationKind.StartupTask;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Windows didn't say how NotchWin was started", ex);
+            return false;
+        }
+    }
+
     public static void Apply(bool enabled)
     {
         if (NativeMethods.IsPackaged())
@@ -110,7 +132,7 @@ public static class AutoStart
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey, true);
-            if (enabled && exe != null) key.SetValue(Name, $"\"{exe}\"");
+            if (enabled && exe != null) key.SetValue(Name, $"\"{exe}\" {Argument}");
             else key.DeleteValue(Name, false);
             Log.Write($"Run entry {(enabled ? "set to " + exe : "removed")}; now: {key.GetValue(Name)}");
         }
@@ -167,7 +189,7 @@ public static class AutoStart
                 <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
                 <Priority>4</Priority>
               </Settings>
-              <Actions Context="Author"><Exec><Command>"{Esc(exe)}"</Command></Exec></Actions>
+              <Actions Context="Author"><Exec><Command>"{Esc(exe)}"</Command><Arguments>{Argument}</Arguments></Exec></Actions>
             </Task>
             """;
         var file = Path.Combine(Path.GetTempPath(), "NotchWin", "logon-task.xml");

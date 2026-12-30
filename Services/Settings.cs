@@ -26,6 +26,9 @@ public sealed class Settings
 
     public string[]? HiddenTabs { get; set; }
 
+    /// <summary>What the closed notch shows. Null until people choose, because it depends on whether the PC has a battery.</summary>
+    public string[]? ClosedNotch { get; set; }
+
     public string City { get; set; } = "";
 
     /// <summary>

@@ -352,7 +352,7 @@ public partial class MainWindow : Window
             ApplyVisibility();
         }
 
-        var pill = new Rect((Notch.Width - NotchView.ClosedSize.Width) / 2, 0, NotchView.ClosedSize.Width, NotchView.ClosedSize.Height);
+        var pill = Notch.Pill;
         if (Notch.Mode == NotchMode.Closed)
         {
             _rounds.Interval = HoverPolling.IntervalFor(p, pill, still: now - _pointerMoved);
@@ -472,6 +472,7 @@ public partial class MainWindow : Window
         _stats.Update();
         _saver.Follow(_stats);
         Notch.ShowTime(DateTime.Now);
+        Notch.ShowProcessor(_stats.CpuPercent);
         ShowBattery();
         if (_pausedSince is { } since && DateTime.UtcNow - since > PausedMusicStays) ShowTrack(); // it leaves the pill
         if (Notch.Mode == NotchMode.Open) ShowTab();
@@ -502,13 +503,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool HasBattery => _stats.BatteryPercent >= 0;
+
     private void ShowBattery() => Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging, _saver.On == true);
 
     private void ShowControls() => Notch.ShowControls(
         SwitchState.Of(_radios.Wifi, _radios.Networks.Take(1).ToList()),
         SwitchState.Of(_radios.Bluetooth, _radios.Devices),
         SwitchState.Of(_keepAwake.On),
-        SwitchState.Of(_saver.On, missing: _stats.BatteryPercent < 0 ? "No battery" : "Only on battery"));
+        SwitchState.Of(_saver.On, missing: HasBattery ? "Only on battery" : "No battery"));
 
     /// <summary>They can be switched in Windows as well, and what they are connected to comes and goes.</summary>
     private async Task ShowRadiosAsync()
@@ -625,7 +628,7 @@ public partial class MainWindow : Window
     private void ShowWeather()
     {
         Notch.ShowWeather(_weather, Fahrenheit);
-        _settingsWindow?.ShowValues(_settings, Fahrenheit);
+        _settingsWindow?.ShowValues(_settings, Fahrenheit, HasBattery);
     }
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
@@ -753,9 +756,11 @@ public partial class MainWindow : Window
     {
         AutoStartItem.IsChecked = _settings.AutoStart;
         AutoHideItem.IsChecked = _settings.AutoHide;
-        _settingsWindow?.ShowValues(_settings, Fahrenheit);
+        _settingsWindow?.ShowValues(_settings, Fahrenheit, HasBattery);
         ShowTheme();
         Notch.ShowTabs(Choices.ShownTabs(_settings));
+        Notch.ShowInPill(Choices.PillMarks(_settings));
+        Notch.ShowProcessor(_stats.CpuPercent);
         if (!Notch.Has(NotchTab.Notifications)) ShowUnread(0); // nothing would ever take the dot away
     }
 

@@ -96,6 +96,10 @@
             <TextBlock x:Name="DegreesMark" Style="{StaticResource Strong}" MouseLeftButtonUp="Mark_Click"/>
             <TextBlock x:Name="ClockMark" Style="{StaticResource Strong}" FontSize="14" MouseLeftButtonUp="Mark_Click"/>
             <Ellipse x:Name="UnreadDot" Width="6" Height="6" Fill="{DynamicResource Alert}" IsHitTestVisible="False"/>
+            <StackPanel x:Name="ProcessorMark" Orientation="Horizontal" IsHitTestVisible="False">
+                <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="ProcessorText" Style="{StaticResource Strong}" Margin="5,0,0,1" MinWidth="26"/>
+            </StackPanel>
             <c:CoverArt x:Name="Cover"/>
             <c:Equalizer x:Name="Equalizer"/>
         </Canvas>

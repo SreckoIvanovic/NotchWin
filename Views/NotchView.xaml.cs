@@ -13,16 +13,20 @@ internal enum NotchMode { Closed, Banner, Open }
 
 internal enum NotchTab { Music, Controls, Files, System, Calendar, Weather, Notifications }
 
+/// <summary>What the closed notch can show.</summary>
+internal enum PillMark { Battery, Clock, Date, Weather, Processor }
+
 internal sealed partial class NotchView : UserControl
 {
-    public static readonly Size ClosedSize = new(244, 34), OpenSize = new(580, 214);
-    private static readonly Size TouchedSize = new(256, 37);
+    /// <summary>The closed notch gets wider than this when it has more to show.</summary>
+    public static readonly Size ClosedSize = new(244, 34);
+    public static readonly Size OpenSize = new(580, 214);
     private const double BannerWidth = 420, Inset = 20, PillInset = 13, HeaderCenter = 23, ContentTop = 48, TabWidth = 42;
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
     private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
-    private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot;
+    private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _equalizer, _dot;
     private readonly Page[] _pages;
     private readonly RadioButton[] _tabButtons;
     private readonly (SwitchTile Tile, Spring Lit)[] _switches;
@@ -36,7 +40,8 @@ internal sealed partial class NotchView : UserControl
     private NowPlaying _track = NowPlaying.Nothing;
     private bool _playOpens, _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched;
     private int _unread;
-    private double _bannerHeight = 76;
+    private IReadOnlyCollection<PillMark>? _pillMarks;
+    private double _pillWidth = ClosedSize.Width, _bannerHeight = 76;
     private Color _glowFrom, _glowTo, _skyColor;
     private (WeatherKind Kind, bool Day) _outside;
     private double _wheel;
@@ -63,6 +68,7 @@ internal sealed partial class NotchView : UserControl
         _clock = new Glide(Motion, ClockMark);
         _sky = new Glide(Motion, SkyMark, visible: false);
         _degrees = new Glide(Motion, DegreesMark, visible: false);
+        _processor = new Glide(Motion, ProcessorMark, visible: false);
         _equalizer = new Glide(Motion, Equalizer, visible: false);
         _dot = new Glide(Motion, UnreadDot, visible: false);
         // The cover grows exactly as fast as it moves, or it would seem to drift
@@ -110,23 +116,21 @@ internal sealed partial class NotchView : UserControl
         }
     }
 
-    private Size PillSize => _touched ? TouchedSize : ClosedSize;
+    /// <summary>Where the mouse finds the closed notch, however it moves at the moment.</summary>
+    public Rect Pill => new((Width - _pillWidth) / 2, 0, _pillWidth, ClosedSize.Height);
+
+    private Size PillSize => _touched ? new(_pillWidth + 12, ClosedSize.Height + 3) : new(_pillWidth, ClosedSize.Height);
+
+    private bool InPill(PillMark mark) => Choices.IsInPill(_pillMarks, mark, _hasBattery);
 
     /// <summary>Music gives way to an almost empty battery, which is the more urgent news.</summary>
-    public bool PillShowsMusic => _musicInPill && _track.HasTrack && !_batteryLow;
+    public bool PillShowsMusic => _musicInPill && _track.HasTrack && !(_batteryLow && InPill(PillMark.Battery));
 
     public void GoTo(NotchMode mode)
     {
         bool changed = mode != Mode;
         Mode = mode;
         if (changed) _touched = false;
-        var size = mode switch
-        {
-            NotchMode.Open => OpenSize,
-            NotchMode.Banner => new Size(BannerWidth, _bannerHeight),
-            _ => PillSize,
-        };
-        (_width.Target, _height.Target) = (size.Width, size.Height);
         // It opens sideways first and with a little swing. Closing has none: the pill would get thinner than it is
         bool opening = mode != NotchMode.Closed || _touched;
         (_width.Stiffness, _width.Damping) = opening ? (300, 27.5) : (330, 36);
@@ -229,6 +233,22 @@ internal sealed partial class NotchView : UserControl
 
     private void ShowSky() => SkyMark.Source = _hasWeather ? WeatherIcons.For(_outside.Kind, _outside.Day, _look.Palette) : null;
 
+    /// <param name="marks">What the closed notch shows. Null for what suits this PC.</param>
+    public void ShowInPill(IReadOnlyCollection<PillMark>? marks)
+    {
+        _pillMarks = marks;
+        Refresh(animate: true);
+    }
+
+    public void ShowProcessor(int percent)
+    {
+        string text = percent + "%";
+        if (!InPill(PillMark.Processor) || text == ProcessorText.Text) return;
+        ProcessorText.Text = text;
+        ProcessorMark.InvalidateMeasure(); // on its own it wouldn't notice before the next layout, and get too little room
+        Refresh(animate: false);
+    }
+
     public void ShowTime(DateTime now)
     {
         string time = Formatting.Clock(now, CultureInfo.CurrentCulture), date = now.ToString("ddd d", En);
@@ -312,7 +332,7 @@ internal sealed partial class NotchView : UserControl
     private void Refresh(bool animate)
     {
         Place();
-        if (animate) Motion.Start();
+        if (animate || _width.Target != _width.Value) Motion.Start();
         else if (Motion.AtRest) Motion.Finish();
     }
 
@@ -333,18 +353,22 @@ internal sealed partial class NotchView : UserControl
         (_tint.Value, _tint.Velocity) = (0, 0);
     }
 
-    /// <summary>Decides where every mark belongs. What a tab shows in large isn't repeated in the header.</summary>
+    /// <summary>
+    /// Decides where every mark belongs, and how wide the closed notch has to be for them. What a tab shows in large isn't
+    /// repeated in the header.
+    /// </summary>
     private void Place()
     {
-        bool open = Mode == NotchMode.Open, closed = Mode == NotchMode.Closed;
-        double middle = open ? HeaderCenter : PillSize.Height / 2, edge = open ? Inset : PillInset;
+        bool open = Mode == NotchMode.Open, closed = Mode == NotchMode.Closed, music = PillShowsMusic;
+        double height = open ? 2 * HeaderCenter : PillSize.Height, middle = height / 2, edge = open ? Inset : PillInset;
         Size Measured(UIElement e)
         {
             e.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             return e.DesiredSize;
         }
+        double TextTop(Size text) => middle - text.Height / 2 - 0.5;
 
-        // From the left edge: cover, battery or date
+        // From the left edge: cover, battery and date
         double left = edge;
         if (open && Tab == NotchTab.Music)
         {
@@ -353,49 +377,80 @@ internal sealed partial class NotchView : UserControl
             GrowCover(side);
             _cover.To(0, Inset + margin, ContentTop + margin, withPages: true);
         }
-        else if (open && _track.HasTrack || closed && PillShowsMusic)
+        else if (open && _track.HasTrack || closed && music)
         {
             GrowCover(CoverArt.Small);
-            _cover.To(0, open ? Inset : 8, middle - CoverArt.Small / 2, withPages: open);
-            if (open) left += CoverArt.Small + 13;
+            double x = open ? Inset : 8;
+            _cover.To(0, x, middle - CoverArt.Small / 2, withPages: open);
+            left = x + CoverArt.Small + (open ? 13 : 9);
         }
         else _cover.Away();
 
-        bool besideMusic = open || closed && !PillShowsMusic;
-        if (besideMusic && _hasBattery && !(open && Tab == NotchTab.System))
+        if (_hasBattery && (open ? Tab != NotchTab.System : closed && !music && InPill(PillMark.Battery)))
         {
             _battery.To(0, left, middle - BatteryMark.Height / 2, withPages: open);
-            _percent.To(0, left + BatteryMark.Width + 7, middle - Measured(PercentMark).Height / 2 - 0.5, opacity: open ? 1 : 0, withPages: open);
+            _percent.To(0, left + BatteryMark.Width + 7, TextTop(Measured(PercentMark)), opacity: open ? 1 : 0, withPages: open);
+            left += BatteryMark.Width + 9;
         }
         else { _battery.Away(); _percent.Away(); }
 
-        if (besideMusic && !_hasBattery && !(open && Tab == NotchTab.Calendar)) _date.To(0, left, middle - Measured(DateMark).Height / 2 - 0.5, withPages: open);
+        if (open ? !_hasBattery && Tab != NotchTab.Calendar : closed && !music && InPill(PillMark.Date))
+        {
+            var date = Measured(DateMark);
+            _date.To(0, left, TextTop(date), withPages: open);
+            left += date.Width + 9;
+        }
         else _date.Away();
 
-        // From the right edge: weather and, once the tabs take its place in the middle, the time
+        // From the right edge: weather or equalizer, processor and, once the tabs take its place in the middle, the time
         double right = edge;
-        if (besideMusic && _hasWeather && !(open && Tab == NotchTab.Weather))
+        if (_hasWeather && (open ? Tab != NotchTab.Weather : closed && !music && InPill(PillMark.Weather)))
         {
             var degrees = Measured(DegreesMark);
-            _degrees.To(1, -right - degrees.Width, middle - degrees.Height / 2 - 0.5, withPages: open);
+            _degrees.To(1, -right - degrees.Width, TextTop(degrees), withPages: open);
             _sky.To(1, -right - degrees.Width - 4 - SkyMark.Width, middle - SkyMark.Height / 2, withPages: open);
-            right += degrees.Width + 4 + SkyMark.Width + 15;
+            right += degrees.Width + 4 + SkyMark.Width + (open ? 15 : 11);
         }
         else { _sky.Away(); _degrees.Away(); }
 
-        var clock = Measured(ClockMark);
-        double clockTop = middle - clock.Height / 2 - 0.5;
-        if (closed) _clock.To(0.5, -clock.Width / 2, clockTop);
-        else if (open && Tab != NotchTab.Calendar) _clock.To(1, -right - clock.Width, clockTop, withPages: true);
-        else _clock.Away();
+        if (closed && !music && InPill(PillMark.Processor) && ProcessorText.Text.Length > 0)
+        {
+            var processor = Measured(ProcessorMark);
+            _processor.To(1, -right - processor.Width, middle - processor.Height / 2);
+            right += processor.Width + 11;
+        }
+        else _processor.Away();
 
-        if (closed && _unread > 0) _dot.To(0.5, clock.Width / 2 + 6, middle - UnreadDot.Height / 2);
-        else _dot.Away();
-
-        if (closed && PillShowsMusic) _equalizer.To(1, -PillInset - Equalizer.Width, middle - Equalizer.Height / 2);
+        if (closed && music)
+        {
+            _equalizer.To(1, -right - Equalizer.Width, middle - Equalizer.Height / 2);
+            right += Equalizer.Width + 11;
+        }
         else if (open && Tab == NotchTab.Music && _track.HasTrack) _equalizer.To(1, -Inset - Equalizer.Width, ContentTop + 2, withPages: true);
         else _equalizer.Away();
 
+        var clock = Measured(ClockMark);
+        double half = InPill(PillMark.Clock) ? clock.Width / 2 : 0; // of what is in the middle of the closed notch
+        if (closed && half > 0) _clock.To(0.5, -half, TextTop(clock));
+        else if (open && Tab != NotchTab.Calendar) _clock.To(1, -right - clock.Width, TextTop(clock), withPages: true);
+        else _clock.Away();
+
+        if (closed && _unread > 0) _dot.To(0.5, half > 0 ? half + 6 : -UnreadDot.Width / 2, middle - UnreadDot.Height / 2);
+        else _dot.Away();
+
+        if (closed)
+        {
+            // The time stays in the middle, so both sides get as much room as the fuller one needs
+            double side = Math.Max(left, right + (_unread > 0 ? UnreadDot.Width + 6 : 0)) + 4 + half;
+            _pillWidth = Math.Max(ClosedSize.Width, 2 * Math.Ceiling(side));
+        }
+        var size = Mode switch
+        {
+            NotchMode.Open => OpenSize,
+            NotchMode.Banner => new Size(BannerWidth, _bannerHeight),
+            _ => PillSize,
+        };
+        (_width.Target, _height.Target) = (size.Width, size.Height);
         _coverBlend.Target = _tint.Target = _dye.Target = 1;
     }
 
@@ -437,7 +492,7 @@ internal sealed partial class NotchView : UserControl
         double pushed = Mode == NotchMode.Banner && Banner.Pressed ? Math.Min(0, h - _bannerHeight) : 0;
         Banner.RenderTransform = new TranslateTransform(Snap(left + (w - BannerWidth) / 2), pushed);
 
-        foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot }) g.Apply(left, w, open, snap);
+        foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _equalizer, _dot }) g.Apply(left, w, open, snap);
         double tabs = Snap(left + (w - Tabs.Width) / 2);
         Show(Tabs, open);
         Tabs.RenderTransform = new TranslateTransform(tabs, HeaderCenter - Tabs.Height / 2 - 6 * (1 - open));

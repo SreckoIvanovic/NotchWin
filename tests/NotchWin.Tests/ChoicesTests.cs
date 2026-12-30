@@ -30,6 +30,21 @@ public class ChoicesTests(WpfThread wpf)
         Assert.Equal(7, Shown(Enum.GetNames<NotchTab>()).Split(' ').Length);
     }
 
+    [Fact]
+    public void The_closed_notch_has_what_people_chose_even_if_that_is_nothing()
+    {
+        string Pill(string[]? chosen, bool hasBattery = true)
+        {
+            var marks = Choices.PillMarks(new Settings { ClosedNotch = chosen });
+            return string.Join(' ', Enum.GetValues<PillMark>().Where(m => Choices.IsInPill(marks, m, hasBattery)));
+        }
+
+        Assert.Equal("Battery Clock Weather", Pill(null));
+        Assert.Equal("Clock Date Weather", Pill(null, hasBattery: false));
+        Assert.Equal("", Pill([]));
+        Assert.Equal("Clock Processor", Pill(["processor", "Clock", "Stocks", null!, "Clock"]));
+    }
+
     private static (TilePicker Picker, Border[] Tiles, List<string> Told) Row()
     {
         var tiles = "ABCD".Select(name => new Border { Width = 46, Height = 40, Name = name.ToString() }).ToArray();

@@ -42,7 +42,7 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void Saved_settings_are_read_back()
     {
-        new Settings { AutoStart = false, AutoHide = false, Banners = false, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30, Theme = "Light", Tabs = new[] { "Files", "Music" }, HiddenTabs = new[] { "System" } }.Save(FilePath);
+        new Settings { AutoStart = false, AutoHide = false, Banners = false, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30, Theme = "Light", Tabs = new[] { "Files", "Music" }, HiddenTabs = new[] { "System" }, ClosedNotch = new[] { "Clock", "Date" } }.Save(FilePath);
 
         var s = Settings.Load(FilePath);
 
@@ -57,6 +57,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal("Light", s.Theme);
         Assert.Equal(new[] { "Files", "Music" }, s.Tabs);
         Assert.Equal(new[] { "System" }, s.HiddenTabs);
+        Assert.Equal(new[] { "Clock", "Date" }, s.ClosedNotch);
     }
 
     [Fact]
@@ -134,7 +135,7 @@ public sealed class SettingsTests : IDisposable
     public void A_change_keeps_edits_made_by_hand_while_running()
     {
         var s = Settings.Load(FilePath);
-        Write("""{ "AutoStart": false, "Banners": false, "MusicInPill": false, "Fahrenheit": true, "City": "Maribor", "LastPlayer": "Chrome", "SaverLevel": 20, "Theme": "Cover", "Tabs": ["Files"], "HiddenTabs": ["Music"] }""");
+        Write("""{ "AutoStart": false, "Banners": false, "MusicInPill": false, "Fahrenheit": true, "City": "Maribor", "LastPlayer": "Chrome", "SaverLevel": 20, "Theme": "Cover", "Tabs": ["Files"], "HiddenTabs": ["Music"], "ClosedNotch": [] }""");
 
         s.Change(FilePath, x => x.AutoHide = false);
 
@@ -151,6 +152,7 @@ public sealed class SettingsTests : IDisposable
             Assert.Equal("Cover", result.Theme);
             Assert.Equal(new[] { "Files" }, result.Tabs);
             Assert.Equal(new[] { "Music" }, result.HiddenTabs);
+            Assert.Empty(result.ClosedNotch!); // people can choose to see nothing
         }
     }
 

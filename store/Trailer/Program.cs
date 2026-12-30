@@ -104,6 +104,19 @@ internal static class Stills
         saving.ShowBattery(64, true, saver: true);
         Shot("pill-saver", saving);
 
+        foreach (var (name, marks) in new (string, PillMark[])[]
+        {
+            ("everything", Enum.GetValues<PillMark>()), ("nothing", Array.Empty<PillMark>()), ("clock", new[] { PillMark.Clock }), ("no-clock", new[] { PillMark.Battery, PillMark.Weather }),
+            ("date", new[] { PillMark.Date, PillMark.Clock, PillMark.Weather }), ("processor", new[] { PillMark.Battery, PillMark.Clock, PillMark.Processor }),
+        })
+        {
+            var pill = Demo.Notch();
+            pill.ShowInPill(marks);
+            pill.ShowProcessor(21);
+            pill.ShowUnread(name is "everything" or "no-clock" ? 2 : 0);
+            Shot("pill-with-" + name, pill);
+        }
+
         Shot("music", Playing());
         var second = Playing();
         second.ShowTrack(Demo.Tracks[1] with { Repeat = RepeatMode.One, Shuffle = false }, true);
@@ -181,6 +194,7 @@ internal static class Stills
         Save(Render(Settings(new Settings
         {
             Theme = "Cover", AutoHide = false, Tabs = new[] { "Controls", "Music", "Calendar", "Weather" }, HiddenTabs = new[] { "Files", "Notifications" },
+            ClosedNotch = new[] { "Date", "Clock", "Processor" },
         }), 2), Path.Combine(folder, "settings-changed.png"));
 
         var banner = Demo.Notch();
@@ -238,7 +252,7 @@ internal static class Stills
     public static FrameworkElement Settings(Settings settings)
     {
         var window = new SettingsWindow(settings, _ => { }, _ => Task.FromResult(""));
-        window.ShowValues(settings, fahrenheit: false);
+        window.ShowValues(settings, fahrenheit: false, hasBattery: true);
         window.ShowAccent(WindowsColors.Default.Accent);
         var content = (FrameworkElement)window.Content;
         window.Content = null;

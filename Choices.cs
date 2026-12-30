@@ -22,6 +22,17 @@ internal static class Choices
         return shown.Count > 0 ? shown : order;
     }
 
+    /// <summary>Null as long as people haven't chosen what the closed notch shows.</summary>
+    public static List<PillMark>? PillMarks(Settings settings) => settings.ClosedNotch == null ? null : Known<PillMark>(settings.ClosedNotch).Distinct().ToList();
+
+    public static bool IsInPill(IReadOnlyCollection<PillMark>? chosen, PillMark mark, bool hasBattery) => chosen?.Contains(mark) ?? mark switch
+    {
+        PillMark.Battery => hasBattery,
+        PillMark.Date => !hasBattery,
+        PillMark.Clock or PillMark.Weather => true,
+        _ => false,
+    };
+
     private static IEnumerable<T> Known<T>(IEnumerable<string?>? names) where T : struct, Enum =>
         from name in names ?? []
         from value in Enum.GetValues<T>()

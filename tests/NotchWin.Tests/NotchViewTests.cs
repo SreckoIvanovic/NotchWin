@@ -202,18 +202,121 @@ public class NotchViewTests(WpfThread wpf)
         {
             notch.SelectTab(tab);
             LayOut(notch);
-            var marks = notch.Stage.Children.Cast<FrameworkElement>()
-                .Where(e => e != notch.Pages && e != notch.Banner && e.Visibility == Visibility.Visible && e.Opacity > 0)
-                .Select(e => (e.Name, Box: Inner(e.TransformToAncestor(notch).TransformBounds(new Rect(e.RenderSize))))).ToList();
-
-            Assert.True(marks.Count >= 2);
-            Assert.All(marks, m => Assert.True(notch.Outline.Contains(m.Box), $"{tab}: {m.Name} sticks out: {m.Box}"));
-            for (int i = 0; i < marks.Count; i++)
-                for (int k = i + 1; k < marks.Count; k++)
-                    Assert.False(marks[i].Box.IntersectsWith(marks[k].Box), $"{tab}: {marks[i].Name} and {marks[k].Name}");
+            Assert.True(AssertNothingOverlaps(notch, tab.ToString()).Count >= 2);
         }
+    });
+
+    /// <returns>Everything that can be seen in the header or in the closed notch.</returns>
+    private static List<string> AssertNothingOverlaps(NotchView notch, string where)
+    {
+        var marks = notch.Stage.Children.Cast<FrameworkElement>()
+            .Where(e => e != notch.Pages && e != notch.Banner && e.Visibility == Visibility.Visible && e.Opacity > 0)
+            .Select(e => (e.Name, Box: Inner(e.TransformToAncestor(notch).TransformBounds(new Rect(e.RenderSize))))).ToList();
+
+        Assert.All(marks, m => Assert.True(notch.Outline.Contains(m.Box), $"{where}: {m.Name} sticks out: {m.Box}"));
+        for (int i = 0; i < marks.Count; i++)
+            for (int k = i + 1; k < marks.Count; k++)
+                Assert.False(marks[i].Box.IntersectsWith(marks[k].Box), $"{where}: {marks[i].Name} and {marks[k].Name}");
+        return marks.Select(m => m.Name).ToList();
         // The empty line above and below a text doesn't count
         static Rect Inner(Rect r) => new(r.X, r.Y + r.Height / 5, r.Width, r.Height * 3 / 5);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 3)]
+    [InlineData(true, 0)]
+    [InlineData(true, 3)]
+    public void The_closed_notch_shows_what_people_want_and_has_room_for_it(bool music, int unread) => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(82, charging: false);
+        notch.ShowWeather(Weather(-28.4), fahrenheit: false);
+        notch.ShowUnread(unread);
+        if (music) notch.ShowTrack(Song, inPill: true);
+        var all = Enum.GetValues<PillMark>();
+        var elements = new Dictionary<PillMark, string>
+        {
+            [PillMark.Battery] = "BatteryMark", [PillMark.Clock] = "ClockMark", [PillMark.Date] = "DateMark", [PillMark.Weather] = "SkyMark", [PillMark.Processor] = "ProcessorMark",
+        };
+
+        for (int choice = 0; choice < 1 << all.Length; choice++)
+        {
+            var chosen = all.Where(m => (choice >> (int)m & 1) == 1).ToList();
+            string what = $"[{string.Join(' ', chosen)}]";
+            notch.ShowInPill(chosen);
+            notch.ShowProcessor(100);
+            LayOut(notch);
+
+            var seen = AssertNothingOverlaps(notch, what);
+            // The cover and the equalizer are there instead of everything but the time
+            Assert.All(all, m => Assert.True(seen.Contains(elements[m]) == (chosen.Contains(m) && (!music || m == PillMark.Clock)), $"{what}: {m}"));
+            Assert.Equal((music, music, unread > 0), (seen.Contains("Cover"), seen.Contains("Equalizer"), seen.Contains("UnreadDot")));
+            Assert.True(notch.Pill.Width >= NotchView.ClosedSize.Width, what);
+            Assert.Equal(notch.Pill.Width, notch.Outline.Width, tolerance: 0.5); // where the mouse finds it is where it is
+            Assert.Equal(notch.Pill.Left, notch.Outline.Left, tolerance: 0.5);
+            if (seen.Contains("ClockMark"))
+            {
+                var clock = notch.ClockMark.TransformToAncestor(notch).TransformBounds(new Rect(notch.ClockMark.RenderSize));
+                Assert.Equal(notch.Width / 2, clock.Left + clock.Width / 2, tolerance: 1);
+            }
+        }
+    });
+
+    [Theory]
+    [InlineData(82, "BatteryMark SkyMark DegreesMark ClockMark")]
+    [InlineData(-1, "DateMark SkyMark DegreesMark ClockMark")]
+    public void Without_a_choice_the_closed_notch_suits_the_PC(int battery, string expected) => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(battery, charging: false);
+        notch.ShowWeather(Weather(), fahrenheit: false);
+        notch.ShowProcessor(21);
+        LayOut(notch);
+
+        Assert.Equal(expected, string.Join(' ', AssertNothingOverlaps(notch, "")));
+        AssertSize(NotchView.ClosedSize, notch);
+    });
+
+    [Fact]
+    public void A_busy_processor_has_enough_room_at_once() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(82, charging: false);
+        notch.ShowWeather(Weather(), fahrenheit: false);
+        notch.ShowInPill(Enum.GetValues<PillMark>());
+        notch.ShowProcessor(5);
+        LayOut(notch);
+
+        notch.ShowProcessor(100);
+        LayOut(notch);
+        double width = notch.Pill.Width;
+        notch.ShowTime(new DateTime(2026, 12, 30, 9, 42, 0)); // everything is placed again
+        Assert.Equal(width, notch.Pill.Width);
+    });
+
+    [Fact]
+    public void A_wider_closed_notch_is_still_found_after_it_was_open() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(82, charging: false);
+        notch.ShowWeather(Weather(), fahrenheit: false);
+        notch.ShowInPill(Enum.GetValues<PillMark>());
+        notch.ShowProcessor(21);
+        LayOut(notch);
+        var before = notch.Pill;
+        Assert.True(before.Width > NotchView.ClosedSize.Width);
+
+        notch.GoTo(NotchMode.Open);
+        LayOut(notch);
+        AssertSize(NotchView.OpenSize, notch);
+        Assert.Equal(before, notch.Pill);
+        Assert.Equal(Visibility.Hidden, notch.ProcessorMark.Visibility); // the System tab has it
+        Assert.Equal(Visibility.Hidden, notch.DateMark.Visibility);
+
+        notch.GoTo(NotchMode.Closed);
+        LayOut(notch);
+        AssertSize(before.Size, notch);
     });
 
     [Fact]
@@ -377,6 +480,11 @@ public class NotchViewTests(WpfThread wpf)
         Assert.False(notch.PillShowsMusic);
 
         notch.ShowBattery(BatteryIcon.LowPercent, charging: true);
+        Assert.True(notch.PillShowsMusic);
+
+        // Someone who doesn't want to see the battery there keeps the music
+        notch.ShowInPill(new[] { PillMark.Clock });
+        notch.ShowBattery(BatteryIcon.LowPercent, charging: false);
         Assert.True(notch.PillShowsMusic);
     });
 

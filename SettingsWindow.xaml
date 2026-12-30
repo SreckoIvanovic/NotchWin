@@ -150,6 +150,40 @@
             </Setter>
         </Style>
 
+        <Style x:Key="Chip" TargetType="ToggleButton">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Ash}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bg" Background="#2B2B30" CornerRadius="16" Padding="14,0,14,1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#38383E"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="White"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="bg" Property="Background" Value="#D9D9DE"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="ApplyButton" TargetType="Button">
             <Setter Property="Foreground" Value="Black"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -245,6 +279,19 @@
                         <ToggleButton Style="{StaticResource TabTile}" Tag="Weather" Content="&#xE753;" AutomationProperties.Name="Weather" Click="Tab_Click"/>
                         <ToggleButton Style="{StaticResource TabTile}" Tag="Notifications" Content="&#xEA8F;" AutomationProperties.Name="Notifications" Click="Tab_Click"/>
                     </c:TilePicker>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Group}" Padding="16,12,16,14">
+                <StackPanel>
+                    <TextBlock Text="Closed notch"/>
+                    <StackPanel x:Name="PillChips" Orientation="Horizontal" Margin="0,9,0,0">
+                        <ToggleButton Style="{StaticResource Chip}" Tag="Battery" Content="Battery" Click="Chip_Click"/>
+                        <ToggleButton Style="{StaticResource Chip}" Tag="Clock" Content="Clock" Click="Chip_Click"/>
+                        <ToggleButton Style="{StaticResource Chip}" Tag="Date" Content="Date" Click="Chip_Click"/>
+                        <ToggleButton Style="{StaticResource Chip}" Tag="Weather" Content="Weather" Click="Chip_Click"/>
+                        <ToggleButton Style="{StaticResource Chip}" Tag="Processor" Content="Processor" Margin="0" Click="Chip_Click"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

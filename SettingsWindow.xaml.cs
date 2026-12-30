@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using NotchWin.Controls;
 using NotchWin.Services;
+using NotchWin.Views;
 
 namespace NotchWin;
 
@@ -32,7 +33,8 @@ public partial class SettingsWindow : Window
 
     /// <summary>Updates the switches, e.g. after a change in the notch's menu. Text being typed is left alone.</summary>
     /// <param name="fahrenheit">The unit in use, also when it wasn't chosen here but goes by the country.</param>
-    public void ShowValues(Settings settings, bool fahrenheit)
+    /// <param name="hasBattery">Whether there is one to show in the closed notch.</param>
+    public void ShowValues(Settings settings, bool fahrenheit, bool hasBattery)
     {
         AutoStartSwitch.IsChecked = settings.AutoStart;
         AutoHideSwitch.IsChecked = settings.AutoHide;
@@ -46,6 +48,13 @@ public partial class SettingsWindow : Window
         TabTiles.Order = Choices.TabOrder(settings).Select(tab => tiles[tab.ToString()]).ToList();
         var shown = Choices.ShownTabs(settings);
         foreach (var (name, tile) in tiles) tile.IsChecked = shown.Any(tab => tab.ToString() == name);
+        var marks = Choices.PillMarks(settings);
+        foreach (ToggleButton chip in PillChips.Children)
+        {
+            var mark = Enum.Parse<PillMark>(NameOf(chip));
+            chip.IsChecked = Choices.IsInPill(marks, mark, hasBattery);
+            chip.Visibility = mark == PillMark.Battery && !hasBattery ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     /// <summary>The name of a choice in the settings file.</summary>
@@ -107,6 +116,9 @@ public partial class SettingsWindow : Window
         if (hidden.Count == TabTiles.Children.Count) ((ToggleButton)sender).IsChecked = true; // the last one stays
         else _change(s => s.HiddenTabs = hidden.Select(NameOf).ToArray());
     }
+
+    private void Chip_Click(object sender, RoutedEventArgs e) =>
+        _change(s => s.ClosedNotch = PillChips.Children.Cast<ToggleButton>().Where(c => c.IsChecked == true).Select(NameOf).ToArray());
 
     private void Unit_Click(object sender, RoutedEventArgs e)
     {

@@ -107,6 +107,7 @@ public partial class MainWindow : Window
         NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(style));
         SetClickThrough(true);
         PlaceWindow();
+        ChooseRenderer();
 
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
         bool ok = NativeMethods.RegisterHotKey(_hwnd, HideHotkeyId,
@@ -172,6 +173,21 @@ public partial class MainWindow : Window
         var style = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
         style = on ? style | NativeMethods.WS_EX_TRANSPARENT : style & ~(long)NativeMethods.WS_EX_TRANSPARENT;
         NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(style));
+    }
+
+    private DateTime _largeUntil;
+
+    /// <summary>
+    /// Large and moving, the notch is smoother on the graphics card. The pill is less work for the processor alone: the
+    /// card can sleep and 60 MB of memory stay free. The card takes over as soon as the mouse arrives, before it opens.
+    /// </summary>
+    private void ChooseRenderer()
+    {
+        if (HwndSource.FromHwnd(_hwnd)?.CompositionTarget is not { } target) return;
+        var now = DateTime.UtcNow;
+        if (Notch.Mode != NotchMode.Closed || Notch.Touched) _largeUntil = now + TimeSpan.FromSeconds(3);
+        var mode = now < _largeUntil ? RenderMode.Default : RenderMode.SoftwareOnly;
+        if (target.RenderMode != mode) target.RenderMode = mode;
     }
 
     // ---- Making room ----
@@ -364,6 +380,7 @@ public partial class MainWindow : Window
         if (!_shown) pill.Height = _front == Front.Fullscreen ? 0 : 3;
         bool over = pill.Height > 0 && pill.Contains(p);
         Notch.Touched = over && !_aside && _shown;
+        if (over) ChooseRenderer();
         if (!_gate.Update(over, pressed, movingWindow: _aside, _shown ? HoverDelay : RevealDelay, now)) return;
         // Nobody holds a button down here unless there is something to drop
         if (pressed) Notch.SelectTab(NotchTab.Files);
@@ -376,6 +393,7 @@ public partial class MainWindow : Window
     private void OnNotchChanged()
     {
         _outsideSince = _insideSince = null;
+        ChooseRenderer();
         if (Notch.Mode == NotchMode.Open)
         {
             if (Notch.Tab == NotchTab.Notifications) ShowUnread(0);
@@ -424,6 +442,7 @@ public partial class MainWindow : Window
         Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging);
         if (_pausedSince is { } since && DateTime.UtcNow - since > PausedMusicStays) ShowTrack(); // it leaves the pill
         if (Notch.Mode == NotchMode.Open) ShowTab();
+        ChooseRenderer();
     }
 
     /// <summary>Brings the open tab up to date.</summary>

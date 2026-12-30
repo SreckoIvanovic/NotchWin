@@ -70,4 +70,18 @@ public class SwitchTests
 
         Assert.Null(s.On);
     }
+
+    [Fact]
+    public void The_PC_stays_awake_only_as_long_as_it_is_on()
+    {
+        const uint nothing = NativeMethods.ES_CONTINUOUS, awake = nothing | NativeMethods.ES_SYSTEM_REQUIRED | NativeMethods.ES_DISPLAY_REQUIRED;
+        // Asking for the same again answers with what applied before
+        var keep = new KeepAwake { On = true };
+        Assert.True(keep.On);
+        Assert.Equal(awake, NativeMethods.SetThreadExecutionState(awake));
+
+        keep.On = false;
+        Assert.False(keep.On);
+        Assert.Equal(nothing, NativeMethods.SetThreadExecutionState(nothing));
+    }
 }

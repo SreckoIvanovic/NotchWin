@@ -122,6 +122,11 @@ internal static class NativeMethods
         public uint EstimatedTime, DefaultAlert1, DefaultAlert2;
     }
 
+    public const uint ES_SYSTEM_REQUIRED = 0x1, ES_DISPLAY_REQUIRED = 0x2, ES_CONTINUOUS = 0x80000000;
+
+    /// <returns>What applied before; 0 when it failed.</returns>
+    [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
+
     public const int SystemBatteryState = 5;
 
     [DllImport("powrprof.dll")]

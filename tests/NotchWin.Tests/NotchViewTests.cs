@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using NotchWin.Controls;
 using NotchWin.Services;
 using NotchWin.Views;
@@ -291,6 +292,27 @@ public class NotchViewTests(WpfThread wpf)
         Assert.InRange(notch.ControlsPage.Wifi.Lit, 0.5, 0.999);
         notch.Motion.Finish();
         Assert.Equal(0, notch.ControlsPage.Wifi.Lit);
+    });
+
+    [Theory]
+    [InlineData(80, false, false, 0xFFFFFF)]
+    [InlineData(80, true, false, 0x32D74B)]
+    [InlineData(10, false, false, 0xFF453A)]
+    [InlineData(80, false, true, 0xFFD60A)]
+    [InlineData(80, true, true, 0xFFD60A)]
+    [InlineData(10, false, true, 0xFFD60A)]
+    public void The_battery_has_the_color_of_how_it_is_doing(int percent, bool charging, bool saver, int expected) => wpf.Run(() =>
+    {
+        var battery = new BatteryIcon();
+        battery.Show(percent, charging, saver);
+        battery.Measure(new Size(26, 12));
+        battery.Arrange(new Rect(0, 0, 26, 12));
+        var picture = new RenderTargetBitmap(26, 12, 96, 96, PixelFormats.Pbgra32);
+        picture.Render(battery);
+        var pixel = new byte[4];
+        picture.CopyPixels(new Int32Rect(3, 6, 1, 1), pixel, 4, 0); // inside, at the left end
+
+        Assert.Equal(expected, pixel[2] << 16 | pixel[1] << 8 | pixel[0]);
     });
 
     [Fact]

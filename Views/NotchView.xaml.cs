@@ -166,12 +166,13 @@ internal sealed partial class NotchView : UserControl
         Refresh(animate: false);
     }
 
-    public void ShowBattery(int percent, bool charging)
+    /// <param name="saver">Whether Windows is saving the battery.</param>
+    public void ShowBattery(int percent, bool charging, bool saver = false)
     {
         var before = (_hasBattery, _batteryLow, PercentMark.Text);
         _hasBattery = percent >= 0;
         _batteryLow = _hasBattery && !charging && percent <= BatteryIcon.LowPercent;
-        if (_hasBattery) BatteryMark.Show(percent, charging);
+        if (_hasBattery) BatteryMark.Show(percent, charging, saver);
         string text = _hasBattery ? percent + "%" : "";
         if (before == (_hasBattery, _batteryLow, text)) return;
         PercentMark.Text = text;

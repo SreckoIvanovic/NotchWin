@@ -467,7 +467,7 @@ public partial class MainWindow : Window
         _stats.Update();
         _saver.Follow(_stats);
         Notch.ShowTime(DateTime.Now);
-        Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging);
+        ShowBattery();
         if (_pausedSince is { } since && DateTime.UtcNow - since > PausedMusicStays) ShowTrack(); // it leaves the pill
         if (Notch.Mode == NotchMode.Open) ShowTab();
         ChooseRenderer();
@@ -486,7 +486,7 @@ public partial class MainWindow : Window
                 ShowControls();
                 break;
             case NotchTab.System:
-                Notch.SystemPage.Show(_stats);
+                Notch.SystemPage.Show(_stats, _saver.On == true);
                 Notch.SystemPage.ShowVolume(_audio.Volume, _audio.Muted);
                 Notch.SystemPage.ShowBrightness(_brightness.Level);
                 _ = ShowBrightnessAsync(); // it takes a few milliseconds, and the keyboard can change it too
@@ -496,6 +496,8 @@ public partial class MainWindow : Window
                 break;
         }
     }
+
+    private void ShowBattery() => Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging, _saver.On == true);
 
     private void ShowControls() => Notch.ShowControls(
         SwitchState.Of(_radios.Wifi, _radios.Networks.Take(1).ToList()),
@@ -522,6 +524,7 @@ public partial class MainWindow : Window
     {
         var switching = _saver.SwitchAsync(on);
         ShowControls();
+        ShowBattery();
         if (!await switching) OpenInWindows("ms-settings:batterysaver");
     }
 

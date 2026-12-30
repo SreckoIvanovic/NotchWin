@@ -22,7 +22,8 @@ internal sealed partial class SystemView : UserControl
         ShowVolumeIcon();
     }
 
-    public void Show(SystemStats s)
+    /// <param name="saver">Whether Windows is saving the battery.</param>
+    public void Show(SystemStats s, bool saver = false)
     {
         CpuText.Text = s.CpuPercent + "%";
         CpuLine.Show(s.CpuHistory, SystemStats.HistorySeconds);
@@ -38,7 +39,7 @@ internal sealed partial class SystemView : UserControl
         if (!battery) return;
         BatteryText.Text = s.BatteryPercent + "%";
         bool low = !s.Charging && s.BatteryPercent <= BatteryIcon.LowPercent;
-        BatteryMeter.Show(s.BatteryPercent / 100.0, (Brush)FindResource(low ? "Alert" : "Green"));
+        BatteryMeter.Show(s.BatteryPercent / 100.0, (Brush)FindResource(saver ? "Yellow" : low ? "Alert" : "Green"));
         BatteryDetail.Text = Describe(s.PluggedIn, s.Charging, s.BatteryPercent, s.TimeLeft);
     }
 

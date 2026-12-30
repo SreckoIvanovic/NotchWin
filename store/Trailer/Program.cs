@@ -22,11 +22,15 @@ internal static class Program
 
         switch (args)
         {
+            case ["pictures", var store, var readme]:
+                Pictures.Save(Directory.CreateDirectory(store).FullName, Directory.CreateDirectory(readme).FullName);
+                return 0;
             case ["check", var folder]:
                 Stills.Check(Directory.CreateDirectory(folder).FullName);
                 return 0;
             default:
                 Console.WriteLine("""
+                    pictures <store> <readme>          the screenshots and the other pictures, in two folders
                     check <folder>                     every state of the notch
                     """);
                 return 1;

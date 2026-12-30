@@ -40,8 +40,10 @@
 | ![Music tab](docs/screenshots/music.png) | ![System tab](docs/screenshots/system.png) |
 | **Weather** | **Calendar** |
 | ![Weather tab](docs/screenshots/weather.png) | ![Calendar tab](docs/screenshots/calendar.png) |
-| **File shelf** | **Notification banner** |
-| ![File shelf](docs/screenshots/files.png) | ![Notification banner](docs/screenshots/notification.png) |
+| **File shelf** | **Notifications** |
+| ![File shelf](docs/screenshots/files.png) | ![Notifications tab](docs/screenshots/notifications.png) |
+| **Closed, and while music plays** | **Notification banner** |
+| ![The closed notch: battery, clock and weather](docs/screenshots/pill.png) ![The closed notch while music plays: cover, clock and equalizer](docs/screenshots/pill-music.png) | ![Notification banner](docs/screenshots/notification.png) |
 
 ## Download
 

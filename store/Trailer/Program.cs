@@ -25,17 +25,23 @@ internal static class Program
             case ["pictures", var store, var readme]:
                 Pictures.Save(Directory.CreateDirectory(store).FullName, Directory.CreateDirectory(readme).FullName);
                 return 0;
+            case ["peek", var file, var folder, .. var times]:
+                Movie.Peek(file, Directory.CreateDirectory(folder).FullName, Seconds(times));
+                return 0;
             case ["check", var folder]:
                 Stills.Check(Directory.CreateDirectory(folder).FullName);
                 return 0;
             default:
                 Console.WriteLine("""
                     pictures <store> <readme>          the screenshots and the other pictures, in two folders
+                    peek <mp4> <folder> <seconds ...>  single pictures out of a finished file
                     check <folder>                     every state of the notch
                     """);
                 return 1;
         }
     }
+
+    private static List<double> Seconds(string[] times) => times.Select(t => double.Parse(t, CultureInfo.InvariantCulture)).ToList();
 }
 
 internal static class Stills

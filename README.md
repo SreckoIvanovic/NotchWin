@@ -143,15 +143,19 @@ a typo, NotchWin uses the defaults and keeps your version as `settings.invalid.j
 
 ### CPU use at rest
 
-With the notch collapsed and the laptop charging, NotchWin uses about 1 % of one CPU core, down from 3.3 % in version 1.0.2:
+With the notch collapsed, nothing playing and the laptop charging, NotchWin uses about 0.5 % of one CPU core, down from
+1.6 % in version 1.0.2:
 
 | | 1.0.2 | Now |
 |---|---|---|
-| CPU time per second | 33 ms | 10 ms |
-| CPU cycles per second | 81 million | 25 million |
+| CPU time per second | 16 ms | 5 ms |
+| CPU cycles per second | 44 million | 13 million |
+| Private memory | 84 MB | 59 MB |
 
-The mouse is polled every 30 ms only near the pill and every 100 ms elsewhere, and the battery icon and the notification list
-are redrawn only when they change. Averages of three copies of each version running side by side for 50 seconds (Intel Core i5-1335U).
+Most of it is the price of waking up, so everything that has to be checked again and again shares one timer. It is quick
+(every 30 ms) only while the mouse moves near the pill, and once the mouse has been still for two seconds it slows down to four
+times a second. Averages of three copies of each version running side by side for 50 seconds after warming up (Intel Core
+i5-1335U).
 
 ## Project structure
 

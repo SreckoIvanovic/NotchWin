@@ -62,8 +62,8 @@
 
         <StackPanel x:Name="None" VerticalAlignment="Center" Margin="0,0,0,6">
             <TextBlock x:Name="NoneTitle" Text="No notifications" Style="{StaticResource Strong}" FontFamily="{StaticResource Display}" FontSize="19"/>
-            <TextBlock x:Name="NoneText" Style="{StaticResource Body}" Foreground="{StaticResource Ash}" TextWrapping="Wrap" MaxWidth="400"
-                       HorizontalAlignment="Left" Margin="0,4,0,0"/>
+            <TextBlock x:Name="AccessText" Text="Turn on notification access in Windows Settings to see them here." Style="{StaticResource Body}"
+                       Foreground="{StaticResource Ash}" Margin="0,4,0,0"/>
             <Button x:Name="AccessButton" Style="{StaticResource TextButton}" Content="Open Windows Settings" HorizontalAlignment="Left"
                     Margin="0,14,0,0" Click="Access_Click"/>
         </StackPanel>

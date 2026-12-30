@@ -36,10 +36,9 @@ internal sealed partial class NotificationsView : UserControl
         bool any = rows.Count > 0 && allowed;
         Some.Visibility = any ? Visibility.Visible : Visibility.Hidden;
         None.Visibility = any ? Visibility.Hidden : Visibility.Visible;
-        AccessButton.Visibility = allowed ? Visibility.Collapsed : Visibility.Visible;
-        (NoneTitle.Text, NoneText.Text) = allowed
-            ? ("No notifications", "New ones drop out of the notch and are kept here.")
-            : ("NotchWin can't see your notifications", "Turn on notification access in Windows Settings to see them here.");
+        NoneTitle.Text = allowed ? "No notifications" : "NotchWin can't see your notifications";
+        AccessText.Visibility = AccessButton.Visibility = allowed ? Visibility.Collapsed : Visibility.Visible;
+        None.HorizontalAlignment = allowed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
 
         // Filling in an unchanged list every two seconds would cost CPU and lose the scroll position
         if (_rows != null && _rows.SequenceEqual(rows)) return;

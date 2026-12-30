@@ -10,7 +10,8 @@ internal sealed partial class MusicView : UserControl
 {
     private static readonly Geometry PlayShape = Shape("M5.6,3.8 L16,10 L5.6,16.2 Z"), PauseShape = Shape("M5.4,4 H7 V16 H5.4 Z M13,4 H14.6 V16 H13 Z");
 
-    private TimeSpan _length;
+    private TimeSpan _position, _length;
+    private bool _idle = true;
 
     public event Action? PlayPause, Next, Previous, Shuffle, Repeat;
     public event Action<TimeSpan>? Seek;
@@ -18,7 +19,6 @@ internal sealed partial class MusicView : UserControl
     public MusicView()
     {
         InitializeComponent();
-        PlayIcon.Data = PlayShape;
         Position.Moved += part => PositionText.Text = Formatting.Duration(_length * part);
         Position.Released += part => Seek?.Invoke(_length * part);
     }
@@ -32,14 +32,16 @@ internal sealed partial class MusicView : UserControl
 
     public void Show(NowPlaying track, Brush accent)
     {
-        Player.IsHitTestVisible = track.HasTrack;
-        AutomationProperties.SetName(this, track.HasTrack ? "" : "Nothing playing"); // for screen readers; everyone else sees it
-        if (!track.HasTrack) return; // it leaves with the last song still on it
-
-        TitleText.Text = track.Title;
+        // Everything keeps its place while there is no music, so nothing jumps when it starts
+        _idle = !track.HasTrack && !track.Playing;
+        TitleText.Text = _idle ? "Not playing" : track.Title.Length == 0 && (track.HasTrack || track.Unnamed) ? "Unknown title" : track.Title;
+        TitleText.Foreground = (Brush)FindResource(_idle ? "Ash" : "Light");
         ArtistText.Text = track.Artist;
+
         PlayIcon.Data = track.Playing ? PauseShape : PlayShape;
+        PlayButton.IsEnabled = !_idle || track.App.Length > 0;
         AutomationProperties.SetName(PlayButton, track.Playing ? "Pause" : "Play");
+        PreviousButton.IsEnabled = NextButton.IsEnabled = !_idle;
 
         void Toggle(Button button, UIElement dot, bool on, bool possible)
         {
@@ -52,24 +54,19 @@ internal sealed partial class MusicView : UserControl
         Toggle(RepeatButton, RepeatDot, track.Repeat != RepeatMode.Off, track.CanRepeat);
         RepeatIcon.Text = track.Repeat == RepeatMode.One ? "\uE8ED" : "\uE8EE";
         Position.IsEnabled = track.CanSeek;
-    }
-
-    /// <summary>The player comes in once the cover has left the middle of the notch.</summary>
-    /// <param name="visible">0 to 1.</param>
-    public void Appear(double visible)
-    {
-        Player.Opacity = visible;
-        Player.Visibility = visible < 0.01 ? Visibility.Hidden : Visibility.Visible;
+        Times.Opacity = _idle ? 0.6 : 1;
+        ShowTime(_position, _length);
     }
 
     /// <param name="length">Zero when it isn't known, e.g. for a live stream.</param>
     public void ShowTime(TimeSpan position, TimeSpan length)
     {
-        _length = length;
+        (_position, _length) = (position, length);
         if (Position.Dragging) return;
-        Position.Value = length > TimeSpan.Zero ? position / length : 0;
-        PositionText.Text = Formatting.Duration(position);
-        LengthText.Text = length > TimeSpan.Zero ? Formatting.Duration(length) : "Live";
+        bool known = length > TimeSpan.Zero;
+        Position.Value = known && !_idle ? position / length : 0;
+        PositionText.Text = _idle ? "--:--" : Formatting.Duration(position);
+        LengthText.Text = _idle ? "--:--" : known ? Formatting.Duration(length) : "Live";
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e) => PlayPause?.Invoke();

@@ -4,13 +4,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:NotchWin.Controls">
     <Grid Margin="166,0,0,0">
-        <Grid x:Name="Player" Visibility="Hidden">
+        <Grid x:Name="Player">
             <StackPanel VerticalAlignment="Top" Margin="0,-3,44,0">
                 <TextBlock x:Name="TitleText" Style="{StaticResource Strong}" FontFamily="{StaticResource Display}" FontSize="19"/>
                 <TextBlock x:Name="ArtistText" Style="{StaticResource Body}" FontSize="14" Foreground="{StaticResource Ash}" Margin="0,1,0,0"/>
             </StackPanel>
 
-            <Grid VerticalAlignment="Top" Margin="0,62,0,0">
+            <Grid x:Name="Times" VerticalAlignment="Top" Margin="0,62,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -30,7 +30,7 @@
                     </Grid>
                 </Button>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Style="{StaticResource IconButton}" Width="42" Height="42" AutomationProperties.Name="Previous track" Click="Previous_Click">
+                    <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Width="42" Height="42" AutomationProperties.Name="Previous track" Click="Previous_Click">
                         <Path Data="M4.6,4.5 V15.5 M16,4.6 L8.2,10 L16,15.4 Z" Width="20" Height="20" Fill="White" Stroke="White"
                               StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     </Button>
@@ -56,12 +56,15 @@
                                             </Setter.Value>
                                         </Setter>
                                     </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Opacity" Value="0.35"/>
+                                    </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
                         <Path x:Name="PlayIcon" Width="20" Height="20" Fill="Black" Stroke="Black" StrokeThickness="2" StrokeLineJoin="Round"/>
                     </Button>
-                    <Button Style="{StaticResource IconButton}" Width="42" Height="42" AutomationProperties.Name="Next track" Click="Next_Click">
+                    <Button x:Name="NextButton" Style="{StaticResource IconButton}" Width="42" Height="42" AutomationProperties.Name="Next track" Click="Next_Click">
                         <Path Data="M15.4,4.5 V15.5 M4,4.6 L11.8,10 L4,15.4 Z" Width="20" Height="20" Fill="White" Stroke="White"
                               StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     </Button>

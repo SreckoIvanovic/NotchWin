@@ -13,8 +13,15 @@ public sealed record NowPlaying
 {
     public static readonly NowPlaying Nothing = new();
 
+    /// <summary>What Windows calls the program it plays in (its AppUserModelID); empty when there is none.</summary>
+    public string App { get; init; } = "";
+
     public string Title { get; init; } = "";
     public string Artist { get; init; } = "";
+
+    /// <summary>The player has had time to say what it plays, and didn't.</summary>
+    public bool Unnamed { get; init; }
+
     public BitmapSource? Cover { get; init; }
 
     /// <summary>The color that stands out on the cover; null without a cover or when it has none.</summary>
@@ -43,6 +50,9 @@ public sealed class MediaService
     private sealed record Jump(TimeSpan Position, DateTimeOffset At);
 
     private static readonly TimeSpan JumpPatience = TimeSpan.FromSeconds(10);
+
+    /// <summary>Between two songs, and right after the first one starts, players can have nothing to say for a moment.</summary>
+    internal TimeSpan NamePatience { get; init; } = TimeSpan.FromSeconds(1.5);
 
     /// <summary>Raised on any thread.</summary>
     public event Action? Changed;
@@ -79,14 +89,14 @@ public sealed class MediaService
         }
 
         ReadPlayback();
-        ReadTrack();
+        ReadTrack(newPlayer: true);
     }
 
     // A player can still report something after people have moved on to another one. What counts is the one followed now
     private void OnTrackChanged(Session s, MediaPropertiesChangedEventArgs e) => ReadTrack();
     private void OnPlaybackChanged(Session s, PlaybackInfoChangedEventArgs e) => ReadPlayback();
 
-    private void ReadTrack()
+    private void ReadTrack(bool newPlayer = false)
     {
         if (_session is not { } s)
         {
@@ -97,24 +107,34 @@ public sealed class MediaService
         _ = ShowTrackAsync(async () =>
         {
             var p = await s.TryGetMediaPropertiesAsync();
-            return (p.Title ?? "", p.Artist ?? "", () => ImageUtil.LoadAsync(p.Thumbnail, maxPixels: 400));
-        });
+            return new(s.SourceAppUserModelId ?? "", p.Title ?? "", p.Artist ?? "", () => ImageUtil.LoadAsync(p.Thumbnail, maxPixels: 400));
+        }, newPlayer);
     }
+
+    /// <summary>What a player says about its song. The cover is only loaded when it is needed.</summary>
+    internal sealed record Report(string App, string Title, string Artist, Func<Task<BitmapImage?>> LoadCover);
 
     /// <summary>
     /// Players report several changes in a row, and a cover can take a while to load. Only the latest request counts, so
     /// skipping quickly never ends with one song's title next to another one's cover.
     /// </summary>
-    internal async Task ShowTrackAsync(Func<Task<(string Title, string Artist, Func<Task<BitmapImage?>> LoadCover)>> read)
+    /// <param name="newPlayer">Whether what is known so far is from another one.</param>
+    internal async Task ShowTrackAsync(Func<Task<Report>> read, bool newPlayer = false)
     {
         int request = Interlocked.Increment(ref _trackRequest);
         bool Outdated() => request != Volatile.Read(ref _trackRequest);
         try
         {
-            var (title, artist, loadCover) = await read();
+            var (app, title, artist, loadCover) = await read();
+            bool unnamed = title.Length + artist.Length == 0;
+            if (unnamed)
+            {
+                if (newPlayer && !Outdated()) Update(c => c with { App = app, Title = "", Artist = "", Unnamed = false, Cover = null, Accent = null });
+                await Task.Delay(NamePatience);
+            }
             if (Outdated()) return;
             if (Current.Title != title || Current.Artist != artist) _jump = null; // it was in the last song
-            Update(c => c with { Title = title, Artist = artist });
+            Update(c => c with { App = app, Title = title, Artist = artist, Unnamed = unnamed });
 
             var cover = await loadCover();
             if (Outdated()) return;
@@ -132,6 +152,7 @@ public sealed class MediaService
             var i = s.GetPlaybackInfo();
             Update(c => _session != s ? c : c with
             {
+                App = c.HasTrack ? c.App : s.SourceAppUserModelId ?? "", // it changes together with the song
                 Playing = i.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                 Speed = i.PlaybackRate is > 0 and var rate ? rate : 1,
                 Shuffle = i.IsShuffleActive ?? false,

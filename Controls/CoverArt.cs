@@ -7,7 +7,7 @@ namespace NotchWin.Controls;
 /// <summary>The album cover. The same one sits in the pill and grows into the music tab.</summary>
 internal sealed class CoverArt : FrameworkElement
 {
-    public const double Small = 22, Alone = 104, Big = 146;
+    public const double Small = 22, Big = 146;
 
     private static readonly Brush Empty = Ink.Of(0x1F1F23), Note = Ink.Of(0x7E7E87);
     private static readonly Pen Edge = new(Ink.Of(0xFFFFFF, 0.10), 1);

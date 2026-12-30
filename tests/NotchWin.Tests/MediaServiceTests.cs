@@ -47,8 +47,8 @@ public class MediaServiceTests
         return ImageUtil.Decode(stream, 400);
     }
 
-    private static Func<Task<(string, string, Func<Task<BitmapImage?>>)>> Song(string title, Task<BitmapImage?> cover) =>
-        () => Task.FromResult<(string, string, Func<Task<BitmapImage?>>)>((title, "Someone", () => cover));
+    private static Func<Task<MediaService.Report>> Song(string title, Task<BitmapImage?> cover, string artist = "Someone", string app = "Player") =>
+        () => Task.FromResult(new MediaService.Report(app, title, artist, () => cover));
 
     [Fact]
     public async Task Skipping_quickly_does_not_mix_up_the_covers()
@@ -91,6 +91,33 @@ public class MediaServiceTests
         Assert.False(loading.IsCompleted);
         Assert.Equal(new[] { "Song" }, changes);
         await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Between_two_songs_the_first_one_stays()
+    {
+        var media = new MediaService { NamePatience = TimeSpan.FromMilliseconds(100) };
+        await media.ShowTrackAsync(Song("First", Task.FromResult<BitmapImage?>(null)));
+
+        var gap = media.ShowTrackAsync(Song("", Task.FromResult<BitmapImage?>(null), artist: ""));
+        Assert.Equal("First", media.Current.Title);
+        await media.ShowTrackAsync(Song("Second", Task.FromResult<BitmapImage?>(null)));
+        await gap;
+
+        Assert.Equal("Second", media.Current.Title);
+    }
+
+    [Fact]
+    public async Task A_player_that_has_nothing_to_say_does_not_keep_the_song_of_another_one()
+    {
+        var media = new MediaService { NamePatience = TimeSpan.FromMilliseconds(100) };
+        await media.ShowTrackAsync(Song("Song", Task.FromResult<BitmapImage?>(Picture(Colors.Red))));
+
+        var other = media.ShowTrackAsync(Song("", Task.FromResult<BitmapImage?>(null), artist: "", app: "Other"), newPlayer: true);
+        Assert.Equal(new NowPlaying { App = "Other" }, media.Current);
+        await other;
+
+        Assert.True(media.Current is { HasTrack: false, Unnamed: true, App: "Other" });
     }
 
     [Fact]

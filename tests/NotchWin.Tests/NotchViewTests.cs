@@ -182,26 +182,66 @@ public class NotchViewTests(WpfThread wpf)
     });
 
     [Fact]
-    public void With_nothing_to_play_the_cover_waits_in_the_middle() => wpf.Run(() =>
+    public void Nothing_moves_in_the_player_when_the_music_starts_or_ends() => wpf.Run(() =>
     {
         var notch = NewNotch();
+        var page = notch.MusicPage;
         notch.GoTo(NotchMode.Open);
-        double Middle()
+        Rect[] Places()
         {
             LayOut(notch);
-            return notch.Cover.TransformToAncestor(notch).Transform(new Point(notch.Cover.Side / 2, 0)).X;
+            return new FrameworkElement[] { notch.Cover, page.Position, page.ShuffleButton, page.PreviousButton, page.PlayButton, page.NextButton, page.RepeatButton }
+                .Select(e => e.TransformToAncestor(notch).TransformBounds(new Rect(e.RenderSize))).ToArray();
         }
-        Assert.Equal(notch.Width / 2, Middle(), tolerance: 1);
-        Assert.Equal(CoverArt.Alone, notch.Cover.Side, tolerance: 1);
-        Assert.False(notch.MusicPage.Player.IsVisible);
 
-        notch.ShowTrack(Song, inPill: true);
-        Assert.Equal(notch.Outline.Left + 20 + CoverArt.Big / 2, Middle(), tolerance: 1);
-        Assert.Equal((Visibility.Visible, 1.0), (notch.MusicPage.Player.Visibility, notch.MusicPage.Player.Opacity));
+        var before = Places();
+        Assert.Equal(CoverArt.Big, notch.Cover.Side, tolerance: 1);
+        Assert.Equal(notch.Outline.Left + 20, before[0].Left, tolerance: 1);
 
-        notch.ShowTrack(NowPlaying.Nothing, inPill: true);
-        Assert.Equal(notch.Width / 2, Middle(), tolerance: 1);
-        Assert.Equal(Visibility.Hidden, notch.MusicPage.Player.Visibility);
+        page.ShowTime(TimeSpan.Zero, TimeSpan.FromMinutes(3)); // as wide as it gets without an hour
+        foreach (var track in new[] { Song, NowPlaying.Nothing })
+        {
+            notch.ShowTrack(track, inPill: true);
+            foreach (var (was, now) in before.Zip(Places()))
+            {
+                Assert.Equal(was.Left, now.Left, tolerance: 4); // "--:--" isn't quite as wide as a time
+                Assert.Equal(was.Top, now.Top, tolerance: 0.5);
+            }
+        }
+    });
+
+    [Fact]
+    public void Without_music_the_player_says_so_and_its_buttons_rest() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        var page = notch.MusicPage;
+        Button[] others = { page.PreviousButton, page.NextButton, page.ShuffleButton, page.RepeatButton };
+
+        page.ShowTime(TimeSpan.FromSeconds(74), TimeSpan.FromSeconds(222));
+        Assert.Equal(("Not playing", "", "--:--", "--:--", 0.0), (page.TitleText.Text, page.ArtistText.Text, page.PositionText.Text, page.LengthText.Text, page.Position.Value));
+        Assert.DoesNotContain(others.Append(page.PlayButton), b => b.IsEnabled);
+        Assert.False(page.Position.IsEnabled);
+
+        notch.ShowTrack(Song with { CanShuffle = true, CanRepeat = true, CanSeek = true }, inPill: true);
+        Assert.Equal(("Song", "Someone", "1:14", "3:42"), (page.TitleText.Text, page.ArtistText.Text, page.PositionText.Text, page.LengthText.Text));
+        Assert.DoesNotContain(others.Append(page.PlayButton), b => !b.IsEnabled);
+        Assert.True(page.Position.IsEnabled);
+    });
+
+    [Fact]
+    public void A_player_that_does_not_say_what_it_plays_can_still_be_paused() => wpf.Run(() =>
+    {
+        var page = NewNotch().MusicPage;
+
+        page.Show(new NowPlaying { App = "Player", Playing = true }, Brushes.White);
+        Assert.Equal("", page.TitleText.Text); // it has only just started
+        page.Show(new NowPlaying { App = "Player", Playing = true, Unnamed = true }, Brushes.White);
+        Assert.Equal("Unknown title", page.TitleText.Text);
+        Assert.True(page.NextButton.IsEnabled);
+
+        page.Show(new NowPlaying { App = "Player" }, Brushes.White);
+        Assert.Equal("Not playing", page.TitleText.Text);
+        Assert.True(page.PlayButton.IsEnabled); // it goes on with what it has
     });
 
     [Fact]

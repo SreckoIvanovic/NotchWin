@@ -69,4 +69,19 @@ public class NotchViewTests(WpfThread wpf)
     [InlineData(false, false, 50, null, "On battery")]
     public void The_battery_says_how_it_is_doing(bool pluggedIn, bool charging, int percent, int? minutes, string expected) =>
         Assert.Equal(expected, SystemView.Describe(pluggedIn, charging, percent, minutes is { } m ? TimeSpan.FromMinutes(m) : null));
+
+    [Theory]
+    [InlineData(0, "low")]
+    [InlineData(2.4, "low")]
+    [InlineData(2.6, "moderate")] // shown as 3
+    [InlineData(7.6, "very high")]
+    [InlineData(12, "extreme")]
+    public void The_uv_level_goes_with_the_number_that_is_shown(double uv, string expected) => Assert.Equal(expected, WeatherView.UvLevel(uv));
+
+    [Theory]
+    [InlineData(-40)]
+    [InlineData(-15)]
+    [InlineData(7.5)]
+    [InlineData(50)]
+    public void Every_temperature_has_a_color(double celsius) => Assert.NotEqual(default, TemperatureCurve.ColorOf(celsius));
 }

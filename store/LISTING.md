@@ -19,9 +19,13 @@ Free and open source, with no account, ads or tracking.
 
 ## What's new in this version
 
-• New settings window: start with Windows, auto-hide and your weather city in one place
-• Changing the city takes effect right away, without a restart
-• Fixed: a typo in the settings file no longer resets all your settings
+• A new look: pure black like a real notch, large covers that light it up in their color, clearer weather, system and calendar pages
+• The pill shows the cover and an equalizer while music plays
+• New settings: turn banners or music in the pill off, and choose °C or °F
+• Scroll over the icons to switch tabs, and over the calendar to see other months
+• Opens more smoothly, and uses less processor time and memory
+• Stays sharp and in place when you change the scaling or connect another display
+• Fixed: old weather after sleep, the cover of the previous song, notifications with the wrong time, a song's position jumping back after you move it, and short freezes when opening a notification or changing the brightness
 
 ## Product features (one per line)
 

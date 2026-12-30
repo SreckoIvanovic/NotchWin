@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Win32;
 
 namespace NotchWin.Services;
@@ -24,6 +25,9 @@ public sealed class Settings
     /// </summary>
     public bool? Fahrenheit { get; set; }
 
+    /// <summary>True right after the first start ever.</summary>
+    [JsonIgnore] public bool FirstRun { get; private init; }
+
     /// <summary>Where the settings and the log are. Tests use a folder of their own.</summary>
     // The Store (MSIX) build keeps its files in the package's own LocalState folder, a real path that people can
     // open. Writes to %APPDATA% would be redirected by the package, so the file would not be where it seems to be.
@@ -38,7 +42,7 @@ public sealed class Settings
     {
         if (!File.Exists(path))
         {
-            var s = new Settings();
+            var s = new Settings { FirstRun = true };
             s.Save(path, log);
             return s;
         }

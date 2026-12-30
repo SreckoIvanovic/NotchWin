@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using NotchWin.Services;
@@ -84,6 +85,7 @@ public partial class MainWindow : Window
     {
         OnTick();
         _rounds.Every(TimeSpan.FromSeconds(1), OnTick);
+        if (_settings.FirstRun) Welcome();
         _ = _brightness.RefreshAsync();
         await _media.InitAsync();
         await _notifs.InitAsync();
@@ -594,6 +596,13 @@ public partial class MainWindow : Window
         _bannerUntil = DateTime.UtcNow + time;
         _insideSince = null;
         ApplyVisibility();
+    }
+
+    private void Welcome()
+    {
+        var icon = new BitmapImage(new Uri("pack://application:,,,/NotchWin;component/Assets/NotchWin.ico"));
+        ShowBanner(new NotifItem(0, "NotchWin", "This is your notch", "Rest the mouse here to open it. A right-click has the settings.", DateTime.Now, icon),
+            canRemove: false, TimeSpan.FromSeconds(12));
     }
 
     private void ShowNotifications(List<NotifItem> all)

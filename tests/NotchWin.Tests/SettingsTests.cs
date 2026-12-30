@@ -32,6 +32,14 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Only_the_very_first_start_is_the_first()
+    {
+        Assert.True(Settings.Load(FilePath).FirstRun);
+        Assert.False(Settings.Load(FilePath).FirstRun);
+        Assert.DoesNotContain("FirstRun", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
     public void Saved_settings_are_read_back()
     {
         new Settings { AutoStart = false, AutoHide = false, Banners = false, MusicInPill = false, Fahrenheit = true, City = "Čačak" }.Save(FilePath);

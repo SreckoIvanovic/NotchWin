@@ -27,7 +27,7 @@ public sealed class Settings
         if (!File.Exists(path))
         {
             var s = new Settings();
-            s.Save(path);
+            s.Save(path, log);
             return s;
         }
 
@@ -46,7 +46,7 @@ public sealed class Settings
             City = current.City;
         }
         change(this);
-        Save(path);
+        Save(path, log);
     }
 
     /// <summary>
@@ -71,14 +71,17 @@ public sealed class Settings
 
     internal static string InvalidCopyPath(string path) => Path.ChangeExtension(path, ".invalid.json");
 
-    internal void Save(string path)
+    internal void Save(string path, Action<string>? log = null)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            // Written next to it and then swapped in, so a crash or a power cut can't leave half a file behind
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temp, path, overwrite: true);
         }
-        catch { }
+        catch (Exception ex) { log?.Invoke("settings.json could not be saved: " + ex.Message); }
     }
 }
 

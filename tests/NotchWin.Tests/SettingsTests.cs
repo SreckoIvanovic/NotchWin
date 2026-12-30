@@ -44,6 +44,28 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Saving_leaves_only_the_settings_behind()
+    {
+        new Settings { City = "Maribor" }.Save(FilePath);
+        new Settings { City = "Graz" }.Save(FilePath);
+
+        Assert.Equal(new[] { FilePath }, Directory.GetFiles(_dir));
+    }
+
+    [Fact]
+    public void A_save_that_fails_keeps_what_was_there()
+    {
+        new Settings { City = "Maribor" }.Save(FilePath);
+        var log = new List<string>();
+
+        using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            new Settings { City = "Graz" }.Save(FilePath, log.Add);
+
+        Assert.Single(log);
+        Assert.Equal("Maribor", Settings.Load(FilePath).City);
+    }
+
+    [Fact]
     public void Missing_values_keep_their_defaults_and_unknown_ones_are_ignored()
     {
         Write("""{ "City": "Ljubljana", "FromANewerVersion": 1 }""");

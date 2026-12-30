@@ -1,85 +1,154 @@
-using System.IO;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Windows.Media;
 using Windows.Media.Control;
+using Session = Windows.Media.Control.GlobalSystemMediaTransportControlsSession;
 
 namespace NotchWin.Services;
 
+public enum RepeatMode { Off, All, One }
+
+/// <summary>What is playing. It is replaced as a whole and never changed, so it is consistent on every thread.</summary>
+public sealed record NowPlaying
+{
+    public static readonly NowPlaying Nothing = new();
+
+    public string Title { get; init; } = "";
+    public string Artist { get; init; } = "";
+    public BitmapSource? Cover { get; init; }
+
+    /// <summary>The color that stands out on the cover; null without a cover or when it has none.</summary>
+    public Color? Accent { get; init; }
+
+    public bool Playing { get; init; }
+    public double Speed { get; init; } = 1;
+    public bool Shuffle { get; init; }
+    public RepeatMode Repeat { get; init; }
+    public bool CanShuffle { get; init; }
+    public bool CanRepeat { get; init; }
+    public bool CanSeek { get; init; }
+
+    public bool HasTrack => Title.Length > 0 || Artist.Length > 0;
+}
+
 public sealed class MediaService
 {
-    private GlobalSystemMediaTransportControlsSessionManager? _mgr;
-    private GlobalSystemMediaTransportControlsSession? _session;
+    private readonly object _gate = new();
+    private GlobalSystemMediaTransportControlsSessionManager? _manager;
+    private volatile Session? _session;
+    private int _trackRequest;
 
+    /// <summary>Raised on any thread.</summary>
     public event Action? Changed;
 
-    public string Title { get; private set; } = "";
-    public string Artist { get; private set; } = "";
-    public bool Playing { get; private set; }
-    public double Speed { get; private set; } = 1;
-    public bool HasSession => _session != null;
-    public BitmapImage? Art { get; private set; }
-    public bool Shuffle { get; private set; }
-    public Windows.Media.MediaPlaybackAutoRepeatMode Repeat { get; private set; }
-    public bool CanShuffle { get; private set; }
-    public bool CanRepeat { get; private set; }
-    public bool CanSeek { get; private set; }
+    public NowPlaying Current { get; private set; } = NowPlaying.Nothing;
 
     public async Task InitAsync()
     {
         try
         {
-            _mgr = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-            _mgr.CurrentSessionChanged += (_, _) => Hook();
-            Hook();
+            _manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            _manager.CurrentSessionChanged += (m, _) => Follow(m.GetCurrentSession());
+            Follow(_manager.GetCurrentSession());
         }
         catch (Exception ex) { Log.Error("Windows doesn't report what is playing", ex); }
     }
 
-    private void Hook()
+    private void Follow(Session? session)
     {
-        if (_session != null)
+        lock (_gate)
         {
-            _session.MediaPropertiesChanged -= OnChanged;
-            _session.PlaybackInfoChanged -= OnChanged;
+            if (_session is { } old)
+            {
+                old.MediaPropertiesChanged -= OnTrackChanged;
+                old.PlaybackInfoChanged -= OnPlaybackChanged;
+            }
+            _session = session;
+            if (session != null)
+            {
+                session.MediaPropertiesChanged += OnTrackChanged;
+                session.PlaybackInfoChanged += OnPlaybackChanged;
+            }
         }
-        _session = _mgr?.GetCurrentSession();
-        if (_session != null)
-        {
-            _session.MediaPropertiesChanged += OnChanged;
-            _session.PlaybackInfoChanged += OnChanged;
-        }
-        _ = RefreshAsync();
+
+        ReadPlayback();
+        ReadTrack();
     }
 
-    private void OnChanged(GlobalSystemMediaTransportControlsSession s, object a) => _ = RefreshAsync();
+    // A player can still report something after people have moved on to another one. What counts is the one followed now
+    private void OnTrackChanged(Session s, MediaPropertiesChangedEventArgs e) => ReadTrack();
+    private void OnPlaybackChanged(Session s, PlaybackInfoChangedEventArgs e) => ReadPlayback();
 
-    private async Task RefreshAsync()
+    private void ReadTrack()
     {
+        if (_session is not { } s)
+        {
+            Interlocked.Increment(ref _trackRequest); // a cover that is still loading comes too late
+            Update(_ => NowPlaying.Nothing);
+            return;
+        }
+        _ = ShowTrackAsync(async () =>
+        {
+            var p = await s.TryGetMediaPropertiesAsync();
+            return (p.Title ?? "", p.Artist ?? "", () => ImageUtil.LoadAsync(p.Thumbnail, maxPixels: 400));
+        });
+    }
+
+    /// <summary>
+    /// Players report several changes in a row, and a cover can take a while to load. Only the latest request counts, so
+    /// skipping quickly never ends with one song's title next to another one's cover.
+    /// </summary>
+    internal async Task ShowTrackAsync(Func<Task<(string Title, string Artist, Func<Task<BitmapImage?>> LoadCover)>> read)
+    {
+        int request = Interlocked.Increment(ref _trackRequest);
+        bool Outdated() => request != Volatile.Read(ref _trackRequest);
         try
         {
-            var s = _session;
-            if (s == null)
-            {
-                Title = Artist = "";
-                Playing = false;
-                Art = null;
-            }
-            else
-            {
-                var props = await s.TryGetMediaPropertiesAsync();
-                Title = props.Title ?? "";
-                Artist = props.Artist ?? "";
-                var info = s.GetPlaybackInfo();
-                Playing = info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-                Speed = info.PlaybackRate is > 0 and var rate ? rate : 1;
-                Shuffle = info.IsShuffleActive ?? false;
-                Repeat = info.AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None;
-                CanShuffle = info.Controls.IsShuffleEnabled;
-                CanRepeat = info.Controls.IsRepeatEnabled;
-                CanSeek = info.Controls.IsPlaybackPositionEnabled;
-                Art = await ImageUtil.LoadAsync(props.Thumbnail, maxPixels: 400);
-            }
+            var (title, artist, loadCover) = await read();
+            if (Outdated()) return;
+            Update(c => c with { Title = title, Artist = artist });
+
+            var cover = await loadCover();
+            if (Outdated()) return;
+            var accent = cover == null ? null : CoverColor.From(cover);
+            Update(c => c with { Cover = cover, Accent = accent });
         }
         catch (Exception ex) { Log.Error("The track could not be read", ex); }
+    }
+
+    private void ReadPlayback()
+    {
+        if (_session is not { } s) return;
+        try
+        {
+            var i = s.GetPlaybackInfo();
+            Update(c => _session != s ? c : c with
+            {
+                Playing = i.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
+                Speed = i.PlaybackRate is > 0 and var rate ? rate : 1,
+                Shuffle = i.IsShuffleActive ?? false,
+                Repeat = i.AutoRepeatMode switch
+                {
+                    MediaPlaybackAutoRepeatMode.List => RepeatMode.All,
+                    MediaPlaybackAutoRepeatMode.Track => RepeatMode.One,
+                    _ => RepeatMode.Off,
+                },
+                CanShuffle = i.Controls.IsShuffleEnabled,
+                CanRepeat = i.Controls.IsRepeatEnabled,
+                CanSeek = i.Controls.IsPlaybackPositionEnabled,
+            });
+        }
+        catch (Exception ex) { Log.Error("The playback state could not be read", ex); }
+    }
+
+    private void Update(Func<NowPlaying, NowPlaying> change)
+    {
+        lock (_gate)
+        {
+            var next = change(Current);
+            if (next == Current) return;
+            Current = next;
+        }
         Changed?.Invoke();
     }
 
@@ -90,7 +159,8 @@ public sealed class MediaService
         {
             if (_session?.GetTimelineProperties() is not { } t) return default;
             var length = t.EndTime - t.StartTime;
-            return (PositionNow(t.Position - t.StartTime, length, t.LastUpdatedTime, DateTimeOffset.Now, Playing ? Speed : 0), length);
+            double speed = Current is { Playing: true } track ? track.Speed : 0;
+            return (PositionNow(t.Position - t.StartTime, length, t.LastUpdatedTime, DateTimeOffset.Now, speed), length);
         }
         catch (Exception ex)
         {
@@ -108,31 +178,26 @@ public sealed class MediaService
         return position > length ? length : position < TimeSpan.Zero ? TimeSpan.Zero : position;
     }
 
-    public void ToggleShuffle() => _ = _session?.TryChangeShuffleActiveAsync(!Shuffle);
+    public void ToggleShuffle() => Try(s => _ = s.TryChangeShuffleActiveAsync(!Current.Shuffle));
 
-    public void CycleRepeat()
+    public void CycleRepeat() => Try(s => _ = s.TryChangeAutoRepeatModeAsync(Current.Repeat switch
     {
-        var next = Repeat switch
-        {
-            Windows.Media.MediaPlaybackAutoRepeatMode.None => Windows.Media.MediaPlaybackAutoRepeatMode.List,
-            Windows.Media.MediaPlaybackAutoRepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
-            _ => Windows.Media.MediaPlaybackAutoRepeatMode.None,
-        };
-        _ = _session?.TryChangeAutoRepeatModeAsync(next);
-    }
+        RepeatMode.Off => MediaPlaybackAutoRepeatMode.List,
+        RepeatMode.All => MediaPlaybackAutoRepeatMode.Track,
+        _ => MediaPlaybackAutoRepeatMode.None,
+    }));
 
-    public void Seek(TimeSpan position)
+    public void Seek(TimeSpan position) =>
+        Try(s => _ = s.TryChangePlaybackPositionAsync((s.GetTimelineProperties().StartTime + position).Ticks));
+
+    public void PlayPause() => Try(s => _ = s.TryTogglePlayPauseAsync());
+    public void Next() => Try(s => _ = s.TrySkipNextAsync());
+    public void Previous() => Try(s => _ = s.TrySkipPreviousAsync());
+
+    private void Try(Action<Session> command)
     {
-        try
-        {
-            var tl = _session?.GetTimelineProperties();
-            if (tl == null) return;
-            _ = _session!.TryChangePlaybackPositionAsync((tl.StartTime + position).Ticks);
-        }
+        if (_session is not { } s) return;
+        try { command(s); }
         catch (Exception ex) { Log.Error("The player didn't accept a command", ex); }
     }
-
-    public void PlayPause() => _ = _session?.TryTogglePlayPauseAsync();
-    public void Next() => _ = _session?.TrySkipNextAsync();
-    public void Previous() => _ = _session?.TrySkipPreviousAsync();
 }

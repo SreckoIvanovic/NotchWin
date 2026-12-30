@@ -29,6 +29,75 @@ public class MediaServiceTests
         Assert.Equal(S(30), MediaService.PositionNow(S(30), S(200), Now + S(5), Now, 1)); // a clock that is ahead
     }
 
+    private static BitmapImage Picture(Color color)
+    {
+        var pixels = Enumerable.Range(0, 16).SelectMany(_ => new[] { color.B, color.G, color.R, (byte)255 }).ToArray();
+        var png = new PngBitmapEncoder { Frames = { BitmapFrame.Create(BitmapSource.Create(4, 4, 96, 96, PixelFormats.Bgra32, null, pixels, 16)) } };
+        var stream = new MemoryStream();
+        png.Save(stream);
+        return ImageUtil.Decode(stream, 400);
+    }
+
+    private static Func<Task<(string, string, Func<Task<BitmapImage?>>)>> Song(string title, Task<BitmapImage?> cover) =>
+        () => Task.FromResult<(string, string, Func<Task<BitmapImage?>>)>((title, "Someone", () => cover));
+
+    [Fact]
+    public async Task Skipping_quickly_does_not_mix_up_the_covers()
+    {
+        var media = new MediaService();
+        var (red, blue) = (Picture(Colors.Red), Picture(Colors.Blue));
+        var slow = new TaskCompletionSource<BitmapImage?>();
+
+        var first = media.ShowTrackAsync(Song("First", slow.Task));
+        await media.ShowTrackAsync(Song("Second", Task.FromResult<BitmapImage?>(blue)));
+        slow.SetResult(red); // the first cover arrives last
+        await first;
+
+        Assert.Equal("Second", media.Current.Title);
+        Assert.Same(blue, media.Current.Cover);
+        Assert.True(media.Current.Accent!.Value.B == 255);
+    }
+
+    [Fact]
+    public async Task A_track_without_a_cover_does_not_keep_the_last_one()
+    {
+        var media = new MediaService();
+        await media.ShowTrackAsync(Song("With", Task.FromResult<BitmapImage?>(Picture(Colors.Red))));
+
+        await media.ShowTrackAsync(Song("Without", Task.FromResult<BitmapImage?>(null)));
+
+        Assert.Null(media.Current.Cover);
+        Assert.Null(media.Current.Accent);
+    }
+
+    [Fact]
+    public async Task The_title_does_not_wait_for_the_cover()
+    {
+        var media = new MediaService();
+        var changes = new List<string>();
+        media.Changed += () => changes.Add(media.Current.Title);
+
+        var loading = media.ShowTrackAsync(Song("Song", new TaskCompletionSource<BitmapImage?>().Task));
+
+        Assert.False(loading.IsCompleted);
+        Assert.Equal(new[] { "Song" }, changes);
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task The_same_track_again_is_no_change()
+    {
+        var media = new MediaService();
+        var cover = Picture(Colors.Red);
+        await media.ShowTrackAsync(Song("Song", Task.FromResult<BitmapImage?>(cover)));
+        int changes = 0;
+        media.Changed += () => changes++;
+
+        await media.ShowTrackAsync(Song("Song", Task.FromResult<BitmapImage?>(cover)));
+
+        Assert.Equal(0, changes);
+    }
+
     [Theory]
     [InlineData(1200, 800, 600, 400)] // the shorter side counts, because a cover is cropped to a square
     [InlineData(800, 1200, 400, 600)]

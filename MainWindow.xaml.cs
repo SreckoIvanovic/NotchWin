@@ -650,23 +650,24 @@ public partial class MainWindow : Window
 
     private void UpdateMedia()
     {
-        TitleText.Text = _media.Title.Length > 0 ? _media.Title : "Nothing playing";
-        ArtistText.Text = _media.Artist;
-        ArtBrush.ImageSource = _media.Art;
-        PlayIcon.Data = Geometry.Parse(_media.Playing
+        var track = _media.Current;
+        TitleText.Text = track.Title.Length > 0 ? track.Title : "Nothing playing";
+        ArtistText.Text = track.Artist;
+        ArtBrush.ImageSource = track.Cover;
+        PlayIcon.Data = Geometry.Parse(track.Playing
             ? "M6.5,4.5 H10 V19.5 H6.5 Z M14,4.5 H17.5 V19.5 H14 Z"
             : "M7,4.5 L19.5,12 L7,19.5 Z");
 
         var green = new SolidColorBrush(Color.FromRgb(0x1E, 0xD7, 0x60));
-        ShuffleBtn.Foreground = _media.Shuffle ? green : Brushes.White;
-        ShuffleDot.Visibility = _media.Shuffle ? Visibility.Visible : Visibility.Collapsed;
-        ShuffleBtn.Opacity = _media.CanShuffle ? 1 : 0.35;
-        bool rep = _media.Repeat != Windows.Media.MediaPlaybackAutoRepeatMode.None;
+        ShuffleBtn.Foreground = track.Shuffle ? green : Brushes.White;
+        ShuffleDot.Visibility = track.Shuffle ? Visibility.Visible : Visibility.Collapsed;
+        ShuffleBtn.Opacity = track.CanShuffle ? 1 : 0.35;
+        bool rep = track.Repeat != RepeatMode.Off;
         RepeatBtn.Foreground = rep ? green : Brushes.White;
-        RepeatBtn.Content = _media.Repeat == Windows.Media.MediaPlaybackAutoRepeatMode.Track ? "" : "";
+        RepeatBtn.Content = track.Repeat == RepeatMode.One ? "" : "";
         RepeatDot.Visibility = rep ? Visibility.Visible : Visibility.Collapsed;
-        RepeatBtn.Opacity = _media.CanRepeat ? 1 : 0.35;
-        SeekSlider.IsEnabled = _media.CanSeek;
+        RepeatBtn.Opacity = track.CanRepeat ? 1 : 0.35;
+        SeekSlider.IsEnabled = track.CanSeek;
 
         UpdateEqualizer();
         OnTick();
@@ -677,8 +678,8 @@ public partial class MainWindow : Window
 
     private void UpdateEqualizer()
     {
-        Equalizer.Visibility = _media.Playing ? Visibility.Visible : Visibility.Hidden;
-        bool run = _media.Playing && _mode == Mode.Expanded && _tab == 0;
+        Equalizer.Visibility = _media.Current.Playing ? Visibility.Visible : Visibility.Hidden;
+        bool run = _media.Current.Playing && _mode == Mode.Expanded && _tab == 0;
         if (run == _eqRunning) return;
         _eqRunning = run;
         int i = 0;

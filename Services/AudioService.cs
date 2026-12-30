@@ -29,6 +29,9 @@ public sealed class AudioService : IDisposable
         set => Change(d => d.AudioEndpointVolume.Mute = value);
     }
 
+    /// <summary>How loud the sound is right now, 0 to 1. Only the level is read, never the sound itself.</summary>
+    public double Peak => Read(d => d.AudioMeterInformation.MasterPeakValue);
+
     private T? Read<T>(Func<MMDevice, T> read)
     {
         try { return Output() is { } d ? read(d) : default; }

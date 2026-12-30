@@ -11,7 +11,8 @@ NotchWin reads the following to show it in the notch. None of it is stored elsew
 
 - **Notifications.** Windows notifications are read with your permission (Windows asks the first time).
   To open a clicked notification, NotchWin reads a temporary local copy of the Windows notification database and deletes it right after.
-- **Media.** The title, artist, album art and playback state that apps report to Windows.
+- **Media.** The title, artist, album art and playback state that apps report to Windows. While something plays, NotchWin also asks
+  Windows how loud the sound is, to move the equalizer. It never listens to or records the sound itself.
 - **System information.** CPU and memory usage, battery level, volume and display brightness.
 - **Files you drop on the notch.** Only their names and paths are kept, and only while the app is running.
 

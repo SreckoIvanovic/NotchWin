@@ -244,7 +244,7 @@ public partial class MainWindow : Window
     private bool AutoHidden => _settings.AutoHide && _front != Front.Normal && !_forceShow;
     private bool ShouldShow => !_hidden && !_aside && (!AutoHidden || Notch.Mode != NotchMode.Closed || Notch.Saying != null);
 
-    /// <summary>A film or a game: nothing may come up over it by itself.</summary>
+    /// <summary>A film or a game: nothing may come up over it by itself. Only the timer does, because people have set it to be told.</summary>
     private bool Undisturbed => _front == Front.Fullscreen && _settings.AutoHide && !_forceShow;
 
     private void ToggleHidden()
@@ -812,6 +812,7 @@ public partial class MainWindow : Window
     {
         _timerSeconds = _timer.Seconds;
         Notch.ShowTimer(_timer);
+        if (!_timer.On) ShowTabs();
     }
 
     /// <summary>In every round, or a second would be missing now and then.</summary>
@@ -1005,16 +1006,23 @@ public partial class MainWindow : Window
 
     // ---- Settings ----
 
-    private void ShowSettings()
+    internal void ShowSettings()
     {
         AutoStartItem.IsChecked = _settings.AutoStart;
         AutoHideItem.IsChecked = _settings.AutoHide;
         _settingsWindow?.ShowValues(_settings, Fahrenheit, HasBattery);
         ShowTheme();
-        Notch.ShowTabs(Choices.ShownTabs(_settings));
+        ShowTabs();
         Notch.ShowInPill(Choices.PillMarks(_settings));
         Notch.ShowProcessor(_stats.CpuPercent);
         if (!Notch.Has(NotchTab.Notifications)) ShowUnread(0); // nothing would ever take the dot away
+    }
+
+    /// <summary>A timer keeps the calendar there until it is done, even if people have just hidden that tab: its buttons are in there.</summary>
+    private void ShowTabs()
+    {
+        var hidden = Enum.GetValues<NotchTab>().Except(Choices.ShownTabs(_settings)).Where(t => t != NotchTab.Calendar || !_timer.On);
+        Notch.ShowTabs(Choices.TabOrder(_settings).Except(hidden).ToList());
     }
 
     private WindowsColors _windowsColors = WindowsColors.Default;

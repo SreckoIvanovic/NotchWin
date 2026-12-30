@@ -26,6 +26,23 @@ public class MainWindowTests(WpfThread wpf)
         Click(page.StopButton);
         Assert.Equal(Visibility.Visible, page.Today.Visibility);
     });
+
+    [Fact]
+    public void Hiding_the_calendar_waits_for_its_timer() => wpf.Run(() =>
+    {
+        var settings = new Settings { AutoStart = false };
+        var window = Window(settings);
+        var notch = window.Notch;
+        Click(notch.CalendarPage.StartButton);
+
+        settings.HiddenTabs = [nameof(NotchTab.Files), nameof(NotchTab.Calendar)];
+        window.ShowSettings();
+        Assert.Equal((false, true), (notch.Has(NotchTab.Files), notch.Has(NotchTab.Calendar))); // or nobody could stop it
+        notch.SelectTab(NotchTab.Calendar);
+        Click(notch.CalendarPage.StopButton);
+        Assert.Equal((false, NotchTab.Music), (notch.Has(NotchTab.Calendar), notch.Tab));
+    });
+
     /// <summary>The mouse, and what the notch does while time goes by.</summary>
     private sealed class Hand
     {

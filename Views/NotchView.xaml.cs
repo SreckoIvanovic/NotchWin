@@ -21,7 +21,7 @@ internal sealed partial class NotchView : UserControl
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
-    private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint;
+    private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _player, _glow, _tint;
     private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot;
     private readonly Page[] _pages;
 
@@ -43,6 +43,7 @@ internal sealed partial class NotchView : UserControl
         _tabX = Motion.Add(0, stiffness: 400, damping: 32);
         _coverSide = Motion.Add(CoverArt.Small, stiffness: 270, damping: 27);
         _coverBlend = Motion.Add(1, 0.004, stiffness: 120, damping: 22);
+        _player = Motion.Add(0, 0.004, stiffness: 240, damping: 30);
         _glow = Motion.Add(0, 0.004, stiffness: 90, damping: 19);
         _tint = Motion.Add(1, 0.004, stiffness: 60, damping: 16);
 
@@ -270,10 +271,11 @@ internal sealed partial class NotchView : UserControl
         double left = edge;
         if (open && Tab == NotchTab.Music)
         {
-            // Paused, the cover steps back
-            double side = _track is { HasTrack: true, Playing: false } ? CoverArt.Big - 16 : CoverArt.Big, margin = (CoverArt.Big - side) / 2;
+            // Paused, the cover steps back. While there is none, its empty place is in the middle
+            double side = !_track.HasTrack ? CoverArt.Alone : _track.Playing ? CoverArt.Big : CoverArt.Big - 16, margin = (CoverArt.Big - side) / 2;
             GrowCover(side);
-            _cover.To(0, Inset + margin, ContentTop + margin, withPages: true);
+            if (_track.HasTrack) _cover.To(0, Inset + margin, ContentTop + margin, withPages: true);
+            else _cover.To(0.5, -side / 2, ContentTop + margin, withPages: true);
         }
         else if (open && _track.HasTrack || closed && PillShowsMusic)
         {
@@ -319,6 +321,7 @@ internal sealed partial class NotchView : UserControl
         else _equalizer.Away();
 
         _coverBlend.Target = _tint.Target = 1;
+        _player.Target = _track.HasTrack ? 1 : 0;
     }
 
     private void GrowCover(double side)
@@ -367,6 +370,7 @@ internal sealed partial class NotchView : UserControl
 
         Cover.Side = Snap(_coverSide.Value);
         Cover.Blend = _coverBlend.Value;
+        MusicPage.Appear(Motion.Fade(_player.Value));
 
         double glow = Math.Clamp(_glow.Value, 0, 1) * open;
         Glow.Opacity = glow;

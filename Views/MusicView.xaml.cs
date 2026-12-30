@@ -32,9 +32,9 @@ internal sealed partial class MusicView : UserControl
 
     public void Show(NowPlaying track, Brush accent)
     {
-        Player.Visibility = track.HasTrack ? Visibility.Visible : Visibility.Hidden;
-        Nothing.Visibility = track.HasTrack ? Visibility.Hidden : Visibility.Visible;
-        if (!track.HasTrack) return;
+        Player.IsHitTestVisible = track.HasTrack;
+        AutomationProperties.SetName(this, track.HasTrack ? "" : "Nothing playing"); // for screen readers; everyone else sees it
+        if (!track.HasTrack) return; // it leaves with the last song still on it
 
         TitleText.Text = track.Title;
         ArtistText.Text = track.Artist;
@@ -52,6 +52,14 @@ internal sealed partial class MusicView : UserControl
         Toggle(RepeatButton, RepeatDot, track.Repeat != RepeatMode.Off, track.CanRepeat);
         RepeatIcon.Text = track.Repeat == RepeatMode.One ? "\uE8ED" : "\uE8EE";
         Position.IsEnabled = track.CanSeek;
+    }
+
+    /// <summary>The player comes in once the cover has left the middle of the notch.</summary>
+    /// <param name="visible">0 to 1.</param>
+    public void Appear(double visible)
+    {
+        Player.Opacity = visible;
+        Player.Visibility = visible < 0.01 ? Visibility.Hidden : Visibility.Visible;
     }
 
     /// <param name="length">Zero when it isn't known, e.g. for a live stream.</param>

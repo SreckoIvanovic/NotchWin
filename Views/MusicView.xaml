@@ -75,11 +75,5 @@
                 </Button>
             </Grid>
         </Grid>
-
-        <StackPanel x:Name="Nothing" VerticalAlignment="Center" Margin="4,0,0,4">
-            <TextBlock Text="Nothing playing" Style="{StaticResource Strong}" FontFamily="{StaticResource Display}" FontSize="19"/>
-            <TextBlock Text="Play a song in Spotify, a browser or another app and control it from here." Style="{StaticResource Body}"
-                       Foreground="{StaticResource Ash}" TextWrapping="Wrap" MaxWidth="290" HorizontalAlignment="Left" Margin="0,4,0,0"/>
-        </StackPanel>
     </Grid>
 </UserControl>

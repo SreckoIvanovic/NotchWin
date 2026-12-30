@@ -182,6 +182,29 @@ public class NotchViewTests(WpfThread wpf)
     });
 
     [Fact]
+    public void With_nothing_to_play_the_cover_waits_in_the_middle() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.GoTo(NotchMode.Open);
+        double Middle()
+        {
+            LayOut(notch);
+            return notch.Cover.TransformToAncestor(notch).Transform(new Point(notch.Cover.Side / 2, 0)).X;
+        }
+        Assert.Equal(notch.Width / 2, Middle(), tolerance: 1);
+        Assert.Equal(CoverArt.Alone, notch.Cover.Side, tolerance: 1);
+        Assert.False(notch.MusicPage.Player.IsVisible);
+
+        notch.ShowTrack(Song, inPill: true);
+        Assert.Equal(notch.Outline.Left + 20 + CoverArt.Big / 2, Middle(), tolerance: 1);
+        Assert.Equal((Visibility.Visible, 1.0), (notch.MusicPage.Player.Visibility, notch.MusicPage.Player.Opacity));
+
+        notch.ShowTrack(NowPlaying.Nothing, inPill: true);
+        Assert.Equal(notch.Width / 2, Middle(), tolerance: 1);
+        Assert.Equal(Visibility.Hidden, notch.MusicPage.Player.Visibility);
+    });
+
+    [Fact]
     public void An_almost_empty_battery_takes_the_place_of_the_music() => wpf.Run(() =>
     {
         var notch = NewNotch();

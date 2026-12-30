@@ -17,6 +17,9 @@ internal sealed class TilePicker : Panel
     private UIElement? _grabbed;
     private double _start, _grip;
 
+    /// <remarks>The numbers for the Tab key count in here only, or it would come here first and then go back to the top of the window.</remarks>
+    public TilePicker() => KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Local);
+
     /// <summary>People have moved a tile.</summary>
     public event Action? Reordered;
 

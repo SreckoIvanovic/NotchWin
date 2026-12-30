@@ -60,6 +60,10 @@ public class ChoicesTests(WpfThread wpf)
     private static string OrderOf(TilePicker picker) => string.Concat(picker.Order.Cast<Border>().Select(t => t.Name));
 
     [Fact]
+    public void The_order_of_the_tiles_matters_to_the_tab_key_only_among_them() => wpf.Run(() =>
+        Assert.Equal(System.Windows.Input.KeyboardNavigationMode.Local, System.Windows.Input.KeyboardNavigation.GetTabNavigation(new TilePicker())));
+
+    [Fact]
     public void A_tile_can_be_dragged_to_another_place() => wpf.Run(() =>
     {
         var (picker, tiles, told) = Row();

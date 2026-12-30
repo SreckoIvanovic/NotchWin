@@ -1,0 +1,111 @@
+<!-- The notch itself: its outline, the marks in the pill, the tabs and everything that moves between them.
+     It knows nothing about the desktop around it, so the tests and the trailer can use it as well. -->
+<UserControl x:Class="NotchWin.Views.NotchView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:NotchWin.Controls"
+             xmlns:v="clr-namespace:NotchWin.Views"
+             Width="680" Height="272" UseLayoutRounding="True" Focusable="False"
+             FontFamily="{StaticResource Text}" TextOptions.TextRenderingMode="Grayscale">
+    <UserControl.Resources>
+        <Style x:Key="Tab" TargetType="RadioButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Foreground" Value="{StaticResource Ash}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Light}"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Light}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <c:SoftShadow x:Name="Shadow" Visibility="Hidden"/>
+        <Path x:Name="Body" Fill="Black"/>
+        <Path x:Name="Glow" IsHitTestVisible="False" Opacity="0">
+            <Path.Fill>
+                <RadialGradientBrush x:Name="GlowBrush" MappingMode="Absolute" RadiusX="350" RadiusY="235">
+                    <GradientStop x:Name="GlowInner" Offset="0"/>
+                    <GradientStop x:Name="GlowMiddle" Offset="0.45"/>
+                    <GradientStop x:Name="GlowOuter" Offset="1"/>
+                </RadialGradientBrush>
+            </Path.Fill>
+        </Path>
+
+        <Canvas x:Name="Stage">
+            <Grid x:Name="Pages" Canvas.Left="70" Canvas.Top="48" Width="540" Height="146" RenderTransformOrigin="0.5,-0.1">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="PagesScale"/>
+                </Grid.RenderTransform>
+                <v:MusicView x:Name="MusicPage"/>
+                <v:FilesView x:Name="FilesPage"/>
+                <v:SystemView x:Name="SystemPage"/>
+                <v:CalendarView x:Name="CalendarPage"/>
+                <v:WeatherView x:Name="WeatherPage"/>
+                <v:NotificationsView x:Name="NotificationsPage"/>
+            </Grid>
+
+            <v:BannerView x:Name="Banner"/>
+
+            <Grid x:Name="Tabs" Width="252" Height="30">
+                <Border Width="38" Height="28" CornerRadius="14" Background="#2C2C31" HorizontalAlignment="Left" Margin="2,0,0,0">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="TabIndicator"/>
+                    </Border.RenderTransform>
+                </Border>
+                <UniformGrid x:Name="TabButtons" Rows="1">
+                    <RadioButton Style="{StaticResource Tab}" Content="&#xE8D6;" ToolTip="Music" AutomationProperties.Name="Music" Click="Tab_Click"/>
+                    <RadioButton Style="{StaticResource Tab}" Content="&#xE8B7;" ToolTip="Files" AutomationProperties.Name="Files" Click="Tab_Click"/>
+                    <RadioButton Style="{StaticResource Tab}" Content="&#xE9D9;" ToolTip="System" AutomationProperties.Name="System" Click="Tab_Click"/>
+                    <RadioButton Style="{StaticResource Tab}" Content="&#xE787;" ToolTip="Calendar" AutomationProperties.Name="Calendar" Click="Tab_Click"/>
+                    <RadioButton Style="{StaticResource Tab}" Content="&#xE753;" ToolTip="Weather" AutomationProperties.Name="Weather" Click="Tab_Click"/>
+                    <RadioButton Style="{StaticResource Tab}" ToolTip="Notifications" AutomationProperties.Name="Notifications" Click="Tab_Click">
+                        <Grid>
+                            <TextBlock Text="&#xEA8F;"/>
+                            <Border x:Name="UnreadBadge" Visibility="Collapsed" Background="{StaticResource Alert}" CornerRadius="7" MinWidth="14" Height="14"
+                                    Padding="3.5,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-8,0">
+                                <TextBlock x:Name="UnreadText" FontFamily="{StaticResource Text}" FontSize="9.5" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
+                            </Border>
+                        </Grid>
+                    </RadioButton>
+                </UniformGrid>
+            </Grid>
+
+            <!-- Each of these leads to the tab that has more about it -->
+            <c:BatteryIcon x:Name="BatteryMark" MouseLeftButtonUp="Mark_Click"/>
+            <TextBlock x:Name="PercentMark" Style="{StaticResource Strong}" FontSize="12.5" MouseLeftButtonUp="Mark_Click"/>
+            <TextBlock x:Name="DateMark" Style="{StaticResource Strong}" MouseLeftButtonUp="Mark_Click"/>
+            <Image x:Name="SkyMark" Width="19" Height="19" MouseLeftButtonUp="Mark_Click"/>
+            <TextBlock x:Name="DegreesMark" Style="{StaticResource Strong}" MouseLeftButtonUp="Mark_Click"/>
+            <TextBlock x:Name="ClockMark" Style="{StaticResource Strong}" FontSize="14" MouseLeftButtonUp="Mark_Click"/>
+            <Ellipse x:Name="UnreadDot" Width="6" Height="6" Fill="{StaticResource Alert}" IsHitTestVisible="False"/>
+            <c:CoverArt x:Name="Cover"/>
+            <c:Equalizer x:Name="Equalizer"/>
+        </Canvas>
+
+        <!-- Keeps the edge visible on a dark wallpaper -->
+        <Path x:Name="Rim" IsHitTestVisible="False" StrokeThickness="1">
+            <Path.Stroke>
+                <LinearGradientBrush StartPoint="0,0.35" EndPoint="0,1">
+                    <GradientStop Color="#00FFFFFF" Offset="0"/>
+                    <GradientStop Color="#2EFFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+            </Path.Stroke>
+        </Path>
+    </Grid>
+</UserControl>

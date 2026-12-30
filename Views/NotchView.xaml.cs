@@ -1,0 +1,444 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using NotchWin.Controls;
+using NotchWin.Services;
+
+namespace NotchWin.Views;
+
+/// <summary>Closed is the small pill, Banner shows a notification that has just arrived and Open has the tabs.</summary>
+internal enum NotchMode { Closed, Banner, Open }
+
+internal enum NotchTab { Music, Files, System, Calendar, Weather, Notifications }
+
+internal sealed partial class NotchView : UserControl
+{
+    public static readonly Size ClosedSize = new(244, 34), OpenSize = new(580, 214);
+    private static readonly Size TouchedSize = new(256, 37);
+    private const double BannerWidth = 420, Inset = 20, PillInset = 13, HeaderCenter = 23, ContentTop = 48, TabWidth = 42;
+
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
+
+    private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint;
+    private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot;
+    private readonly Page[] _pages;
+
+    private NowPlaying _track = NowPlaying.Nothing;
+    private bool _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched;
+    private int _unread;
+    private double _bannerHeight = 76;
+    private Color _glowFrom, _glowTo, _skyColor;
+    private double _wheel;
+
+    public NotchView()
+    {
+        InitializeComponent();
+
+        _width = Motion.Add(ClosedSize.Width);
+        _height = Motion.Add(ClosedSize.Height);
+        _open = Motion.Add(0, 0.004, stiffness: 240, damping: 28);
+        _banner = Motion.Add(0, 0.004, stiffness: 300, damping: 34);
+        _tabX = Motion.Add(0, stiffness: 400, damping: 32);
+        _coverSide = Motion.Add(CoverArt.Small, stiffness: 270, damping: 27);
+        _coverBlend = Motion.Add(1, 0.004, stiffness: 120, damping: 22);
+        _glow = Motion.Add(0, 0.004, stiffness: 90, damping: 19);
+        _tint = Motion.Add(1, 0.004, stiffness: 60, damping: 16);
+
+        _cover = new Glide(Motion, Cover, visible: false);
+        _battery = new Glide(Motion, BatteryMark, visible: false);
+        _percent = new Glide(Motion, PercentMark, visible: false);
+        _date = new Glide(Motion, DateMark, visible: false);
+        _clock = new Glide(Motion, ClockMark);
+        _sky = new Glide(Motion, SkyMark, visible: false);
+        _degrees = new Glide(Motion, DegreesMark, visible: false);
+        _equalizer = new Glide(Motion, Equalizer, visible: false);
+        _dot = new Glide(Motion, UnreadDot, visible: false);
+        // The cover grows exactly as fast as it moves, or it would seem to drift
+        foreach (var s in _cover.Springs) (s.Stiffness, s.Damping) = (_coverSide.Stiffness, _coverSide.Damping);
+
+        _pages = new FrameworkElement[] { MusicPage, FilesPage, SystemPage, CalendarPage, WeatherPage, NotificationsPage }.Select(v => new Page(v, Motion)).ToArray();
+        _pages[0].Opacity.Value = _pages[0].Opacity.Target = 1;
+        ShowSelected();
+
+        Cover.Click += () => { if (Mode == NotchMode.Open) SelectTab(NotchTab.Music); };
+        Banner.Pushed += up =>
+        {
+            _height.Value = _height.Target = Math.Max(ClosedSize.Height, _bannerHeight - up);
+            _height.Velocity = 0;
+            Motion.Start();
+        };
+        Motion.Stepped += Apply;
+        ShowTrack(NowPlaying.Nothing, inPill: false);
+        Place();
+        Motion.Finish();
+    }
+
+    public Motion Motion { get; } = new();
+    public NotchMode Mode { get; private set; }
+    public NotchTab Tab { get; private set; }
+
+    /// <summary>Where the notch is right now, inside of this element.</summary>
+    public Rect Outline { get; private set; }
+
+    /// <summary>The mode or the tab is another one.</summary>
+    public event Action? Changed;
+
+    /// <summary>The mouse is on the pill, which swells a little at once: it is about to open.</summary>
+    public bool Touched
+    {
+        get => _touched;
+        set
+        {
+            if (value == _touched) return;
+            _touched = value;
+            if (Mode == NotchMode.Closed) GoTo(NotchMode.Closed);
+        }
+    }
+
+    private Size PillSize => _touched ? TouchedSize : ClosedSize;
+
+    /// <summary>Music gives way to an almost empty battery, which is the more urgent news.</summary>
+    public bool PillShowsMusic => _musicInPill && _track.HasTrack && !_batteryLow;
+
+    public void GoTo(NotchMode mode)
+    {
+        bool changed = mode != Mode;
+        Mode = mode;
+        if (changed) _touched = false;
+        var size = mode switch
+        {
+            NotchMode.Open => OpenSize,
+            NotchMode.Banner => new Size(BannerWidth, _bannerHeight),
+            _ => PillSize,
+        };
+        (_width.Target, _height.Target) = (size.Width, size.Height);
+        // It opens sideways first and with a little swing. Closing has none: the pill would get thinner than it is
+        bool opening = mode != NotchMode.Closed || _touched;
+        (_width.Stiffness, _width.Damping) = opening ? (300, 27.5) : (330, 36);
+        (_height.Stiffness, _height.Damping) = opening ? (230, 24) : (330, 36);
+        _open.Target = mode == NotchMode.Open ? 1 : 0;
+        _banner.Target = mode == NotchMode.Banner ? 1 : 0;
+
+        Pages.IsHitTestVisible = Tabs.IsHitTestVisible = mode == NotchMode.Open;
+        Banner.IsHitTestVisible = mode == NotchMode.Banner;
+        foreach (var mark in new UIElement[] { BatteryMark, PercentMark, DateMark, SkyMark, DegreesMark, ClockMark, Cover })
+            mark.IsHitTestVisible = mode == NotchMode.Open;
+        if (mode == NotchMode.Closed) CalendarPage.BackToToday();
+
+        LightUp();
+        Place();
+        Motion.Start();
+        if (changed) Changed?.Invoke();
+    }
+
+    public void SelectTab(NotchTab tab)
+    {
+        if (tab == Tab) return;
+        var (from, to) = (_pages[(int)Tab], _pages[(int)tab]);
+        int direction = tab > Tab ? 1 : -1;
+        Tab = tab;
+        ShowSelected();
+        _tabX.Target = (int)tab * TabWidth;
+        from.Leave(-direction);
+        to.Enter(direction);
+        if (Mode != NotchMode.Open)
+        {
+            _tabX.Snap();
+            foreach (var p in _pages) p.Snap();
+        }
+        LightUp();
+        Place();
+        Motion.Start();
+        Changed?.Invoke();
+    }
+
+    private void ShowSelected() => ((RadioButton)TabButtons.Children[(int)Tab]).IsChecked = true;
+
+    public void ShowTime(DateTime now)
+    {
+        string time = Formatting.Clock(now, CultureInfo.CurrentCulture), date = now.ToString("ddd d", En);
+        if (ClockMark.Text == time && DateMark.Text == date) return;
+        (ClockMark.Text, DateMark.Text) = (time, date);
+        Refresh(animate: false);
+    }
+
+    public void ShowBattery(int percent, bool charging)
+    {
+        var before = (_hasBattery, _batteryLow, PercentMark.Text);
+        _hasBattery = percent >= 0;
+        _batteryLow = _hasBattery && !charging && percent <= BatteryIcon.LowPercent;
+        if (_hasBattery) BatteryMark.Show(percent, charging);
+        string text = _hasBattery ? percent + "%" : "";
+        if (before == (_hasBattery, _batteryLow, text)) return;
+        PercentMark.Text = text;
+        Refresh(animate: before._batteryLow != _batteryLow);
+    }
+
+    public void ShowWeather(WeatherService w, bool fahrenheit)
+    {
+        WeatherPage.Show(w, fahrenheit);
+        bool appeared = w.HasData != _hasWeather;
+        _hasWeather = w.HasData;
+        if (w.HasData)
+        {
+            SkyMark.Source = WeatherIcons.For(w.Kind, w.IsDay);
+            DegreesMark.Text = Formatting.Degrees(w.Temperature, fahrenheit);
+        }
+        _skyColor = WeatherIcons.Sky(w.Kind, w.IsDay);
+        LightUp();
+        Refresh(animate: appeared || Mode == NotchMode.Open);
+    }
+
+    /// <param name="inPill">Whether the closed notch shows it as well.</param>
+    public void ShowTrack(NowPlaying track, bool inPill)
+    {
+        bool sameCover = track.Cover == Cover.Picture;
+        (_track, _musicInPill) = (track, inPill);
+        Brush accent = track.Accent is { } c ? Ink.Of(c) : Brushes.White;
+        MusicPage.Show(track, accent);
+        Equalizer.Color = accent;
+        if (!sameCover)
+        {
+            Cover.Show(track.Cover);
+            (_coverBlend.Value, _coverBlend.Velocity) = (0, 0);
+        }
+        LightUp();
+        Refresh(animate: true);
+    }
+
+    public void ShowUnread(int count)
+    {
+        if (_unread == count) return;
+        _unread = count;
+        UnreadText.Text = count > 9 ? "9+" : count.ToString(CultureInfo.InvariantCulture);
+        UnreadBadge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Refresh(animate: true);
+    }
+
+    /// <param name="canRemove">False for a message of the notch itself, which isn't in the list.</param>
+    public void ShowBanner(NotifItem item, bool canRemove = true)
+    {
+        _bannerHeight = Banner.Show(item, canRemove);
+        GoTo(NotchMode.Banner);
+    }
+
+    private void Refresh(bool animate)
+    {
+        Place();
+        if (animate) Motion.Start();
+        else if (Motion.AtRest) Motion.Finish();
+    }
+
+    /// <summary>The light that the cover or the sky throws into the notch.</summary>
+    private void LightUp()
+    {
+        Color? light = Mode != NotchMode.Open ? null : Tab switch
+        {
+            NotchTab.Music => _track.HasTrack ? _track.Accent : null,
+            NotchTab.Weather => _hasWeather ? _skyColor : null,
+            _ => null,
+        };
+        _glow.Target = light == null ? 0 : 1;
+        if (light is not { } color || color == _glowTo) return;
+        // From darkness the light comes on in its color; otherwise one turns into the other
+        _glowFrom = _glow.Value < 0.02 ? color : Mix(_glowFrom, _glowTo, _tint.Value);
+        _glowTo = color;
+        (_tint.Value, _tint.Velocity) = (0, 0);
+    }
+
+    private static Color Mix(Color a, Color b, double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        byte M(byte x, byte y) => (byte)Math.Round(x + (y - x) * t);
+        return Color.FromRgb(M(a.R, b.R), M(a.G, b.G), M(a.B, b.B));
+    }
+
+    /// <summary>Decides where every mark belongs. What a tab shows in large isn't repeated in the header.</summary>
+    private void Place()
+    {
+        bool open = Mode == NotchMode.Open, closed = Mode == NotchMode.Closed;
+        double middle = open ? HeaderCenter : PillSize.Height / 2, edge = open ? Inset : PillInset;
+        Size Measured(UIElement e)
+        {
+            e.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return e.DesiredSize;
+        }
+
+        // From the left edge: cover, battery or date
+        double left = edge;
+        if (open && Tab == NotchTab.Music)
+        {
+            // Paused, the cover steps back
+            double side = _track is { HasTrack: true, Playing: false } ? CoverArt.Big - 16 : CoverArt.Big, margin = (CoverArt.Big - side) / 2;
+            GrowCover(side);
+            _cover.To(0, Inset + margin, ContentTop + margin, withPages: true);
+        }
+        else if (open && _track.HasTrack || closed && PillShowsMusic)
+        {
+            GrowCover(CoverArt.Small);
+            _cover.To(0, open ? Inset : 8, middle - CoverArt.Small / 2, withPages: open);
+            if (open) left += CoverArt.Small + 13;
+        }
+        else _cover.Away();
+
+        bool besideMusic = open || closed && !PillShowsMusic;
+        if (besideMusic && _hasBattery && !(open && Tab == NotchTab.System))
+        {
+            _battery.To(0, left, middle - BatteryMark.Height / 2, withPages: open);
+            _percent.To(0, left + BatteryMark.Width + 7, middle - Measured(PercentMark).Height / 2 - 0.5, opacity: open ? 1 : 0, withPages: open);
+        }
+        else { _battery.Away(); _percent.Away(); }
+
+        if (besideMusic && !_hasBattery && !(open && Tab == NotchTab.Calendar)) _date.To(0, left, middle - Measured(DateMark).Height / 2 - 0.5, withPages: open);
+        else _date.Away();
+
+        // From the right edge: weather and, once the tabs take its place in the middle, the time
+        double right = edge;
+        if (besideMusic && _hasWeather && !(open && Tab == NotchTab.Weather))
+        {
+            var degrees = Measured(DegreesMark);
+            _degrees.To(1, -right - degrees.Width, middle - degrees.Height / 2 - 0.5, withPages: open);
+            _sky.To(1, -right - degrees.Width - 4 - SkyMark.Width, middle - SkyMark.Height / 2, withPages: open);
+            right += degrees.Width + 4 + SkyMark.Width + 15;
+        }
+        else { _sky.Away(); _degrees.Away(); }
+
+        var clock = Measured(ClockMark);
+        double clockTop = middle - clock.Height / 2 - 0.5;
+        if (closed) _clock.To(0.5, -clock.Width / 2, clockTop);
+        else if (open && Tab != NotchTab.Calendar) _clock.To(1, -right - clock.Width, clockTop, withPages: true);
+        else _clock.Away();
+
+        if (closed && _unread > 0) _dot.To(0.5, clock.Width / 2 + 6, middle - UnreadDot.Height / 2);
+        else _dot.Away();
+
+        if (closed && PillShowsMusic) _equalizer.To(1, -PillInset - Equalizer.Width, middle - Equalizer.Height / 2);
+        else if (open && Tab == NotchTab.Music && _track.HasTrack) _equalizer.To(1, -Inset - Equalizer.Width, ContentTop + 2, withPages: true);
+        else _equalizer.Away();
+
+        _coverBlend.Target = _tint.Target = 1;
+    }
+
+    private void GrowCover(double side)
+    {
+        _coverSide.Target = side;
+        if (!_cover.Visible) _coverSide.Snap(); // it appears at its size, too
+    }
+
+    private void Apply()
+    {
+        Func<double, double>? snap = null;
+        if (Motion.AtRest)
+        {
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            snap = v => Math.Round(v * scale) / scale;
+        }
+        double Snap(double v) => snap?.Invoke(v) ?? v;
+
+        double w = Snap(Math.Max(80, _width.Value)), h = Snap(Math.Max(24, _height.Value)), left = Snap((Width - w) / 2);
+        double grown = Math.Clamp((h - ClosedSize.Height) / (OpenSize.Height - ClosedSize.Height), 0, 1);
+        Outline = new Rect(left, 0, w, h);
+        var outline = NotchShape.Create(left, w, h, corner: 15 + 19 * grown, ear: 7 + 5 * grown);
+        Body.Data = Rim.Data = outline;
+        // The pill is part of the edge of the screen. What comes out of it floats above the windows
+        Show(Shadow, Math.Min(1, grown * 2));
+        Shadow.Follow(Outline);
+        Stage.Clip = Motion.AtRest ? null : outline;
+
+        double open = Math.Clamp((_open.Value - 0.3) / 0.6, 0, 1);
+        PagesScale.ScaleX = PagesScale.ScaleY = 0.9 + 0.1 * Math.Clamp(_open.Value, 0, 1);
+        foreach (var p in _pages) p.Apply(open);
+
+        Show(Banner, Math.Clamp((_banner.Value - 0.5) / 0.4, 0, 1));
+        // While it is pushed up it leaves through the top
+        double pushed = Mode == NotchMode.Banner && Banner.Pressed ? Math.Min(0, h - _bannerHeight) : 0;
+        Banner.RenderTransform = new TranslateTransform(Snap(left + (w - BannerWidth) / 2), pushed);
+
+        foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot }) g.Apply(left, w, open, snap);
+        double tabs = Snap(left + (w - Tabs.Width) / 2);
+        Show(Tabs, open);
+        Tabs.RenderTransform = new TranslateTransform(tabs, HeaderCenter - Tabs.Height / 2 - 6 * (1 - open));
+        TabIndicator.X = _tabX.Value;
+        // Between the middle of the pill and the right edge the time passes over the tabs. They show up behind it
+        for (int i = 0; i < TabButtons.Children.Count; i++)
+            TabButtons.Children[i].Opacity = _clock.Visible ? Math.Clamp((_clock.Left - tabs - (i + 0.5) * TabWidth) / TabWidth, 0, 1) : 1;
+
+        Cover.Side = Snap(_coverSide.Value);
+        Cover.Blend = _coverBlend.Value;
+
+        double glow = Math.Clamp(_glow.Value, 0, 1) * open;
+        Glow.Opacity = glow;
+        Glow.Visibility = glow < 0.01 ? Visibility.Hidden : Visibility.Visible;
+        if (glow < 0.01) return;
+        Glow.Data = outline;
+        var light = Mix(_glowFrom, _glowTo, _tint.Value);
+        GlowBrush.Center = GlowBrush.GradientOrigin = new Point(left + Inset + CoverArt.Big / 2, ContentTop + CoverArt.Big / 2);
+        GlowInner.Color = Color.FromArgb(0x5C, light.R, light.G, light.B);
+        GlowMiddle.Color = Color.FromArgb(0x24, light.R, light.G, light.B);
+        GlowOuter.Color = Color.FromArgb(0x00, light.R, light.G, light.B);
+    }
+
+    private static void Show(UIElement e, double opacity)
+    {
+        e.Opacity = opacity;
+        e.Visibility = opacity < 0.01 ? Visibility.Hidden : Visibility.Visible;
+    }
+
+    private void Tab_Click(object sender, RoutedEventArgs e) => SelectTab((NotchTab)TabButtons.Children.IndexOf((UIElement)sender));
+
+    private void Mark_Click(object sender, MouseButtonEventArgs e) => SelectTab(
+        sender == BatteryMark || sender == PercentMark ? NotchTab.System
+        : sender == SkyMark || sender == DegreesMark ? NotchTab.Weather
+        : NotchTab.Calendar);
+
+    /// <summary>The wheel over the header goes through the tabs.</summary>
+    protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
+    {
+        base.OnPreviewMouseWheel(e);
+        if (Mode != NotchMode.Open || e.GetPosition(this).Y > ContentTop - 6) return;
+        e.Handled = true;
+        _wheel += e.Delta / 120.0; // touchpads send many small steps
+        int steps = (int)_wheel;
+        if (steps == 0) return;
+        _wheel -= steps;
+        SelectTab((NotchTab)Math.Clamp((int)Tab - steps, 0, _pages.Length - 1));
+    }
+
+    /// <summary>A tab's content. It comes in from the side the tab is on and leaves to the other one.</summary>
+    private sealed class Page
+    {
+        private const double Way = 34;
+
+        private readonly FrameworkElement _view;
+        private readonly TranslateTransform _move = new();
+        private readonly Spring _x;
+        public readonly Spring Opacity;
+
+        public Page(FrameworkElement view, Motion motion)
+        {
+            _view = view;
+            _view.RenderTransform = _move;
+            _x = motion.Add(0, stiffness: 320, damping: 30);
+            Opacity = motion.Add(0, 0.004, stiffness: 420, damping: 42);
+        }
+
+        public void Enter(int side)
+        {
+            if (Motion.Fade(Opacity.Value) < 0.05) (_x.Value, _x.Velocity) = (side * Way, 0);
+            (_x.Target, Opacity.Target) = (0, 1);
+        }
+
+        public void Leave(int side) => (_x.Target, Opacity.Target) = (side * Way, 0);
+
+        public void Snap() { _x.Snap(); Opacity.Snap(); }
+
+        public void Apply(double open)
+        {
+            Show(_view, Motion.Fade(Opacity.Value) * open);
+            _view.IsHitTestVisible = Opacity.Target > 0;
+            _move.X = _x.Value;
+        }
+    }
+}

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using NotchWin.Controls;
+using NotchWin.Services;
 using NotchWin.Views;
 
 namespace NotchWin.Tests;
@@ -10,6 +11,157 @@ namespace NotchWin.Tests;
 [Collection(WpfThread.Name)]
 public class NotchViewTests(WpfThread wpf)
 {
+    private static NotchView NewNotch()
+    {
+        var notch = new NotchView();
+        notch.Motion.Manual = true;
+        notch.ShowTime(new DateTime(2026, 12, 30, 9, 41, 0));
+        LayOut(notch);
+        return notch;
+    }
+
+    private static void LayOut(NotchView notch)
+    {
+        notch.Motion.Finish();
+        notch.Measure(new Size(notch.Width, notch.Height));
+        notch.Arrange(new Rect(0, 0, notch.Width, notch.Height));
+        notch.UpdateLayout();
+    }
+
+    /// <summary>At rest the edges are on whole pixels, so on a display with 125 % they are a bit off.</summary>
+    private static void AssertSize(Size expected, NotchView notch)
+    {
+        Assert.Equal(expected.Width, notch.Outline.Width, tolerance: 0.5);
+        Assert.Equal(expected.Height, notch.Outline.Height, tolerance: 0.5);
+    }
+
+    private static readonly NowPlaying Song = new() { Title = "Song", Artist = "Someone", Playing = true };
+
+    private static WeatherService Weather(double temperature = 6.4)
+    {
+        var w = new WeatherService();
+        w.Apply(FormattableString.Invariant($$"""
+            {
+              "current": { "time": "2026-12-30T09:41", "temperature_2m": {{temperature}}, "weather_code": 61, "is_day": 1, "relative_humidity_2m": 100, "wind_speed_10m": 120 },
+              "hourly": { "time": ["2026-12-30T09:00", "2026-12-30T10:00"], "temperature_2m": [1, 2], "weather_code": [0, 0], "is_day": [1, 1] },
+              "daily": { "temperature_2m_max": [1], "temperature_2m_min": [0], "uv_index_max": [11.2] }
+            }
+            """));
+        return w;
+    }
+
+    private static NotifItem News(string body = "") => new(1, "Mail", "Hello", body, new DateTime(2026, 12, 30, 9, 40, 0), null);
+
+    private static readonly NotchTab[] AllTabs = Enum.GetValues<NotchTab>();
+
+    [Fact]
+    public void Opens_and_closes_to_its_full_sizes() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        AssertSize(NotchView.ClosedSize, notch);
+
+        notch.GoTo(NotchMode.Open);
+        for (int i = 0; i < 120; i++) notch.Motion.Step(1.0 / 60);
+        Assert.True(notch.Motion.AtRest);
+        AssertSize(NotchView.OpenSize, notch);
+        Assert.Equal(notch.Width / 2, notch.Outline.Left + notch.Outline.Width / 2, tolerance: 0.5);
+
+        notch.GoTo(NotchMode.Closed);
+        double narrowest = double.MaxValue;
+        for (int i = 0; i < 120; i++) { notch.Motion.Step(1.0 / 60); narrowest = Math.Min(narrowest, notch.Outline.Width); }
+        AssertSize(NotchView.ClosedSize, notch);
+        Assert.True(narrowest > NotchView.ClosedSize.Width - 3, "it swings back too far");
+    });
+
+    [Fact]
+    public void The_pill_swells_under_the_mouse() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+
+        notch.Touched = true;
+        notch.Motion.Finish();
+        Assert.True(notch.Outline.Width > NotchView.ClosedSize.Width);
+
+        notch.Touched = false;
+        notch.Motion.Finish();
+        AssertSize(NotchView.ClosedSize, notch);
+    });
+
+    [Fact]
+    public void Shows_one_page_at_a_time() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.GoTo(NotchMode.Open);
+        foreach (var tab in AllTabs)
+        {
+            notch.SelectTab(tab);
+            notch.Motion.Finish();
+
+            var visible = notch.Pages.Children.Cast<UIElement>().Select((p, i) => (p, i)).Where(x => x.p.Visibility == Visibility.Visible).ToList();
+            Assert.Equal((int)tab, Assert.Single(visible).i);
+            Assert.True(visible[0].p.IsHitTestVisible);
+        }
+
+        notch.GoTo(NotchMode.Closed);
+        notch.Motion.Finish();
+        Assert.DoesNotContain(notch.Pages.Children.Cast<UIElement>(), p => p.Visibility == Visibility.Visible);
+    });
+
+    [Fact]
+    public void A_banner_is_as_high_as_its_text() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        double Height(string body)
+        {
+            notch.ShowBanner(News(body));
+            LayOut(notch);
+            return notch.Outline.Height;
+        }
+
+        double none = Height(""), one = Height("One line"), two = Height(string.Join(' ', Enumerable.Repeat("many words", 40)));
+
+        Assert.True(none < one && one < two, $"{none}, {one}, {two}");
+        Assert.Equal(none, Height("")); // not the height of the one before
+    });
+
+    public static TheoryData<bool, bool, bool> Marks()
+    {
+        var all = new TheoryData<bool, bool, bool>();
+        foreach (bool battery in new[] { true, false })
+            foreach (bool music in new[] { true, false })
+                foreach (bool open in new[] { true, false }) all.Add(battery, music, open);
+        return all;
+    }
+
+    [Theory]
+    [MemberData(nameof(Marks))]
+    public void Nothing_in_the_header_overlaps(bool battery, bool music, bool open) => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(battery ? 100 : -1, charging: true);
+        notch.ShowWeather(Weather(-28.4), fahrenheit: false);
+        notch.ShowUnread(12);
+        if (music) notch.ShowTrack(Song, inPill: true);
+        if (open) notch.GoTo(NotchMode.Open);
+
+        foreach (var tab in AllTabs)
+        {
+            notch.SelectTab(tab);
+            LayOut(notch);
+            var marks = notch.Stage.Children.Cast<FrameworkElement>()
+                .Where(e => e != notch.Pages && e != notch.Banner && e.Visibility == Visibility.Visible && e.Opacity > 0)
+                .Select(e => (e.Name, Box: Inner(e.TransformToAncestor(notch).TransformBounds(new Rect(e.RenderSize))))).ToList();
+
+            Assert.True(marks.Count >= 2);
+            Assert.All(marks, m => Assert.True(notch.Outline.Contains(m.Box), $"{tab}: {m.Name} sticks out: {m.Box}"));
+            for (int i = 0; i < marks.Count; i++)
+                for (int k = i + 1; k < marks.Count; k++)
+                    Assert.False(marks[i].Box.IntersectsWith(marks[k].Box), $"{tab}: {marks[i].Name} and {marks[k].Name}");
+        }
+        // The empty line above and below a text doesn't count
+        static Rect Inner(Rect r) => new(r.X, r.Y + r.Height / 5, r.Width, r.Height * 3 / 5);
+    });
+
     [Fact]
     public void A_touchpad_does_not_race_through_the_months() => wpf.Run(() =>
     {
@@ -27,6 +179,48 @@ public class NotchViewTests(WpfThread wpf)
         Assert.Equal("November 2026", Scroll(240));
         calendar.BackToToday();
         Assert.Equal("December 2026", calendar.MonthText.Text);
+    });
+
+    [Fact]
+    public void An_almost_empty_battery_takes_the_place_of_the_music() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowTrack(Song, inPill: true);
+        notch.ShowBattery(80, charging: false);
+        Assert.True(notch.PillShowsMusic);
+
+        notch.ShowBattery(BatteryIcon.LowPercent, charging: false);
+        Assert.False(notch.PillShowsMusic);
+
+        notch.ShowBattery(BatteryIcon.LowPercent, charging: true);
+        Assert.True(notch.PillShowsMusic);
+    });
+
+    [Fact]
+    public void A_new_notification_replaces_the_pill_and_goes_away() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBanner(News("Text"));
+        LayOut(notch);
+        Assert.Equal((NotchMode.Banner, Visibility.Visible), (notch.Mode, notch.Banner.Visibility));
+        Assert.Equal(Visibility.Hidden, notch.ClockMark.Visibility);
+
+        notch.GoTo(NotchMode.Closed);
+        LayOut(notch);
+        Assert.Equal((Visibility.Hidden, Visibility.Visible), (notch.Banner.Visibility, notch.ClockMark.Visibility));
+    });
+
+    [Fact]
+    public void Another_tab_in_the_closed_notch_does_not_move_anything() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        var before = notch.Outline;
+
+        notch.SelectTab(NotchTab.Weather);
+        notch.Motion.Step(1.0 / 60);
+
+        Assert.Equal(before, notch.Outline);
+        Assert.Equal(Visibility.Hidden, notch.WeatherPage.Visibility);
     });
 
     [Theory]

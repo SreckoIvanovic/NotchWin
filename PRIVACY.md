@@ -1,6 +1,6 @@
 # NotchWin privacy policy
 
-*Last updated: December 9, 2026*
+*Last updated: December 30, 2026*
 
 NotchWin is a desktop app that runs entirely on your computer. It has no account, no ads, no analytics and no telemetry,
 and the developer does not collect or receive any of your data.
@@ -10,7 +10,7 @@ and the developer does not collect or receive any of your data.
 NotchWin reads the following to show it in the notch. None of it is stored elsewhere or sent anywhere:
 
 - **Notifications.** Windows notifications are read with your permission (Windows asks the first time).
-  To open a clicked notification, NotchWin reads a temporary local copy of the Windows notification database.
+  To open a clicked notification, NotchWin reads a temporary local copy of the Windows notification database and deletes it right after.
 - **Media.** The title, artist, album art and playback state that apps report to Windows.
 - **System information.** CPU and memory usage, battery level, volume and display brightness.
 - **Files you drop on the notch.** Only their names and paths are kept, and only while the app is running.

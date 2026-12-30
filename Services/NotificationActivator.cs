@@ -64,13 +64,12 @@ public static class NotificationActivator
     {
         try
         {
+            DeleteCopy(); // a file left over from a crash must not be mixed with new ones
             Directory.CreateDirectory(CopyDir);
             foreach (var ext in new[] { "", "-wal", "-shm" })
             {
                 var src = Path.Combine(DbDir, "wpndatabase.db" + ext);
-                var dst = Path.Combine(CopyDir, "wpndatabase.db" + ext);
-                if (File.Exists(src)) File.Copy(src, dst, true);
-                else if (File.Exists(dst)) File.Delete(dst);
+                if (File.Exists(src)) File.Copy(src, Path.Combine(CopyDir, "wpndatabase.db" + ext));
             }
 
             using var con = new SqliteConnection($"Data Source={Path.Combine(CopyDir, "wpndatabase.db")};Pooling=False");
@@ -100,6 +99,14 @@ public static class NotificationActivator
             Log.Error("The notification database could not be read", ex);
             return null;
         }
+        finally { DeleteCopy(); }
+    }
+
+    /// <summary>It holds the text of every notification, so it doesn't stay around.</summary>
+    private static void DeleteCopy()
+    {
+        try { if (Directory.Exists(CopyDir)) Directory.Delete(CopyDir, recursive: true); }
+        catch (Exception ex) { Log.Error("The copy of the notification database could not be deleted", ex); }
     }
 
     [ComImport, Guid("53E31837-6600-4A81-9395-75CFFE746F94"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

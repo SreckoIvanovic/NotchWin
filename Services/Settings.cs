@@ -13,6 +13,9 @@ public sealed class Settings
     /// <summary>Notifications drop out of the notch when they arrive.</summary>
     public bool Banners { get; set; } = true;
 
+    /// <summary>The pill shows the cover and an equalizer while something is playing.</summary>
+    public bool MusicInPill { get; set; } = true;
+
     public string City { get; set; } = "";
 
     /// <summary>
@@ -53,6 +56,7 @@ public sealed class Settings
             AutoStart = current.AutoStart;
             AutoHide = current.AutoHide;
             Banners = current.Banners;
+            MusicInPill = current.MusicInPill;
             City = current.City;
             Fahrenheit = current.Fahrenheit;
         }

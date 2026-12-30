@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private static readonly TimeSpan BannerTime = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan BannerTimeAfterHover = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan BannerOpensAfter = TimeSpan.FromMilliseconds(900);
+    private static readonly TimeSpan PausedMusicStays = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan WeatherTime = TimeSpan.FromMinutes(15), WeatherRetryTime = TimeSpan.FromSeconds(30);
 
     private readonly Settings _settings;
@@ -396,11 +397,14 @@ public partial class MainWindow : Window
 
     // ---- What it shows ----
 
+    private DateTime? _pausedSince;
+
     private void OnTick()
     {
         _stats.Update();
         Notch.ShowTime(DateTime.Now);
         Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging);
+        if (_pausedSince is { } since && DateTime.UtcNow - since > PausedMusicStays) ShowTrack(); // it leaves the pill
         if (Notch.Mode == NotchMode.Open) ShowTab();
     }
 
@@ -433,7 +437,11 @@ public partial class MainWindow : Window
 
     private void ShowTrack()
     {
-        Notch.ShowTrack(_media.Current, inPill: false);
+        var track = _media.Current;
+        if (track.Playing || !track.HasTrack) _pausedSince = null;
+        else _pausedSince ??= DateTime.UtcNow;
+        bool recent = _pausedSince is not { } since || DateTime.UtcNow - since <= PausedMusicStays;
+        Notch.ShowTrack(track, inPill: _settings.MusicInPill && recent);
         if (Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Music) ShowTab();
         UpdateBeat();
     }
@@ -587,6 +595,7 @@ public partial class MainWindow : Window
         ShowSettings();
         if (_settings.AutoStart != autoStart) AutoStart.Apply(_settings.AutoStart);
         if (_settings.City != city) _ = RefreshWeatherAsync();
+        ShowTrack();
         ShowWeather();
         ApplyVisibility();
     }

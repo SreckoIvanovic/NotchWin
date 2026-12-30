@@ -119,6 +119,8 @@
                 </CheckBox>
                 <Border Height="1" Background="#3A3A3C" Margin="0,14"/>
                 <CheckBox x:Name="BannersSwitch" Style="{StaticResource Switch}" Content="Show new notifications" Click="Banners_Click"/>
+                <Border Height="1" Background="#3A3A3C" Margin="0,14"/>
+                <CheckBox x:Name="MusicSwitch" Style="{StaticResource Switch}" Content="Show what is playing in the closed notch" Click="Music_Click"/>
             </StackPanel>
         </Border>
 

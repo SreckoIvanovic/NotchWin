@@ -30,6 +30,7 @@ public partial class SettingsWindow : Window
         AutoStartSwitch.IsChecked = settings.AutoStart;
         AutoHideSwitch.IsChecked = settings.AutoHide;
         BannersSwitch.IsChecked = settings.Banners;
+        MusicSwitch.IsChecked = settings.MusicInPill;
         FahrenheitSwitch.IsChecked = fahrenheit;
     }
 
@@ -63,6 +64,12 @@ public partial class SettingsWindow : Window
     {
         bool on = BannersSwitch.IsChecked == true;
         _change(s => s.Banners = on);
+    }
+
+    private void Music_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = MusicSwitch.IsChecked == true;
+        _change(s => s.MusicInPill = on);
     }
 
     private void Fahrenheit_Click(object sender, RoutedEventArgs e)

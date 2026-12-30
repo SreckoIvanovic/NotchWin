@@ -28,6 +28,12 @@ public sealed class Settings
     /// <summary>What people listened with last. Play opens it when nothing is playing.</summary>
     public string LastPlayer { get; set; } = "";
 
+    /// <summary>
+    /// The battery level that people have set in Windows for the saver, but only while it is on or off because they chose so
+    /// in the notch. If NotchWin ends without putting that right, it does so at the next start.
+    /// </summary>
+    public uint? SaverLevel { get; set; }
+
     /// <summary>True right after the first start ever.</summary>
     [JsonIgnore] public bool FirstRun { get; private init; }
 
@@ -67,6 +73,7 @@ public sealed class Settings
             City = current.City;
             Fahrenheit = current.Fahrenheit;
             LastPlayer = current.LastPlayer;
+            SaverLevel = current.SaverLevel;
         }
         change(this);
         Save(path, log);

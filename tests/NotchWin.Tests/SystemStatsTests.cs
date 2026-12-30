@@ -58,6 +58,18 @@ public class SystemStatsTests
         Assert.Equal(charging, s.Charging);
     }
 
+    [Theory]
+    [InlineData(1, 60, true)]
+    [InlineData(0, 60, false)]
+    [InlineData(1, 255, false)] // no battery to save
+    public void Windows_says_when_it_saves_the_battery(byte flag, byte percent, bool expected)
+    {
+        var s = new SystemStats();
+        s.SetPower(new NativeMethods.SYSTEM_POWER_STATUS { BatteryFlag = 1, BatteryLifePercent = percent, SystemStatusFlag = flag });
+
+        Assert.Equal(expected, s.Saver);
+    }
+
     private static readonly NativeMethods.SYSTEM_POWER_STATUS
         OnBattery = new() { ACLineStatus = 0, BatteryFlag = 1, BatteryLifePercent = 60, BatteryLifeTime = uint.MaxValue },
         PluggedIn = new() { ACLineStatus = 1, BatteryFlag = 8, BatteryLifePercent = 60, BatteryLifeTime = uint.MaxValue };

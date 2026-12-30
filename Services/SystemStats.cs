@@ -29,6 +29,9 @@ public sealed class SystemStats
     public bool Charging { get; private set; }
     public TimeSpan? TimeLeft { get; private set; }
 
+    /// <summary>Whether Windows is saving the battery.</summary>
+    public bool Saver { get; private set; }
+
     /// <summary>Call this once a second. It takes a few microseconds.</summary>
     public void Update()
     {
@@ -73,6 +76,7 @@ public sealed class SystemStats
         BatteryPercent = battery ? Math.Min(p.BatteryLifePercent, (byte)100) : -1;
         PluggedIn = p.ACLineStatus == 1;
         Charging = battery && PluggedIn && p.BatteryFlag != unknown && (p.BatteryFlag & charging) != 0;
+        Saver = battery && p.SystemStatusFlag == 1;
         TimeLeft = battery && !PluggedIn && p.BatteryLifeTime != uint.MaxValue ? TimeSpan.FromSeconds(p.BatteryLifeTime) : null;
         // The next time on battery starts with what the last one was like, until there is something newer to go by
         if (PluggedIn) _uses = Math.Min(_uses, FirstGuess);

@@ -17,17 +17,23 @@ public sealed class WeatherService
     private static readonly HttpClient SharedHttp = CreateClient();
     private readonly HttpClient _http;
     private readonly Func<Task<(double Lat, double Lon)?>> _locate;
+    private readonly Func<DateTime> _now;
     private (double Lat, double Lon)? _loc;
     private string _locFor = "";
     private string? _askedFor;
+    private DateTime _locatedAt;
     private int _request;
+
+    /// <summary>A laptop travels, so the Windows location is looked up again now and then.</summary>
+    private static readonly TimeSpan LocationValidity = TimeSpan.FromHours(1);
 
     public WeatherService() : this(SharedHttp) { }
 
-    internal WeatherService(HttpClient http, Func<Task<(double Lat, double Lon)?>>? locate = null)
+    internal WeatherService(HttpClient http, Func<Task<(double Lat, double Lon)?>>? locate = null, Func<DateTime>? now = null)
     {
         _http = http;
         _locate = locate ?? LocateWithWindowsAsync;
+        _now = now ?? (() => DateTime.UtcNow);
     }
 
     public bool HasData { get; private set; }
@@ -51,6 +57,9 @@ public sealed class WeatherService
         return c;
     }
 
+    /// <summary>Forgets where the PC was, e.g. after it wakes up somewhere else. The weather stays until there is a new one.</summary>
+    public void LocationMayHaveChanged() => _locatedAt = DateTime.MinValue;
+
     public async Task<bool> RefreshAsync(string? city)
     {
         int request = ++_request;
@@ -65,8 +74,13 @@ public sealed class WeatherService
                 var place = await ResolveLocationAsync(city);
                 if (request != _request) return HasData; // the city changed meanwhile: the newer refresh takes over
                 if (place is not { } found) { Gap = WeatherGap.NoLocation; return false; }
-                (_loc, _locFor) = ((found.Lat, found.Lon), city);
+                (_loc, _locFor, _locatedAt) = ((found.Lat, found.Lon), city, _now());
                 City = found.Name;
+            }
+            else if (city.Length == 0 && _now() - _locatedAt > LocationValidity)
+            {
+                await FollowMovesAsync();
+                if (request != _request) return HasData;
             }
 
             var loc = _loc.Value;
@@ -89,6 +103,19 @@ public sealed class WeatherService
             if (!HasData) Gap = WeatherGap.Offline;
             return false;
         }
+    }
+
+    /// <summary>Keeps the last known place when Windows can't tell the new one.</summary>
+    private async Task FollowMovesAsync()
+    {
+        _locatedAt = _now();
+        if (await _locate() is not { } now || _loc is not { } before) return;
+        // Only the ~1 km that is sent anyway counts, so sitting still never asks for the city's name again
+        bool moved = Math.Round(now.Lat, 2) != Math.Round(before.Lat, 2) || Math.Round(now.Lon, 2) != Math.Round(before.Lon, 2);
+        if (!moved && City != Unnamed) return;
+        int request = _request;
+        var here = await NameAsync(now);
+        if (request == _request) (_loc, City) = (now, here.Name);
     }
 
     private const string Unnamed = "My location";

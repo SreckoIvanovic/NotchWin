@@ -9,7 +9,7 @@ public class WeatherCityTests
 {
     private sealed class FakeServer : HttpMessageHandler
     {
-        public bool ForecastDown, GeocodingDown;
+        public bool ForecastDown, GeocodingDown, NamesDown;
         public TaskCompletionSource? HoldLookupOfGraz;
         public readonly List<string> Requests = new();
 
@@ -30,6 +30,7 @@ public class WeatherCityTests
             }
             if (url.Contains("nominatim"))
             {
+                if (NamesDown) throw new HttpRequestException("offline");
                 return Json(url.Contains("lat=40.71")
                     ? """{ "address": { "city": "New York", "country_code": "us" } }"""
                     : """{ "address": { "village": "Bled", "country_code": "si" } }""");
@@ -56,11 +57,13 @@ public class WeatherCityTests
     private readonly FakeServer _server = new();
     private readonly WeatherService _weather;
 
-    // Where Windows says the PC is
+    // Where Windows says the PC is, and what time it is
     private (double, double)? _here = (46.37, 14.11);
+    private DateTime _now = new(2026, 12, 22, 13, 30, 0, DateTimeKind.Utc);
+    private int _located;
 
     public WeatherCityTests() => _weather = new WeatherService(new HttpClient(_server),
-        locate: () => Task.FromResult(_here));
+        locate: () => { _located++; return Task.FromResult(_here); }, now: () => _now);
 
     [Fact]
     public async Task Without_a_city_it_uses_the_Windows_location()
@@ -89,6 +92,86 @@ public class WeatherCityTests
         gaps.Add(_weather.Gap);
 
         Assert.Equal(new[] { WeatherGap.Offline, WeatherGap.None }, gaps);
+    }
+
+    [Fact]
+    public async Task A_laptop_that_travels_gets_the_weather_of_the_new_place()
+    {
+        await _weather.RefreshAsync("");
+        _here = (40.71, -74.01);
+
+        _now += TimeSpan.FromMinutes(45);
+        await _weather.RefreshAsync("");
+        Assert.Equal("Bled", _weather.City); // looked up only now and then
+
+        _now += TimeSpan.FromMinutes(30);
+        await _weather.RefreshAsync("");
+        Assert.Equal("New York", _weather.City);
+        Assert.Contains(_server.Requests, r => r.Contains("api.open-meteo.com") && r.Contains("latitude=40.71"));
+    }
+
+    [Fact]
+    public async Task After_waking_up_the_place_is_checked_at_once()
+    {
+        await _weather.RefreshAsync("");
+        _here = (40.71, -74.01);
+
+        _weather.LocationMayHaveChanged();
+        Assert.True(_weather.HasData); // the old weather stays until the new one is there
+        await _weather.RefreshAsync("");
+
+        Assert.Equal("New York", _weather.City);
+    }
+
+    [Fact]
+    public async Task Staying_in_place_asks_for_the_name_only_once()
+    {
+        await _weather.RefreshAsync("");
+        for (int i = 0; i < 5; i++)
+        {
+            _now += TimeSpan.FromHours(2);
+            _here = (46.3701 + i * 0.0001, 14.11); // the location is never exactly the same
+            await _weather.RefreshAsync("");
+        }
+
+        Assert.Equal(6, _located);
+        Assert.Single(_server.Requests, r => r.Contains("nominatim"));
+    }
+
+    [Fact]
+    public async Task A_location_that_gets_lost_keeps_the_last_place()
+    {
+        await _weather.RefreshAsync("");
+        _here = null;
+        _now += TimeSpan.FromHours(3);
+
+        Assert.True(await _weather.RefreshAsync(""));
+
+        Assert.Equal("Bled", _weather.City);
+    }
+
+    [Fact]
+    public async Task A_missing_name_is_looked_up_later()
+    {
+        _server.NamesDown = true;
+        await _weather.RefreshAsync("");
+        Assert.Equal("My location", _weather.City);
+
+        _server.NamesDown = false;
+        _now += TimeSpan.FromHours(2);
+        await _weather.RefreshAsync("");
+
+        Assert.Equal("Bled", _weather.City);
+    }
+
+    [Fact]
+    public async Task A_chosen_city_never_asks_Windows_where_it_is()
+    {
+        await _weather.RefreshAsync("Graz");
+        _now += TimeSpan.FromHours(3);
+        await _weather.RefreshAsync("Graz");
+
+        Assert.Equal(0, _located);
     }
 
     [Fact]

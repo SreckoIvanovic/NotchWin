@@ -73,6 +73,15 @@ public partial class MainWindow : Window
 
         PlaceWindow();
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(PlaceWindow);
+        SystemEvents.PowerModeChanged += (_, e) =>
+        {
+            if (e.Mode != PowerModes.Resume) return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                _weather.LocationMayHaveChanged();
+                _ = RefreshWeatherAsync();
+            });
+        };
         SelectTab(0);
         ApplyShape();
 

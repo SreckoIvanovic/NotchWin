@@ -35,7 +35,7 @@
     <Application Id="NotchWin" Executable="NotchWin.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="NotchWin"
-        Description="A notch for Windows: music, quick controls, files, system, calendar, weather and notifications."
+        Description="A notch for Windows: music, quick controls, files, system, calendar, timer, weather and notifications."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
@@ -56,5 +56,7 @@
     <uap3:Capability Name="userNotificationListener" />
     <DeviceCapability Name="location" />
     <DeviceCapability Name="radios" />
+    <DeviceCapability Name="wiFiControl" />
+    <DeviceCapability Name="bluetooth" />
   </Capabilities>
 </Package>

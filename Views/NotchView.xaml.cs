@@ -21,16 +21,22 @@ internal sealed partial class NotchView : UserControl
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
-    private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint;
+    private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
     private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot;
     private readonly Page[] _pages;
     private readonly (SwitchTile Tile, Spring Lit)[] _switches;
 
+    private Theme _theme;
+    private WindowsColors _windows = WindowsColors.Default;
+    private Look _look = Look.Black;
+    private Fill _bodyFrom = Look.Black.Body, _body;
+
     private NowPlaying _track = NowPlaying.Nothing;
-    private bool _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched;
+    private bool _playOpens, _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched;
     private int _unread;
     private double _bannerHeight = 76;
     private Color _glowFrom, _glowTo, _skyColor;
+    private (WeatherKind Kind, bool Day) _outside;
     private double _wheel;
 
     public NotchView()
@@ -46,6 +52,7 @@ internal sealed partial class NotchView : UserControl
         _coverBlend = Motion.Add(1, 0.004, stiffness: 120, damping: 22);
         _glow = Motion.Add(0, 0.004, stiffness: 90, damping: 19);
         _tint = Motion.Add(1, 0.004, stiffness: 60, damping: 16);
+        _dye = Motion.Add(1, 0.004, stiffness: 60, damping: 16);
 
         _cover = new Glide(Motion, Cover, visible: false);
         _battery = new Glide(Motion, BatteryMark, visible: false);
@@ -72,6 +79,7 @@ internal sealed partial class NotchView : UserControl
             Motion.Start();
         };
         Motion.Stepped += Apply;
+        ShowRim();
         ShowTrack(NowPlaying.Nothing, inPill: false);
         Place();
         Motion.Finish();
@@ -158,6 +166,42 @@ internal sealed partial class NotchView : UserControl
 
     private void ShowSelected() => ((RadioButton)TabButtons.Children[(int)Tab]).IsChecked = true;
 
+    /// <summary>The colors people have chosen.</summary>
+    public void ShowTheme(Theme theme, WindowsColors windows)
+    {
+        (_theme, _windows) = (theme, windows);
+        Dress();
+        Refresh(animate: true);
+    }
+
+    /// <summary>Puts on what the theme looks like right now: Windows and the cover have a say in some of them.</summary>
+    private void Dress()
+    {
+        var (before, look) = (_look, Look.Of(_theme, _windows, playing: _track.HasTrack && (_track.Playing || _musicInPill), _track.Accent));
+        if (look == before) return;
+        _look = look;
+        // A new color comes in softly. Another theme is there at once, or for a moment there would be black words on black
+        _bodyFrom = look.Palette == before.Palette ? _bodyFrom.Toward(before.Body, _dye.Value) : look.Body;
+        (_dye.Value, _dye.Velocity) = (0, 0);
+        ShowRim();
+        if (look.Palette == before.Palette) return;
+        look.Palette.UseIn(this);
+        ShowPlayer();
+        ShowSky();
+    }
+
+    private void ShowRim() =>
+        Rim.Stroke = new LinearGradientBrush(Color.FromArgb(0, _look.Rim.R, _look.Rim.G, _look.Rim.B), _look.Rim, new Point(0, 0.35), new Point(0, 1));
+
+    private void ShowPlayer()
+    {
+        Brush accent = _track.Accent is { } c ? Ink.Of(_look.Palette.Adapt(c)) : _look.Palette[Tone.Ink];
+        MusicPage.Show(_track, accent, _playOpens);
+        Equalizer.Color = accent;
+    }
+
+    private void ShowSky() => SkyMark.Source = _hasWeather ? WeatherIcons.For(_outside.Kind, _outside.Day, _look.Palette) : null;
+
     public void ShowTime(DateTime now)
     {
         string time = Formatting.Clock(now, CultureInfo.CurrentCulture), date = now.ToString("ddd d", En);
@@ -197,11 +241,9 @@ internal sealed partial class NotchView : UserControl
         WeatherPage.Show(w, fahrenheit);
         bool appeared = w.HasData != _hasWeather;
         _hasWeather = w.HasData;
-        if (w.HasData)
-        {
-            SkyMark.Source = WeatherIcons.For(w.Kind, w.IsDay, Palette.Of(this));
-            DegreesMark.Text = Formatting.Degrees(w.Temperature, fahrenheit);
-        }
+        _outside = (w.Kind, w.IsDay);
+        ShowSky();
+        if (w.HasData) DegreesMark.Text = Formatting.Degrees(w.Temperature, fahrenheit);
         _skyColor = WeatherIcons.Sky(w.Kind, w.IsDay);
         LightUp();
         Refresh(animate: appeared || Mode == NotchMode.Open);
@@ -212,10 +254,9 @@ internal sealed partial class NotchView : UserControl
     public void ShowTrack(NowPlaying track, bool inPill, bool playOpens = false)
     {
         bool sameCover = track.Cover == Cover.Picture;
-        (_track, _musicInPill) = (track, inPill);
-        Brush accent = track.Accent is { } c ? Ink.Of(c) : Brushes.White;
-        MusicPage.Show(track, accent, playOpens);
-        Equalizer.Color = accent;
+        (_track, _musicInPill, _playOpens) = (track, inPill, playOpens);
+        Dress();
+        ShowPlayer();
         if (!sameCover)
         {
             Cover.Show(track.Cover);
@@ -260,16 +301,9 @@ internal sealed partial class NotchView : UserControl
         _glow.Target = light == null ? 0 : 1;
         if (light is not { } color || color == _glowTo) return;
         // From darkness the light comes on in its color; otherwise one turns into the other
-        _glowFrom = _glow.Value < 0.02 ? color : Mix(_glowFrom, _glowTo, _tint.Value);
+        _glowFrom = _glow.Value < 0.02 ? color : Fill.Blend(_glowFrom, _glowTo, _tint.Value);
         _glowTo = color;
         (_tint.Value, _tint.Velocity) = (0, 0);
-    }
-
-    private static Color Mix(Color a, Color b, double t)
-    {
-        t = Math.Clamp(t, 0, 1);
-        byte M(byte x, byte y) => (byte)Math.Round(x + (y - x) * t);
-        return Color.FromRgb(M(a.R, b.R), M(a.G, b.G), M(a.B, b.B));
     }
 
     /// <summary>Decides where every mark belongs. What a tab shows in large isn't repeated in the header.</summary>
@@ -335,7 +369,7 @@ internal sealed partial class NotchView : UserControl
         else if (open && Tab == NotchTab.Music && _track.HasTrack) _equalizer.To(1, -Inset - Equalizer.Width, ContentTop + 2, withPages: true);
         else _equalizer.Away();
 
-        _coverBlend.Target = _tint.Target = 1;
+        _coverBlend.Target = _tint.Target = _dye.Target = 1;
     }
 
     private void GrowCover(double side)
@@ -359,6 +393,8 @@ internal sealed partial class NotchView : UserControl
         Outline = new Rect(left, 0, w, h);
         var outline = NotchShape.Create(left, w, h, corner: 15 + 19 * grown, ear: 7 + 5 * grown);
         Body.Data = Rim.Data = outline;
+        var body = _bodyFrom.Toward(_look.Body, _dye.Value);
+        if (body != _body) Body.Fill = (_body = body).Brush();
         // The pill is part of the edge of the screen. What comes out of it floats above the windows
         Show(Shadow, Math.Min(1, grown * 2));
         Shadow.Follow(Outline);
@@ -391,7 +427,7 @@ internal sealed partial class NotchView : UserControl
         Glow.Visibility = glow < 0.01 ? Visibility.Hidden : Visibility.Visible;
         if (glow < 0.01) return;
         Glow.Data = outline;
-        var light = Mix(_glowFrom, _glowTo, _tint.Value);
+        var light = Fill.Blend(_glowFrom, _glowTo, _tint.Value);
         GlowBrush.Center = GlowBrush.GradientOrigin = new Point(left + Inset + CoverArt.Big / 2, ContentTop + CoverArt.Big / 2);
         GlowInner.Color = Color.FromArgb(0x5C, light.R, light.G, light.B);
         GlowMiddle.Color = Color.FromArgb(0x24, light.R, light.G, light.B);

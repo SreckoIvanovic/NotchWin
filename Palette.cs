@@ -54,9 +54,9 @@ internal sealed class Palette
         (Tone.OnInk, 0xFF000000, 0xFF1C1C1F, 0xFFF7F7FA, 0xFF121216),
         (Tone.Gap, 0xFF000000, 0xFF2A2A2E, 0xFFF1F1F5, 0x00000000),
         (Tone.Pale, 0xFFD2D2D8, 0xFFD2D2D8, 0xFF36363C, 0xD9FFFFFF),
-        (Tone.Ash, 0xFFA6A6AE, 0xFFB9B9C1, 0xFF5F5F68, 0xB2FFFFFF),
-        (Tone.Weekend, 0xFF9A9AA3, 0xFFADADB6, 0xFF62626B, 0x99FFFFFF),
-        (Tone.Faint, 0xFF7E7E87, 0xFF96969F, 0xFF70707A, 0x8CFFFFFF),
+        (Tone.Ash, 0xFFA6A6AE, 0xFFB9B9C1, 0xFF5F5F68, 0xB8FFFFFF),
+        (Tone.Weekend, 0xFF9A9AA3, 0xFFADADB6, 0xFF62626B, 0xA6FFFFFF),
+        (Tone.Faint, 0xFF7E7E87, 0xFF96969F, 0xFF6A6A74, 0x99FFFFFF),
         (Tone.Smoke, 0xFF1F1F23, 0xFF3C3C42, 0xFFDFDFE6, 0x24FFFFFF),
         (Tone.SmokeHover, 0xFF303036, 0xFF4B4B52, 0xFFD4D4DC, 0x38FFFFFF),
         (Tone.Card, 0xFF1B1B1E, 0xFF39393F, 0xFFFFFFFF, 0x1DFFFFFF),
@@ -77,8 +77,8 @@ internal sealed class Palette
         (Tone.Orange, 0xFFFF9F0A, 0xFFFF9F0A, 0xFFF58F00, 0xFFFF9F0A),
         (Tone.Yellow, 0xFFFFD60A, 0xFFFFD60A, 0xFFF2BE00, 0xFFFFD60A),
         // As thin as letters are, they need more contrast on a light notch
-        (Tone.GreenText, 0xFF32D74B, 0xFF32D74B, 0xFF12802B, 0xFF32D74B),
-        (Tone.OrangeText, 0xFFFF9F0A, 0xFFFF9F0A, 0xFFB85F00, 0xFFFF9F0A),
+        (Tone.GreenText, 0xFF32D74B, 0xFF32D74B, 0xFF107A29, 0xFF32D74B),
+        (Tone.OrangeText, 0xFFFF9F0A, 0xFFFF9F0A, 0xFFA85400, 0xFFFF9F0A),
 
         (Tone.CloudTop, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFB4C4DE, 0xFFFFFFFF),
         (Tone.CloudBottom, 0xFFBFC9DC, 0xFFBFC9DC, 0xFF8798B6, 0xFFBFC9DC),

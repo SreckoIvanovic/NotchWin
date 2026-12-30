@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Win32;
@@ -16,6 +17,9 @@ public sealed class Settings
 
     /// <summary>The pill shows the cover and an equalizer while something is playing.</summary>
     public bool MusicInPill { get; set; } = true;
+
+    /// <summary>What the notch looks like, by the name of a <see cref="NotchWin.Theme"/>.</summary>
+    public string Theme { get; set; } = nameof(NotchWin.Theme.Black);
 
     public string City { get; set; } = "";
 
@@ -65,19 +69,13 @@ public sealed class Settings
     internal void Change(string path, Action<Settings> change, Action<string>? log = null)
     {
         if (File.Exists(path) && TryRead(path, log) is { } current)
-        {
-            AutoStart = current.AutoStart;
-            AutoHide = current.AutoHide;
-            Banners = current.Banners;
-            MusicInPill = current.MusicInPill;
-            City = current.City;
-            Fahrenheit = current.Fahrenheit;
-            LastPlayer = current.LastPlayer;
-            SaverLevel = current.SaverLevel;
-        }
+            foreach (var p in InTheFile) p.SetValue(this, p.GetValue(current));
         change(this);
         Save(path, log);
     }
+
+    private static readonly PropertyInfo[] InTheFile = typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        .Where(p => !p.IsDefined(typeof(JsonIgnoreAttribute))).ToArray();
 
     /// <summary>
     /// Null when the file can't be used. A typo must not cost people their settings, so an invalid file is left as it is

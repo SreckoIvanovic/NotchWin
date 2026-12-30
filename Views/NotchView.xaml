@@ -35,7 +35,7 @@
 
     <Grid>
         <c:SoftShadow x:Name="Shadow" Visibility="Hidden"/>
-        <Path x:Name="Body" Fill="Black"/>
+        <Path x:Name="Body"/>
         <Path x:Name="Glow" IsHitTestVisible="False" Opacity="0">
             <Path.Fill>
                 <RadialGradientBrush x:Name="GlowBrush" MappingMode="Absolute" RadiusX="350" RadiusY="235">
@@ -100,14 +100,7 @@
             <c:Equalizer x:Name="Equalizer"/>
         </Canvas>
 
-        <!-- Keeps the edge visible on a dark wallpaper -->
-        <Path x:Name="Rim" IsHitTestVisible="False" StrokeThickness="1">
-            <Path.Stroke>
-                <LinearGradientBrush StartPoint="0,0.35" EndPoint="0,1">
-                    <GradientStop Color="#00FFFFFF" Offset="0"/>
-                    <GradientStop Color="#2EFFFFFF" Offset="1"/>
-                </LinearGradientBrush>
-            </Path.Stroke>
-        </Path>
+        <!-- Keeps the edge visible on a wallpaper of the same color -->
+        <Path x:Name="Rim" IsHitTestVisible="False" StrokeThickness="1"/>
     </Grid>
 </UserControl>

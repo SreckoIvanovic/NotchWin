@@ -43,7 +43,8 @@ internal static class Program
             case ["peek", var file, var folder, .. var times]:
                 Movie.Peek(file, Directory.CreateDirectory(folder).FullName, Seconds(times));
                 return 0;
-            case ["check", var folder]:
+            case ["check", var folder, .. var theme]:
+                if (theme is [var name]) Demo.Theme = Enum.Parse<Theme>(name, ignoreCase: true);
                 Stills.Check(Directory.CreateDirectory(folder).FullName);
                 return 0;
             default:
@@ -54,7 +55,7 @@ internal static class Program
                     sound <wav>                        only what can be heard in it
                     look <folder> <seconds ...>        only single pictures of it
                     peek <mp4> <folder> <seconds ...>  single pictures out of a finished file
-                    check <folder>                     every state of the notch
+                    check <folder> [theme]             every state of the notch
                     """);
                 return 1;
         }
@@ -170,6 +171,8 @@ internal static class Stills
         notifs.ShowUnread(3);
         Shot("notifications-denied", notifs);
 
+        Save(Render(Settings(new Settings { City = "Vienna" }), 2), Path.Combine(folder, "settings.png"));
+
         var banner = Demo.Notch();
         banner.ShowBanner(Demo.Notifications()[0]);
         Shot("banner", banner);
@@ -221,16 +224,31 @@ internal static class Stills
 
     private static readonly Brush Desk = new LinearGradientBrush(Ink.Color(0x6C86B8), Ink.Color(0xC9A7B8), 60);
 
-    public static BitmapSource Render(NotchView notch, Brush background, double scale)
+    /// <summary>What is in the settings window, without the window.</summary>
+    public static FrameworkElement Settings(Settings settings)
+    {
+        var window = new SettingsWindow(settings, _ => { }, _ => Task.FromResult(""));
+        window.ShowValues(settings, fahrenheit: false);
+        window.ShowAccent(WindowsColors.Default.Accent);
+        var content = (FrameworkElement)window.Content;
+        window.Content = null;
+        var page = new ContentControl { Width = 470, Background = window.Background, Foreground = window.Foreground, FontFamily = window.FontFamily, FontSize = window.FontSize, Content = content, UseLayoutRounding = true };
+        return new Border { Background = window.Background, Child = page };
+    }
+
+    private static BitmapSource Render(NotchView notch, Brush background, double scale)
     {
         if (notch.Parent is Panel old) old.Children.Clear();
-        var desk = new Grid { Width = notch.Width, Height = notch.Height, Background = background, Children = { notch } };
-        var size = new Size(desk.Width, desk.Height);
-        desk.Measure(size);
-        desk.Arrange(new Rect(size));
-        desk.UpdateLayout();
-        var b = new RenderTargetBitmap((int)(size.Width * scale), (int)(size.Height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-        b.Render(desk);
+        return Render(new Grid { Width = notch.Width, Height = notch.Height, Background = background, Children = { notch } }, scale);
+    }
+
+    public static BitmapSource Render(FrameworkElement what, double scale)
+    {
+        what.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        what.Arrange(new Rect(what.DesiredSize));
+        what.UpdateLayout();
+        var b = new RenderTargetBitmap((int)(what.ActualWidth * scale), (int)(what.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        b.Render(what);
         b.Freeze();
         return b;
     }

@@ -163,6 +163,8 @@ public partial class MainWindow : Window
         }
         // The taskbar has moved
         if (msg == NativeMethods.WM_SETTINGCHANGE && wParam.ToInt32() == NativeMethods.SPI_SETWORKAREA) Dispatcher.BeginInvoke(PlaceWindow);
+        // Another accent color, or from light to dark
+        if (msg == NativeMethods.WM_SETTINGCHANGE && lParam != 0 && Marshal.PtrToStringUni(lParam) == "ImmersiveColorSet") Dispatcher.BeginInvoke(ShowTheme);
         return IntPtr.Zero;
     }
 
@@ -749,6 +751,18 @@ public partial class MainWindow : Window
         AutoStartItem.IsChecked = _settings.AutoStart;
         AutoHideItem.IsChecked = _settings.AutoHide;
         _settingsWindow?.ShowValues(_settings, Fahrenheit);
+        ShowTheme();
+    }
+
+    private WindowsColors _windowsColors = WindowsColors.Default;
+
+    private void ShowTheme()
+    {
+        var theme = Choices.ThemeOf(_settings);
+        // Nobody else needs to know them
+        if (theme is Theme.Auto or Theme.Accent || _settingsWindow != null) _windowsColors = WindowsColors.Read();
+        _settingsWindow?.ShowAccent(_windowsColors.Accent);
+        Notch.ShowTheme(theme, _windowsColors);
     }
 
     private void ChangeSettings(Action<Settings> change)
@@ -791,7 +805,7 @@ public partial class MainWindow : Window
         if (_settingsWindow == null)
         {
             _settingsWindow = new SettingsWindow(_settings, ChangeSettings, SetCityAsync);
-            _settingsWindow.ShowValues(_settings, Fahrenheit);
+            ShowSettings();
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show();
         }

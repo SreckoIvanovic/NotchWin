@@ -42,7 +42,7 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void Saved_settings_are_read_back()
     {
-        new Settings { AutoStart = false, AutoHide = false, Banners = false, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30 }.Save(FilePath);
+        new Settings { AutoStart = false, AutoHide = false, Banners = false, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30, Theme = "Light" }.Save(FilePath);
 
         var s = Settings.Load(FilePath);
 
@@ -54,6 +54,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal("Čačak", s.City);
         Assert.Equal("Chrome", s.LastPlayer);
         Assert.Equal(30u, s.SaverLevel);
+        Assert.Equal("Light", s.Theme);
     }
 
     [Fact]
@@ -93,6 +94,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Null(s.Fahrenheit); // goes by the country
         Assert.Equal("", s.LastPlayer);
         Assert.Null(s.SaverLevel);
+        Assert.Equal("Black", s.Theme);
     }
 
     [Theory]
@@ -130,7 +132,7 @@ public sealed class SettingsTests : IDisposable
     public void A_change_keeps_edits_made_by_hand_while_running()
     {
         var s = Settings.Load(FilePath);
-        Write("""{ "AutoStart": false, "Banners": false, "MusicInPill": false, "Fahrenheit": true, "City": "Maribor", "LastPlayer": "Chrome", "SaverLevel": 20 }""");
+        Write("""{ "AutoStart": false, "Banners": false, "MusicInPill": false, "Fahrenheit": true, "City": "Maribor", "LastPlayer": "Chrome", "SaverLevel": 20, "Theme": "Cover" }""");
 
         s.Change(FilePath, x => x.AutoHide = false);
 
@@ -144,6 +146,7 @@ public sealed class SettingsTests : IDisposable
             Assert.Equal("Maribor", result.City);
             Assert.Equal("Chrome", result.LastPlayer);
             Assert.Equal(20u, result.SaverLevel);
+            Assert.Equal("Cover", result.Theme);
         }
     }
 

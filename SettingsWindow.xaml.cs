@@ -1,7 +1,11 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
+using NotchWin.Controls;
 using NotchWin.Services;
 
 namespace NotchWin;
@@ -21,6 +25,7 @@ public partial class SettingsWindow : Window
         _setCity = setCity;
         VersionText.Text = "NotchWin " + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
         CityBox.Text = settings.City;
+        MaxHeight = SystemParameters.WorkArea.Height; // on a small display it scrolls
     }
 
     /// <summary>Updates the switches, e.g. after a change in the notch's menu. Text being typed is left alone.</summary>
@@ -32,7 +37,13 @@ public partial class SettingsWindow : Window
         BannersSwitch.IsChecked = settings.Banners;
         MusicSwitch.IsChecked = settings.MusicInPill;
         (fahrenheit ? FahrenheitButton : CelsiusButton).IsChecked = true;
+        var theme = Themes.Children.Cast<RadioButton>().First(b => (string)b.Tag == Choices.ThemeOf(settings).ToString());
+        theme.IsChecked = true;
+        ThemeName.Text = AutomationProperties.GetName(theme);
     }
+
+    /// <summary>The theme with the color of Windows looks like it here, too.</summary>
+    internal void ShowAccent(Color accent) => AccentSwatch.Background = Ink.Of(Fill.Blend(Colors.Black, accent, 0.67));
 
     /// <summary>For people who came here to choose a city.</summary>
     public void FocusCity()
@@ -73,6 +84,12 @@ public partial class SettingsWindow : Window
     {
         bool on = MusicSwitch.IsChecked == true;
         _change(s => s.MusicInPill = on);
+    }
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        var theme = (string)((RadioButton)sender).Tag;
+        _change(s => s.Theme = theme);
     }
 
     private void Unit_Click(object sender, RoutedEventArgs e)

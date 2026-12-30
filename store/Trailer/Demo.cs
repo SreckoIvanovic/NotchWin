@@ -101,11 +101,15 @@ internal static class Demo
         }
     }
 
-    /// <summary>A notch that is full of demo data, for a display with the given scale.</summary>
+    /// <summary>What the notches from here on look like.</summary>
+    public static Theme Theme { get; set; }
+
+    /// <summary>A notch that is full of demo data.</summary>
     public static NotchView Notch()
     {
         var notch = new NotchView();
         notch.Motion.Manual = true;
+        notch.ShowTheme(Theme, WindowsColors.Default);
         notch.ShowTime(Now);
         var stats = Stats();
         notch.ShowBattery(stats.BatteryPercent, stats.Charging);

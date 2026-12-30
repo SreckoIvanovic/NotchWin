@@ -25,7 +25,7 @@
 
 ## Features
 
-- **Live pill** – battery level (fills in proportion, green while charging, yellow while Windows saves it), clock and the current outdoor weather.
+- **Live pill** – battery level (fills in proportion, green with a bolt while the charger is plugged in, yellow while Windows saves it), clock and the current outdoor weather.
   While music plays, its cover and an equalizer that moves with the sound replace battery and weather.
 - **Smooth, spring-based animations** – the notch grows and shrinks like a real island; interrupting it mid-way stays fluid.
 - **Music** – title, artist, album art, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows. The notch glows in the color of the cover.

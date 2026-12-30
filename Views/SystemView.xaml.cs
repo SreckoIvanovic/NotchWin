@@ -37,8 +37,7 @@ internal sealed partial class SystemView : UserControl
         BatteryColumn.Width = battery ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         if (!battery) return;
         BatteryText.Text = s.BatteryPercent + "%";
-        bool low = !s.Charging && s.BatteryPercent <= BatteryIcon.LowPercent;
-        BatteryMeter.Show(s.BatteryPercent / 100.0, saver ? Tone.Yellow : low ? Tone.Alert : Tone.Green);
+        BatteryMeter.Show(s.BatteryPercent / 100.0, s.PluggedIn ? Tone.Green : saver ? Tone.Yellow : s.BatteryPercent <= BatteryIcon.LowPercent ? Tone.Alert : Tone.Green);
         BatteryDetail.Text = Describe(s.PluggedIn, s.Charging, s.BatteryPercent, s.TimeLeft);
     }
 

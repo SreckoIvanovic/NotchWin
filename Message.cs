@@ -11,8 +11,8 @@ internal sealed record Message(string Icon, string Title, string Value = "")
     public Tone IconTone { get; init; } = Tone.Ink;
     public Tone ValueTone { get; init; } = Tone.Ink;
 
-    /// <summary>Drawn in place of the icon.</summary>
-    public (int Percent, bool Charging, bool Saver)? Battery { get; init; }
+    /// <summary>How full a battery is that is drawn in place of the icon, with the charger plugged in.</summary>
+    public int? Battery { get; init; }
 
     /// <summary>How full a bar in front of the value is, 0 to 1.</summary>
     public double? Bar { get; init; }
@@ -24,8 +24,8 @@ internal sealed record Message(string Icon, string Title, string Value = "")
     public Tone LevelTone { get; init; } = Tone.Ink;
 
     /// <summary>The charger was plugged in.</summary>
-    public static Message Power(int percent, bool charging, bool saver) =>
-        new("", SystemView.Describe(pluggedIn: true, charging, percent, timeLeft: null), percent + "%") { Battery = (percent, charging, saver), ValueTone = Tone.GreenText };
+    public static Message Power(int percent, bool charging) =>
+        new("", SystemView.Describe(pluggedIn: true, charging, percent, timeLeft: null), percent + "%") { Battery = percent, ValueTone = Tone.GreenText };
 
     /// <param name="percent">How full they are. Null when they don't say.</param>
     public static Message Headphones(string name, int? percent)

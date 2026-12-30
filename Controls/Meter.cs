@@ -7,15 +7,17 @@ namespace NotchWin.Controls;
 internal sealed class Meter : FrameworkElement
 {
     private double _part;
-    private Tone _color;
 
     public Meter() => Height = 5;
+
+    /// <summary>Of the full part.</summary>
+    public Tone Color { get; private set; }
 
     /// <param name="part">0 to 1.</param>
     public void Show(double part, Tone color)
     {
-        if (_part == part && _color == color) return;
-        (_part, _color) = (part, color);
+        if (_part == part && Color == color) return;
+        (_part, Color) = (part, color);
         InvalidateVisual();
     }
 
@@ -24,7 +26,7 @@ internal sealed class Meter : FrameworkElement
         double r = ActualHeight / 2;
         var colors = Palette.Of(this);
         dc.DrawRoundedRectangle(colors[Tone.Groove], null, new Rect(RenderSize), r, r);
-        if (_part > 0) dc.DrawRoundedRectangle(colors[_color], null, new Rect(0, 0, Math.Max(2 * r, Math.Min(1, _part) * ActualWidth), 2 * r), r, r);
+        if (_part > 0) dc.DrawRoundedRectangle(colors[Color], null, new Rect(0, 0, Math.Max(2 * r, Math.Min(1, _part) * ActualWidth), 2 * r), r, r);
     }
 }
 

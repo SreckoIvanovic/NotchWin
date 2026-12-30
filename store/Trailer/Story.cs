@@ -375,7 +375,7 @@ internal sealed class Story
     {
         (_awake, _saving) = (awake, saving);
         _notch.ShowControls(Demo.Wifi, Demo.Bluetooth, awake ? Demo.Awake : SwitchState.Of(false), SwitchState.Of(saving));
-        _notch.ShowBattery(Demo.Percent, charging: false, saver: saving);
+        _notch.ShowBattery(Demo.Percent, pluggedIn: false, saver: saving);
     }
 
     private void Zoom(double to, double seconds) => Scene.Zoom.Go(Scene.Now, to, seconds);

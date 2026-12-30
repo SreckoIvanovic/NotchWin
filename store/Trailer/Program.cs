@@ -100,8 +100,10 @@ internal static class Stills
         var charging = Demo.Notch();
         charging.ShowBattery(64, true);
         Shot("pill-charging", charging);
+        charging.ShowBattery(100, true);
+        Shot("pill-charged", charging);
         var saving = Demo.Notch();
-        saving.ShowBattery(64, true, saver: true);
+        saving.ShowBattery(64, false, saver: true);
         Shot("pill-saver", saving);
 
         foreach (var (name, marks) in new (string, PillMark[])[]
@@ -151,7 +153,7 @@ internal static class Stills
 
         foreach (var (name, message) in new (string, Message)[]
         {
-            ("charging", Message.Power(Demo.Percent, charging: true, saver: false)), ("plugged-in", Message.Power(80, charging: false, saver: false)), ("charged", Message.Power(100, charging: false, saver: false)),
+            ("charging", Message.Power(Demo.Percent, charging: true)), ("plugged-in", Message.Power(80, charging: false)), ("charged", Message.Power(100, charging: false)),
             ("headphones", Message.Headphones("Headphones", 80)), ("headphones-low", Message.Headphones("Headphones", 12)), ("headphones-cable", Message.Headphones("", null)),
             ("volume", Message.Volume(0.62, muted: false)), ("volume-full", Message.Volume(1, muted: false)), ("volume-off", Message.Volume(0.62, muted: true)),
             ("awake", Message.KeepAwake("until 11:24")),

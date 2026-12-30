@@ -27,7 +27,7 @@ internal sealed class News
         if (!s.PluggedIn || s.BatteryPercent < 0) _pluggedInAt = null;
         if (_pluggedInAt is not { } since || !s.Charging && now - since < ChargerSettles) return null;
         _pluggedInAt = null;
-        return Message.Power(s.BatteryPercent, s.Charging, s.Saver);
+        return Message.Power(s.BatteryPercent, s.Charging);
     }
 
     /// <param name="level">0 to 1.</param>

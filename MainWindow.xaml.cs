@@ -544,7 +544,7 @@ public partial class MainWindow : Window
 
     private bool HasBattery => _stats.BatteryPercent >= 0;
 
-    private void ShowBattery() => Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging, _saver.On == true);
+    private void ShowBattery() => Notch.ShowBattery(_stats.BatteryPercent, _stats.PluggedIn, _saver.On == true);
 
     private void ShowPower()
     {

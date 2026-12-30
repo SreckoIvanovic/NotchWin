@@ -22,7 +22,7 @@ internal sealed partial class MessageView : UserControl
     public void Show(Message m)
     {
         Battery.Visibility = Seen(m.Battery != null);
-        if (m.Battery is { } b) Battery.Show(b.Percent, b.Charging, b.Saver);
+        if (m.Battery is { } percent) Battery.Show(percent, pluggedIn: true, saver: false);
         IconText.Visibility = Seen(m.Icon.Length > 0);
         IconText.Text = m.Icon;
         Palette.Paint(IconText, TextBlock.ForegroundProperty, m.IconTone);

@@ -192,7 +192,7 @@ public class NotchViewTests(WpfThread wpf)
     public void Nothing_in_the_header_overlaps(bool battery, bool music, bool open) => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(battery ? 100 : -1, charging: true);
+        notch.ShowBattery(battery ? 100 : -1, pluggedIn: true);
         notch.ShowWeather(Weather(-28.4), fahrenheit: false);
         notch.ShowUnread(12);
         if (music) notch.ShowTrack(Song, inPill: true);
@@ -235,7 +235,7 @@ public class NotchViewTests(WpfThread wpf)
     public void The_closed_notch_shows_what_people_want_and_has_room_for_it(bool music, int unread, int timer, bool awake) => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(82, charging: false);
+        notch.ShowBattery(82, pluggedIn: false);
         notch.ShowWeather(Weather(-28.4), fahrenheit: false);
         notch.ShowUnread(unread);
         if (music) notch.ShowTrack(Song, inPill: true);
@@ -276,7 +276,7 @@ public class NotchViewTests(WpfThread wpf)
     public void Without_a_choice_the_closed_notch_suits_the_PC(int battery, string expected) => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(battery, charging: false);
+        notch.ShowBattery(battery, pluggedIn: false);
         notch.ShowWeather(Weather(), fahrenheit: false);
         notch.ShowProcessor(21);
         LayOut(notch);
@@ -289,7 +289,7 @@ public class NotchViewTests(WpfThread wpf)
     public void A_busy_processor_has_enough_room_at_once() => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(82, charging: false);
+        notch.ShowBattery(82, pluggedIn: false);
         notch.ShowWeather(Weather(), fahrenheit: false);
         notch.ShowInPill(Enum.GetValues<PillMark>());
         notch.ShowProcessor(5);
@@ -306,7 +306,7 @@ public class NotchViewTests(WpfThread wpf)
     public void A_wider_closed_notch_is_still_found_after_it_was_open() => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(82, charging: false);
+        notch.ShowBattery(82, pluggedIn: false);
         notch.ShowWeather(Weather(), fahrenheit: false);
         notch.ShowInPill(Enum.GetValues<PillMark>());
         notch.ShowProcessor(21);
@@ -330,7 +330,7 @@ public class NotchViewTests(WpfThread wpf)
 
     private static Message MessageAbout(string what) => what switch
     {
-        "power" => Message.Power(82, charging: true, saver: false),
+        "power" => Message.Power(82, charging: true),
         "headphones" => Message.Headphones("Headphones", 80),
         "volume" => Message.Volume(1, muted: false),
         "muted" => Message.Volume(0.5, muted: true),
@@ -343,7 +343,7 @@ public class NotchViewTests(WpfThread wpf)
     public void The_closed_notch_says_something_and_then_is_as_before(string what) => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(82, charging: false);
+        notch.ShowBattery(82, pluggedIn: false);
         notch.ShowWeather(Weather(), fahrenheit: false);
         notch.ShowTrack(Song, inPill: true);
         notch.ShowUnread(2);
@@ -408,7 +408,7 @@ public class NotchViewTests(WpfThread wpf)
     public void A_wide_closed_notch_does_not_get_narrower_for_a_message() => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(82, charging: false);
+        notch.ShowBattery(82, pluggedIn: false);
         notch.ShowWeather(Weather(-28.4), fahrenheit: false);
         notch.ShowInPill(Enum.GetValues<PillMark>());
         notch.ShowProcessor(100);
@@ -540,7 +540,7 @@ public class NotchViewTests(WpfThread wpf)
     public void A_timer_takes_the_place_of_the_battery_until_people_have_seen_its_end() => wpf.Run(() =>
     {
         var notch = NewNotch();
-        notch.ShowBattery(82, charging: false);
+        notch.ShowBattery(82, pluggedIn: false);
         notch.ShowWeather(Weather(), fahrenheit: false);
         string Seen() { LayOut(notch); return string.Join(' ', AssertNothingOverlaps(notch, "")); }
         string without = Seen();
@@ -560,11 +560,11 @@ public class NotchViewTests(WpfThread wpf)
         timer.Resume();
 
         // The battery is the more urgent news, but the timer stays
-        notch.ShowBattery(8, charging: false);
+        notch.ShowBattery(8, pluggedIn: false);
         notch.ShowTimer(timer);
         Assert.Contains("BatteryMark", Seen());
         Assert.Contains("TimerMark", Seen());
-        notch.ShowBattery(82, charging: false);
+        notch.ShowBattery(82, pluggedIn: false);
 
         _clock = _clock.AddMinutes(20);
         notch.ShowTimer(timer);
@@ -738,23 +738,45 @@ public class NotchViewTests(WpfThread wpf)
 
     [Theory]
     [InlineData(80, false, false, 0xFFFFFF)]
-    [InlineData(80, true, false, 0x32D74B)]
+    [InlineData(80, true, false, 0x32D74B)] // where many laptops stop charging
+    [InlineData(100, true, false, 0x32D74B)]
+    [InlineData(10, true, false, 0x32D74B)]
+    [InlineData(80, true, true, 0x32D74B)]
     [InlineData(10, false, false, 0xFF453A)]
     [InlineData(80, false, true, 0xFFD60A)]
-    [InlineData(80, true, true, 0xFFD60A)]
     [InlineData(10, false, true, 0xFFD60A)]
-    public void The_battery_has_the_color_of_how_it_is_doing(int percent, bool charging, bool saver, int expected) => wpf.Run(() =>
+    public void The_battery_has_the_color_of_how_it_is_doing(int percent, bool pluggedIn, bool saver, int expected) => wpf.Run(() =>
     {
         var battery = new BatteryIcon();
-        battery.Show(percent, charging, saver);
+        battery.Show(percent, pluggedIn, saver);
         battery.Measure(new Size(26, 12));
         battery.Arrange(new Rect(0, 0, 26, 12));
         var picture = new RenderTargetBitmap(26, 12, 96, 96, PixelFormats.Pbgra32);
         picture.Render(battery);
-        var pixel = new byte[4];
-        picture.CopyPixels(new Int32Rect(3, 6, 1, 1), pixel, 4, 0); // inside, at the left end
+        int ColorAt(int x)
+        {
+            var pixel = new byte[4];
+            picture.CopyPixels(new Int32Rect(x, 6, 1, 1), pixel, 4, 0);
+            return pixel[2] << 16 | pixel[1] << 8 | pixel[0];
+        }
 
-        Assert.Equal(expected, pixel[2] << 16 | pixel[1] << 8 | pixel[0]);
+        Assert.Equal(expected, ColorAt(3)); // inside, at the left end
+        Assert.Equal(pluggedIn ? 0xFFFFFF : percent == 80 ? expected : 0, ColorAt(12)); // the bolt is in the middle
+    });
+
+    [Fact]
+    public void The_charger_makes_the_battery_green_in_the_system_tab_too() => wpf.Run(() =>
+    {
+        var page = new SystemView();
+        Tone Meter(bool pluggedIn, byte percent, bool saver = false)
+        {
+            var s = new SystemStats();
+            s.SetPower(new NativeMethods.SYSTEM_POWER_STATUS { ACLineStatus = (byte)(pluggedIn ? 1 : 0), BatteryFlag = 1, BatteryLifePercent = percent, BatteryLifeTime = uint.MaxValue });
+            page.Show(s, saver);
+            return page.BatteryMeter.Color;
+        }
+        Assert.Equal((Tone.Green, Tone.Green, Tone.Green), (Meter(true, 79), Meter(true, 12), Meter(true, 79, saver: true)));
+        Assert.Equal((Tone.Green, Tone.Alert, Tone.Yellow), (Meter(false, 79), Meter(false, 12), Meter(false, 79, saver: true)));
     });
 
     [Fact]
@@ -762,18 +784,18 @@ public class NotchViewTests(WpfThread wpf)
     {
         var notch = NewNotch();
         notch.ShowTrack(Song, inPill: true);
-        notch.ShowBattery(80, charging: false);
+        notch.ShowBattery(80, pluggedIn: false);
         Assert.True(notch.PillShowsMusic);
 
-        notch.ShowBattery(BatteryIcon.LowPercent, charging: false);
+        notch.ShowBattery(BatteryIcon.LowPercent, pluggedIn: false);
         Assert.False(notch.PillShowsMusic);
 
-        notch.ShowBattery(BatteryIcon.LowPercent, charging: true);
+        notch.ShowBattery(BatteryIcon.LowPercent, pluggedIn: true);
         Assert.True(notch.PillShowsMusic);
 
         // Someone who doesn't want to see the battery there keeps the music
         notch.ShowInPill(new[] { PillMark.Clock });
-        notch.ShowBattery(BatteryIcon.LowPercent, charging: false);
+        notch.ShowBattery(BatteryIcon.LowPercent, pluggedIn: false);
         Assert.True(notch.PillShowsMusic);
     });
 

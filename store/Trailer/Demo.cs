@@ -122,7 +122,7 @@ internal static class Demo
         notch.ShowTheme(Theme, WindowsColors.Default);
         notch.ShowTime(Now);
         var stats = Stats();
-        notch.ShowBattery(stats.BatteryPercent, stats.Charging);
+        notch.ShowBattery(stats.BatteryPercent, stats.PluggedIn);
         notch.ShowControls(Wifi, Bluetooth, SwitchState.Of(false), SwitchState.Of(false));
         notch.SystemPage.Show(stats);
         notch.SystemPage.ShowVolume(0.42, false);

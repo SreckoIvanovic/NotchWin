@@ -131,7 +131,10 @@ a typo, NotchWin uses the defaults and keeps your version as `settings.invalid.j
 
 - **WPF on .NET 10** with WinRT APIs: `GlobalSystemMediaTransportControlsSessionManager` (media),
   `UserNotificationListener` (notifications), `Geolocator` (location).
-- **NAudio** for the system volume, **WMI** (`WmiMonitorBrightness`) for display brightness.
+- **NAudio** for the system volume and for the loudness that moves the equalizer, **WMI** (`WmiMonitorBrightness`) for
+  display brightness.
+- Everything moves on damped springs, so a movement can change its mind halfway. With *Animation effects* turned off in
+  Windows, it goes straight to the end.
 - Weather from **[Open-Meteo](https://open-meteo.com)**, city name from **OpenStreetMap Nominatim**; coordinates are rounded
   to about 1 km before they are sent.
 - Opening a clicked notification reads the toast's launch action from a copy of the Windows notification database
@@ -154,15 +157,20 @@ are redrawn only when they change. Averages of three copies of each version runn
 
 ```
 NotchWin/
-├── MainWindow.xaml(.cs)        the notch: pill, tabs, animations, auto-hide
-├── Spring.cs                   damped spring used for all motion
-├── WeatherIcons.cs             vector weather icons
+├── MainWindow.xaml(.cs)        the window: where the notch is, when it opens, closes and hides
 ├── SettingsWindow.xaml(.cs)    settings window
-├── HoverPolling.cs             how often to check the mouse position
-├── Formatting.cs               temperatures, durations and calendar layout as text
+├── Views/                      the notch itself, one view per tab, and the banner
+├── Controls/                   equalizer, sliders, curves, shadow and other things that draw themselves
+├── Theme.xaml                  colors, text and button styles
+├── Spring.cs, Motion.cs        damped springs, and what steps them frame by frame
+├── NotchShape.cs               the outline of the notch
+├── CoverColor.cs, Beat.cs      the color of a cover, and sound turned into bars
+├── HoverGate.cs, HoverPolling.cs  when the mouse means it, and how often to look
+├── Rounds.cs                   one timer for everything that is checked again and again
+├── WeatherIcons.cs, Formatting.cs  vector weather icons; temperatures, times and months as text
 ├── Services/
 │   ├── MediaService.cs         now playing + controls
-│   ├── AudioService.cs         system volume
+│   ├── AudioService.cs         system volume and loudness
 │   ├── BrightnessService.cs    display brightness
 │   ├── SystemStats.cs          CPU, memory, battery
 │   ├── NotificationService.cs  reads Windows notifications
@@ -170,6 +178,8 @@ NotchWin/
 │   ├── WeatherService.cs       weather + forecast
 │   └── Settings.cs             settings, start with Windows, log
 ├── tests/NotchWin.Tests/       unit tests (xUnit)
+├── store/                      Microsoft Store package and listing
+│   └── Trailer/                draws the trailer and the pictures on this page
 ├── installer/                  Install.ps1 / Uninstall.ps1
 └── Install.cmd                 one-click install / update
 ```

@@ -259,7 +259,11 @@ public class NotchViewTests(WpfThread wpf)
     [InlineData(true, false, 80, null, "Plugged in")]
     [InlineData(true, false, 100, null, "Fully charged")]
     [InlineData(false, false, 50, 320, "5 h 20 min left")]
+    [InlineData(false, false, 50, 158, "2 h 40 min left")]
+    [InlineData(false, false, 50, 178, "3 h left")]
+    [InlineData(false, false, 20, 59, "59 min left")]
     [InlineData(false, false, 10, 9, "9 min left")]
+    [InlineData(false, false, 1, 0, "On battery")]
     [InlineData(false, false, 50, null, "On battery")]
     public void The_battery_says_how_it_is_doing(bool pluggedIn, bool charging, int percent, int? minutes, string expected) =>
         Assert.Equal(expected, SystemView.Describe(pluggedIn, charging, percent, minutes is { } m ? TimeSpan.FromMinutes(m) : null));

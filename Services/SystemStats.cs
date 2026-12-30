@@ -5,9 +5,12 @@ namespace NotchWin.Services;
 public sealed class SystemStats
 {
     public const int HistorySeconds = 60;
+    private const int UseSeconds = 5 * 60, FirstGuess = 5;
 
     private readonly List<int> _cpuHistory = new();
     private ulong _lastIdle, _lastTotal;
+    private double _use;
+    private int _uses;
 
     public int CpuPercent { get; private set; }
 
@@ -43,6 +46,9 @@ public sealed class SystemStats
             SetMemory(mem.ullTotalPhys - mem.ullAvailPhys, mem.ullTotalPhys);
 
         if (NativeMethods.GetSystemPowerStatus(out var p)) SetPower(p);
+        if (BatteryPercent >= 0 && !PluggedIn && NativeMethods.CallNtPowerInformation(NativeMethods.SystemBatteryState, 0, 0,
+                out var b, Marshal.SizeOf<NativeMethods.SYSTEM_BATTERY_STATE>()) == 0)
+            SetUse(b.RemainingCapacity, b.Rate);
     }
 
     internal void AddCpu(int percent)
@@ -68,6 +74,26 @@ public sealed class SystemStats
         PluggedIn = p.ACLineStatus == 1;
         Charging = battery && PluggedIn && p.BatteryFlag != unknown && (p.BatteryFlag & charging) != 0;
         TimeLeft = battery && !PluggedIn && p.BatteryLifeTime != uint.MaxValue ? TimeSpan.FromSeconds(p.BatteryLifeTime) : null;
+        // The next time on battery starts with what the last one was like, until there is something newer to go by
+        if (PluggedIn) _uses = Math.Min(_uses, FirstGuess);
+    }
+
+    /// <summary>
+    /// Works out the time left from the average use of the last five minutes. Windows has no answer for a while after the
+    /// laptop is unplugged, and then one that goes by the moment: it can jump by half an hour within seconds.
+    /// </summary>
+    /// <param name="remaining">What is left in the battery, in mWh.</param>
+    /// <param name="rate">In mW, and negative while the battery is used.</param>
+    internal void SetUse(uint remaining, int rate)
+    {
+        const int least = 1000; // no laptop gets by on less than a watt, so the battery hasn't noticed yet that it is in use
+        if (remaining == uint.MaxValue || rate == int.MinValue) return; // it doesn't say
+        if (rate <= -least)
+        {
+            _uses = Math.Min(_uses + 1, UseSeconds);
+            _use += (-rate - _use) / _uses;
+        }
+        if (_uses >= FirstGuess) TimeLeft = TimeSpan.FromHours(remaining / _use);
     }
 
     internal static int BusyPercent(ulong idle, ulong total) =>

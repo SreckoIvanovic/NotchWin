@@ -112,4 +112,18 @@ internal static class NativeMethods
     }
 
     [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SYSTEM_BATTERY_STATE
+    {
+        public byte AcOnLine, BatteryPresent, Charging, Discharging, Spare1, Spare2, Spare3, Tag;
+        public uint MaxCapacity, RemainingCapacity;
+        public int Rate;
+        public uint EstimatedTime, DefaultAlert1, DefaultAlert2;
+    }
+
+    public const int SystemBatteryState = 5;
+
+    [DllImport("powrprof.dll")]
+    public static extern int CallNtPowerInformation(int level, IntPtr input, int inputSize, out SYSTEM_BATTERY_STATE output, int outputSize);
 }

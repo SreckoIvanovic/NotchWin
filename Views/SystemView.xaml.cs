@@ -42,13 +42,14 @@ internal sealed partial class SystemView : UserControl
         BatteryDetail.Text = Describe(s.PluggedIn, s.Charging, s.BatteryPercent, s.TimeLeft);
     }
 
-    internal static string Describe(bool pluggedIn, bool charging, int percent, TimeSpan? timeLeft) => (pluggedIn, timeLeft) switch
+    internal static string Describe(bool pluggedIn, bool charging, int percent, TimeSpan? timeLeft)
     {
-        (true, _) => charging ? "Charging" : percent >= 99 ? "Fully charged" : "Plugged in",
-        (false, { TotalMinutes: >= 60 } t) => $"{(int)t.TotalHours} h {t.Minutes} min left",
-        (false, { TotalMinutes: >= 1 } t) => $"{t.Minutes} min left",
-        _ => "On battery",
-    };
+        if (pluggedIn) return charging ? "Charging" : percent >= 99 ? "Fully charged" : "Plugged in";
+        if (timeLeft is not { TotalMinutes: >= 1 and var minutes }) return "On battery";
+        // Hours ahead nobody knows it to the minute, and a number that never stands still is hard to read
+        int m = minutes < 60 ? (int)minutes : (int)Math.Round(minutes / 5) * 5;
+        return m < 60 ? $"{m} min left" : m % 60 == 0 ? $"{m / 60} h left" : $"{m / 60} h {m % 60} min left";
+    }
 
     /// <param name="level">0 to 1.</param>
     public void ShowVolume(double level, bool muted)

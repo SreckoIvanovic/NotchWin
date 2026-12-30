@@ -575,7 +575,7 @@ public class NotchViewTests(WpfThread wpf)
         Assert.Equal(without, Seen());
     });
 
-    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    private static void Click(System.Windows.Controls.Primitives.ButtonBase button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
 
     [Fact]
     public void The_timer_is_set_and_used_in_the_calendar() => wpf.Run(() =>
@@ -715,6 +715,160 @@ public class NotchViewTests(WpfThread wpf)
         }
         Click(page.AwakeLength);
         Assert.Equal(1, clicks);
+    });
+
+    private static readonly Connection
+        Home = Connection.Of(new WifiNetwork("Home", 4, true, true, "Home")),
+        Studio = Connection.Of(new WifiNetwork("Studio", 3, true, false, "Studio")),
+        Upstairs = Connection.Of(new WifiNetwork("Upstairs", 2, true, false, "")),
+        Buds = Connection.Of(new PairedDevice("1", "Buds", DeviceKind.Headphones, true, 80));
+
+    private static NotchView Controls()
+    {
+        var notch = NewNotch();
+        notch.ShowControls(new SwitchState(true, "Home"), new SwitchState(true, "Buds"), SwitchState.Of(false), SwitchState.Of(false));
+        notch.SelectTab(NotchTab.Controls);
+        notch.GoTo(NotchMode.Open);
+        LayOut(notch);
+        return notch;
+    }
+
+    [Fact]
+    public void An_arrow_opens_the_list_and_another_one_leads_back() => wpf.Run(() =>
+    {
+        var notch = Controls();
+        var page = notch.ControlsPage;
+        int changes = 0;
+        notch.Changed += () => changes++;
+        (bool, bool) Seen() { LayOut(notch); return (page.Switches.Visibility == Visibility.Visible && page.Switches.IsHitTestVisible, page.Connections.Visibility == Visibility.Visible && page.Connections.IsHitTestVisible); }
+        Button Back() => (Button)((Grid)((Grid)page.Connections.Content).Children[0]).Children[0];
+        Assert.Equal((true, false), Seen());
+
+        Click(page.WifiList);
+        Assert.Equal((ConnectionList.Wifi, 1), (notch.List, changes));
+        Assert.Equal((false, true), Seen());
+        Click(Back());
+        Assert.Equal((null, 2), (notch.List, changes));
+        Assert.Equal((true, false), Seen());
+
+        Click(page.BluetoothList);
+        Assert.Equal(ConnectionList.Bluetooth, notch.List);
+        Click((RadioButton)notch.ButtonOf(NotchTab.Controls)); // the tab that is open already
+        Assert.Equal((true, false), Seen());
+
+        // Whoever comes back finds the switches
+        Click(page.WifiList);
+        notch.SelectTab(NotchTab.System);
+        notch.SelectTab(NotchTab.Controls);
+        Assert.Equal((null, (true, false)), (notch.List, Seen()));
+        Click(page.WifiList);
+        notch.GoTo(NotchMode.Closed);
+        notch.GoTo(NotchMode.Open);
+        Assert.Equal((null, (true, false)), (notch.List, Seen()));
+    });
+
+    [Fact]
+    public void There_is_only_a_list_while_the_switch_is_on() => wpf.Run(() =>
+    {
+        var notch = Controls();
+        var page = notch.ControlsPage;
+        void Check(bool? on, bool expected)
+        {
+            notch.ShowControls(new SwitchState(on, "Something with a really very long name"), new SwitchState(on, "x"), SwitchState.Of(false), SwitchState.Of(false));
+            LayOut(notch);
+            foreach (var (tile, list) in new[] { (page.Wifi, page.WifiList), (page.Bluetooth, page.BluetoothList) })
+            {
+                Assert.Equal(expected, list.Visibility == Visibility.Visible);
+                if (!expected) continue;
+                var (outer, inner) = (tile.TransformToAncestor(page).TransformBounds(new Rect(tile.RenderSize)), list.TransformToAncestor(page).TransformBounds(new Rect(list.RenderSize)));
+                Assert.Equal((outer.Right, outer.Top, outer.Bottom), (inner.Right, inner.Top, inner.Bottom));
+                Assert.True(tile.End >= inner.Width - 6, "the words of the tile run under the arrow");
+            }
+        }
+        Check(true, true);
+        Check(false, false);
+        Check(null, false);
+        Check(true, true);
+    });
+
+    private static List<Button> Rows(NotchView notch)
+    {
+        LayOut(notch);
+        var list = notch.ControlsPage.Connections.List;
+        return Enumerable.Range(0, list.Items.Count).Select(i => (Button)VisualTreeHelper.GetChild(list.ItemContainerGenerator.ContainerFromIndex(i), 0)).ToList();
+    }
+
+    [Fact]
+    public void A_list_keeps_its_order_while_things_change() => wpf.Run(() =>
+    {
+        var notch = Controls();
+        var page = notch.ControlsPage.Connections;
+        notch.ShowList(ConnectionList.Wifi);
+        string Names() => string.Join(' ', Rows(notch).Select(r => ((ConnectionsView.Row)r.DataContext).It.Name));
+        page.Show(new[] { Home, Studio });
+        var before = Rows(notch);
+
+        // Connected to the other one, and one more in range that would belong in between
+        page.Show(new[] { Studio with { On = true, State = "Connected", Action = "" }, Upstairs, Home with { On = false, State = "", Action = "Connect" } });
+        Assert.Equal("Home Studio Upstairs", Names());
+        Assert.Equal(before, Rows(notch).Take(2)); // not new ones, or the mouse would lose them
+        Assert.Equal("3 networks", page.CountText.Text);
+        Assert.Equal(new[] { "Home", "Studio, Connected", "Upstairs, Needs a password" }, Rows(notch).Select(AutomationProperties.GetName));
+
+        page.Show(new[] { Upstairs });
+        Assert.Equal(("Upstairs", "1 network"), (Names(), page.CountText.Text));
+
+        // The other list doesn't start with the content of this one
+        notch.ShowList(null);
+        notch.ShowList(ConnectionList.Bluetooth);
+        Assert.Equal(("", ""), (Names(), page.CountText.Text));
+        page.Show(new[] { Buds });
+        Assert.Equal(("Buds", "1 device"), (Names(), page.CountText.Text));
+    });
+
+    [Fact]
+    public void Only_a_row_that_does_something_can_be_clicked() => wpf.Run(() =>
+    {
+        var notch = Controls();
+        var page = notch.ControlsPage.Connections;
+        var chosen = new List<Connection>();
+        page.Chosen += chosen.Add;
+        notch.ShowList(ConnectionList.Wifi);
+        page.Show(new[] { Home, Studio, Upstairs });
+        Assert.Equal(new[] { false, true, true }, Rows(notch).Select(r => r.IsEnabled));
+        Click(Rows(notch)[1]);
+        page.Show(new[] { Home, Studio with { State = "Connecting…", Action = "" }, Upstairs });
+        Assert.Equal(new[] { false, false, true }, Rows(notch).Select(r => r.IsEnabled));
+        Click(Rows(notch)[2]);
+        Assert.Equal(new[] { Studio, Upstairs }, chosen);
+    });
+
+    [Fact]
+    public void An_empty_list_says_why() => wpf.Run(() =>
+    {
+        var notch = Controls();
+        var page = notch.ControlsPage.Connections;
+        (string, bool)? Said() => page.None.Visibility == Visibility.Visible ? (page.NoneTitle.Text, page.AccessButton.Visibility == Visibility.Visible) : null;
+        notch.ShowList(ConnectionList.Wifi);
+        Assert.Null(Said()); // Windows hasn't answered yet
+        page.Show(null);
+        Assert.Equal(("NotchWin can't see the networks", true), Said());
+        page.Show(Array.Empty<Connection>(), looking: true);
+        Assert.Equal(("Looking for networks", false), Said());
+        page.Show(Array.Empty<Connection>());
+        Assert.Equal(("No networks in range", false), Said());
+        page.Show(new[] { Home });
+        Assert.Null(Said());
+        notch.ShowList(ConnectionList.Bluetooth);
+        page.Show(Array.Empty<Connection>());
+        Assert.Equal(("No paired devices", false), Said());
+
+        // It has room for all of it
+        notch.ShowList(ConnectionList.Wifi);
+        page.Show(null);
+        LayOut(notch);
+        var (inside, whole) = (page.None.TransformToAncestor(page).TransformBounds(new Rect(page.None.RenderSize)), new Rect(page.RenderSize));
+        Assert.True(whole.Contains(inside), $"{inside} in {whole}");
     });
 
     [Fact]

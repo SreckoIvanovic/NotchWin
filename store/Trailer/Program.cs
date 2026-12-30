@@ -132,6 +132,27 @@ internal static class Stills
             Shot("awake-pill" + what, notch);
         }
 
+        NotchView List(ConnectionList which, IReadOnlyList<Connection>? all)
+        {
+            var n = Playing(NotchTab.Controls);
+            n.ShowList(which);
+            n.ControlsPage.Connections.Show(all);
+            return n;
+        }
+        IReadOnlyList<Connection> With(IReadOnlyList<Connection> all, string id, Func<Connection, Connection> change) => all.Select(c => c.Id == id ? change(c) : c).ToList();
+        Shot("list-wifi", List(ConnectionList.Wifi, Demo.Networks));
+        Shot("list-wifi-connecting", List(ConnectionList.Wifi, With(Demo.Networks, "Home", c => c with { State = "Connecting…", Action = "" })));
+        Shot("list-wifi-failed", List(ConnectionList.Wifi, With(Demo.Networks, "Studio", c => c with { State = "Couldn't connect" })));
+        Shot("list-wifi-long", List(ConnectionList.Wifi, new[] { Connection.Of(new WifiNetwork("A network with a really very long name", 4, true, false, "")), Connection.Of(new WifiNetwork("A network with a really very long name 2", 2, true, true, "x")) }));
+        Shot("list-wifi-hidden", List(ConnectionList.Wifi, null));
+        Shot("list-wifi-none", List(ConnectionList.Wifi, Array.Empty<Connection>()));
+        var looking = List(ConnectionList.Wifi, null);
+        looking.ControlsPage.Connections.Show(Array.Empty<Connection>(), looking: true);
+        Shot("list-wifi-looking", looking);
+        Shot("list-bluetooth", List(ConnectionList.Bluetooth, Demo.Devices));
+        Shot("list-bluetooth-low", List(ConnectionList.Bluetooth, With(Demo.Devices, "1", c => c with { Percent = 15 }).Take(1).ToList()));
+        Shot("list-bluetooth-none", List(ConnectionList.Bluetooth, Array.Empty<Connection>()));
+
         var setting = Playing(NotchTab.Calendar);
         ((Button)setting.CalendarPage.FindName("TimerButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         Shot("timer-setting", setting);
@@ -279,6 +300,15 @@ internal static class Stills
         moving.Motion.Finish();
         moving.ShowControls(SwitchState.Of(false), new SwitchState(true, "Headphones"), SwitchState.Of(true), SwitchState.Of(true));
         Film("switching", moving, 16, 2);
+        moving.Motion.Finish();
+        moving.ShowControls(Demo.Wifi, Demo.Bluetooth, SwitchState.Of(false), SwitchState.Of(false));
+        moving.Motion.Finish();
+        moving.ShowList(ConnectionList.Wifi);
+        moving.ControlsPage.Connections.Show(Demo.Networks);
+        Film("list-in", moving, 24, 3);
+        moving.Motion.Finish();
+        moving.ShowList(null);
+        Film("list-out", moving, 24, 3);
         var talking = Playing(mode: NotchMode.Closed);
         talking.Motion.Finish();
         talking.Say(Message.Volume(0.4, muted: false));

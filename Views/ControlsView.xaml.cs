@@ -41,6 +41,9 @@ internal sealed partial class ControlsView : UserControl
     /// <summary>Someone wants Keep awake to be on for longer or shorter.</summary>
     public event Action? AwakeLengthClicked;
 
+    /// <summary>Someone wants to see what there is to connect to.</summary>
+    public event Action<ConnectionList>? ListClicked;
+
     public ControlsView()
     {
         InitializeComponent();
@@ -55,8 +58,13 @@ internal sealed partial class ControlsView : UserControl
 
     public void Show(SwitchState wifi, SwitchState bluetooth, SwitchState keepAwake, SwitchState batterySaver)
     {
-        Wifi.Show(wifi.On, wifi.Text);
-        Bluetooth.Show(bluetooth.On, bluetooth.Text);
+        foreach (var (tile, list, state) in new[] { (Wifi, WifiList, wifi), (Bluetooth, BluetoothList, bluetooth) })
+        {
+            tile.Show(state.On, state.Text);
+            bool on = state.On == true; // or there is nothing to see
+            list.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            tile.End = on ? 50 : 16;
+        }
         KeepAwake.Show(keepAwake.On, keepAwake.Text);
         AwakeLengthText.Text = keepAwake.Length;
         bool endless = keepAwake.Length == SwitchState.NoEnd; // a small letter that stands lower than the others
@@ -70,4 +78,6 @@ internal sealed partial class ControlsView : UserControl
     }
 
     private void AwakeLength_Click(object sender, RoutedEventArgs e) => AwakeLengthClicked?.Invoke();
+    private void WifiList_Click(object sender, RoutedEventArgs e) => ListClicked?.Invoke(ConnectionList.Wifi);
+    private void BluetoothList_Click(object sender, RoutedEventArgs e) => ListClicked?.Invoke(ConnectionList.Bluetooth);
 }

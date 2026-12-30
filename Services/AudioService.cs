@@ -35,8 +35,10 @@ public sealed class AudioService : IDisposable
 
     /// <summary>Null without a sound output.</summary>
     public SoundOutput? CurrentOutput => Read(d => new SoundOutput(d.ID,
-        d.Properties.Contains(FormFactor) && d.Properties[FormFactor].Value is Headphones or Headset,
-        d.Properties.Contains(ContainerId) && d.Properties[ContainerId].Value is Guid id ? id : default));
+        d.Properties.Contains(FormFactor) && d.Properties[FormFactor].Value is Headphones or Headset, ContainerOf(d)));
+
+    /// <summary>See <see cref="SoundOutput"/>.</summary>
+    internal static Guid ContainerOf(MMDevice d) => d.Properties.Contains(ContainerId) && d.Properties[ContainerId].Value is Guid id ? id : default;
 
     /// <summary>0 to 1; 0 as well when there is no sound output.</summary>
     public double Volume

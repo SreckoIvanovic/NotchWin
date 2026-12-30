@@ -6,29 +6,18 @@ namespace NotchWin.Controls;
 /// <summary>How much there is of something, as a ring. It starts at the top and runs like a clock.</summary>
 internal sealed class Ring : FrameworkElement
 {
-    private double _part;
-    private Tone _color = Tone.Ink;
+    public static readonly DependencyProperty PartProperty = DependencyProperty.Register(nameof(Part), typeof(double), typeof(Ring),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender, null, (_, part) => Math.Clamp((double)part, 0, 1)));
+
+    public static readonly DependencyProperty ColorProperty = DependencyProperty.Register(nameof(Color), typeof(Tone), typeof(Ring),
+        new FrameworkPropertyMetadata(Tone.Ink, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public double Thickness { get; set; } = 3;
 
-    public Tone Color
-    {
-        get => _color;
-        set { if (_color != value) { _color = value; InvalidateVisual(); } }
-    }
+    public Tone Color { get => (Tone)GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
 
     /// <summary>0 to 1.</summary>
-    public double Part
-    {
-        get => _part;
-        set
-        {
-            value = Math.Clamp(value, 0, 1);
-            if (_part == value) return;
-            _part = value;
-            InvalidateVisual();
-        }
-    }
+    public double Part { get => (double)GetValue(PartProperty); set => SetValue(PartProperty, value); }
 
     protected override void OnRender(DrawingContext dc)
     {

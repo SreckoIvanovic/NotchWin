@@ -25,6 +25,18 @@ internal static class Demo
     public const byte Percent = 82;
     public static readonly SwitchState Wifi = new(true, "Home 5G"), Bluetooth = new(true, "Headphones"), Awake = SwitchState.KeepAwake(true, Now.AddHours(1), 60);
 
+    public static readonly IReadOnlyList<Connection> Networks = WifiNetworks.Sort(new WifiNetwork[]
+    {
+        new("Home 5G", 4, true, true, "Home 5G"), new("Home", 4, true, false, "Home"), new("Studio", 3, true, false, "Studio"),
+        new("Corner Café", 3, false, false, ""), new("Upstairs", 2, true, false, ""), new("Garden house", 1, true, false, ""),
+    }).Select(Connection.Of).ToList();
+
+    public static readonly IReadOnlyList<Connection> Devices = BluetoothDevices.Sort(new PairedDevice[]
+    {
+        new("1", "Headphones", DeviceKind.Headphones, true, 80), new("2", "Mouse", DeviceKind.Mouse, true, null), new("3", "Kitchen speaker", DeviceKind.Speaker, false, null),
+        new("4", "Phone", DeviceKind.Phone, false, null), new("5", "Keyboard", DeviceKind.Keyboard, false, null),
+    }).Select(Connection.Of).ToList();
+
     private static NowPlaying Track(string title, string artist, BitmapSource cover) => new()
     {
         Title = title, Artist = artist, Cover = cover, Accent = CoverColor.From(cover), Playing = true,

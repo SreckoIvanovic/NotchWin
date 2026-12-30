@@ -29,6 +29,7 @@ internal sealed partial class NotchView : UserControl
     private readonly Spring _width, _height, _open, _banner, _said, _level, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
     private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _timer, _cup, _equalizer, _dot;
     private readonly Page[] _pages;
+    private readonly Page _switchPage, _listPage;
     private readonly RadioButton[] _tabButtons;
     private readonly (SwitchTile Tile, Spring Lit)[] _switches;
 
@@ -82,6 +83,10 @@ internal sealed partial class NotchView : UserControl
         _pages = new FrameworkElement[] { MusicPage, ControlsPage, FilesPage, SystemPage, CalendarPage, WeatherPage, NotificationsPage }.Select(v => new Page(v, Motion)).ToArray();
         _pages[0].Opacity.Value = _pages[0].Opacity.Target = 1;
         _tabButtons = TabButtons.Children.Cast<RadioButton>().ToArray();
+        (_switchPage, _listPage) = (new Page(ControlsPage.Switches, Motion), new Page(ControlsPage.Connections, Motion));
+        _switchPage.Opacity.Value = _switchPage.Opacity.Target = 1;
+        ControlsPage.ListClicked += list => ShowList(list);
+        ControlsPage.Connections.Back += () => ShowList(null);
         _switches = ControlsPage.Tiles.Select(t => (t, Motion.Add(0, 0.004, stiffness: 420, damping: 42))).ToArray();
         ShowSelected();
 
@@ -103,10 +108,13 @@ internal sealed partial class NotchView : UserControl
     public NotchMode Mode { get; private set; }
     public NotchTab Tab { get; private set; }
 
+    /// <summary>What is open in place of the switches. Null for the switches themselves.</summary>
+    public ConnectionList? List { get; private set; }
+
     /// <summary>Where the notch is right now, inside of this element.</summary>
     public Rect Outline { get; private set; }
 
-    /// <summary>The mode or the tab is another one.</summary>
+    /// <summary>The mode, the tab or the list is another one.</summary>
     public event Action? Changed;
 
     /// <summary>The mouse is on the pill, which swells a little at once: it is about to open.</summary>
@@ -158,6 +166,7 @@ internal sealed partial class NotchView : UserControl
     public void GoTo(NotchMode mode)
     {
         bool changed = mode != Mode;
+        if (changed && mode == NotchMode.Open) LeaveList();
         Mode = mode;
         if (changed) _touched = false;
         if (mode != NotchMode.Closed) Saying = null;
@@ -206,6 +215,7 @@ internal sealed partial class NotchView : UserControl
         if (tab == Tab || !Has(tab)) return;
         var (from, to) = (_pages[(int)Tab], _pages[(int)tab]);
         int direction = _tabs.IndexOf(tab) > _tabs.IndexOf(Tab) ? 1 : -1;
+        if (tab == NotchTab.Controls) LeaveList();
         Tab = tab;
         ShowSelected();
         from.Leave(-direction);
@@ -219,6 +229,37 @@ internal sealed partial class NotchView : UserControl
         Place();
         Motion.Start();
         Changed?.Invoke();
+    }
+
+    /// <summary>A list takes the place of the switches, as if it had been to their right.</summary>
+    public void ShowList(ConnectionList? list)
+    {
+        if (list == List) return;
+        List = list;
+        if (list is { } some)
+        {
+            ControlsPage.Connections.Start(some);
+            _switchPage.Leave(-1);
+            _listPage.Enter(1);
+        }
+        else
+        {
+            _listPage.Leave(1);
+            _switchPage.Enter(-1);
+        }
+        Motion.Start();
+        Changed?.Invoke();
+    }
+
+    /// <summary>The tab always starts with the switches. Nobody sees this happen: it is done before the tab comes in.</summary>
+    private void LeaveList()
+    {
+        if (List == null) return;
+        List = null;
+        _listPage.Leave(1);
+        _switchPage.Enter(-1);
+        _listPage.Snap();
+        _switchPage.Snap();
     }
 
     private void ShowSelected()
@@ -551,6 +592,8 @@ internal sealed partial class NotchView : UserControl
         double open = Math.Clamp((_open.Value - 0.3) / 0.6, 0, 1);
         PagesScale.ScaleX = PagesScale.ScaleY = 0.9 + 0.1 * Math.Clamp(_open.Value, 0, 1);
         foreach (var p in _pages) p.Apply(open);
+        _switchPage.Apply(1);
+        _listPage.Apply(1);
         foreach (var (tile, lit) in _switches) tile.Lit = lit.Value;
 
         Show(Banner, Math.Clamp((_banner.Value - 0.5) / 0.4, 0, 1));
@@ -592,7 +635,12 @@ internal sealed partial class NotchView : UserControl
         e.Visibility = opacity < 0.01 ? Visibility.Hidden : Visibility.Visible;
     }
 
-    private void Tab_Click(object sender, RoutedEventArgs e) => SelectTab((NotchTab)Array.IndexOf(_tabButtons, sender));
+    private void Tab_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = (NotchTab)Array.IndexOf(_tabButtons, sender);
+        if (tab == Tab) ShowList(null); // back to where the tab starts
+        SelectTab(tab);
+    }
 
     private void Mark_Click(object sender, MouseButtonEventArgs e) => SelectTab(
         sender == BatteryMark || sender == PercentMark ? NotchTab.System

@@ -83,6 +83,9 @@ public partial class MainWindow : Window
             SwitchKeepAwake(true);
         };
         Notch.ControlsPage.BatterySaverSwitched += on => _ = SwitchSaverAsync(on);
+        Notch.ControlsPage.Connections.Chosen += c => _ = ConnectAsync(c);
+        Notch.ControlsPage.Connections.More += () => OpenInWindows(Notch.List == ConnectionList.Wifi ? "ms-settings:network-wifi" : BluetoothSettings);
+        Notch.ControlsPage.Connections.AllowAccess += () => OpenInWindows("ms-settings:privacy-location");
 
         Notch.SystemPage.VolumeChanged += v => { _audio.Muted = false; _audio.Volume = v; };
         Notch.SystemPage.MuteToggled += () => { _audio.Muted = !_audio.Muted; Notch.SystemPage.ShowVolume(_audio.Volume, _audio.Muted); };
@@ -456,6 +459,7 @@ public partial class MainWindow : Window
         {
             if (Notch.Tab == NotchTab.Notifications) ShowUnread(0);
             if (Notch.Tab == NotchTab.Controls) _ = ShowRadiosAsync();
+            if (_list != Notch.List) StartList(_list = Notch.List);
             if (Notch.Tab == NotchTab.Files) _ = Notch.FilesPage.RemoveMissingAsync();
             ShowTab();
         }
@@ -529,6 +533,7 @@ public partial class MainWindow : Window
                 break;
             case NotchTab.Controls:
                 ShowControls();
+                _ = ShowListAsync();
                 break;
             case NotchTab.System:
                 Notch.SystemPage.Show(_stats, _saver.On == true);
@@ -552,11 +557,16 @@ public partial class MainWindow : Window
         Say(_news.Power(_stats, DateTime.UtcNow));
     }
 
-    private void ShowControls() => Notch.ShowControls(
-        SwitchState.Of(_radios.Wifi, _radios.Networks.Take(1).ToList()),
-        SwitchState.Of(_radios.Bluetooth, _radios.Devices),
-        SwitchState.KeepAwake(_keepAwake.On, _keepAwake.Until, _settings.AwakeMinutes),
-        SwitchState.Of(_saver.On, missing: HasBattery ? "Only on battery" : "No battery"));
+    private void ShowControls()
+    {
+        Notch.ShowControls(
+            SwitchState.Of(_radios.Wifi, _radios.Networks.Take(1).ToList()),
+            SwitchState.Of(_radios.Bluetooth, _radios.Devices),
+            SwitchState.KeepAwake(_keepAwake.On, _keepAwake.Until, _settings.AwakeMinutes),
+            SwitchState.Of(_saver.On, missing: HasBattery ? "Only on battery" : "No battery"));
+        // Somebody has switched it off in Windows, so there is nothing to connect to
+        if (Notch.List is { } list && (list == ConnectionList.Wifi ? _radios.Wifi : _radios.Bluetooth) != true) Notch.ShowList(null);
+    }
 
     private void SwitchKeepAwake(bool on)
     {
@@ -579,6 +589,58 @@ public partial class MainWindow : Window
         ShowControls(); // at once, although Windows takes a moment
         if (!await switching) OpenInWindows("ms-settings:privacy-radios");
         ShowControls();
+    }
+
+    private const string BluetoothSettings = "ms-settings:bluetooth";
+
+    private readonly Attempt _attempt = new();
+    private IReadOnlyList<WifiNetwork>? _networks;
+    private IReadOnlyList<PairedDevice> _paired = Array.Empty<PairedDevice>();
+    private ConnectionList? _list;
+    private DateTime _looksUntil;
+    private bool _listing;
+
+    /// <summary>People have opened a list, or left it.</summary>
+    private void StartList(ConnectionList? list)
+    {
+        _attempt.ForgetFailure();
+        if (list != ConnectionList.Wifi) return;
+        _looksUntil = DateTime.UtcNow + WifiNetworks.LookTakes;
+        _ = WifiNetworks.LookAsync();
+    }
+
+    /// <summary>Brings the networks or the devices up to date, if people have opened that list.</summary>
+    private async Task ShowListAsync()
+    {
+        if (_listing || Notch.List is not { } list) return;
+        _listing = true;
+        if (list == ConnectionList.Wifi) _networks = await WifiNetworks.ReadAsync();
+        else _paired = await BluetoothDevices.ReadAsync();
+        _listing = false;
+        if (Notch.List == list) ShowConnections(list);
+        else await ShowListAsync(); // people were quicker and have opened the other one
+    }
+
+    private void ShowConnections(ConnectionList list) => Notch.ControlsPage.Connections.Show(
+        (list == ConnectionList.Wifi ? _networks?.Select(Connection.Of) : _paired.Select(Connection.Of))?.Select(_attempt.Show).ToList(),
+        looking: DateTime.UtcNow < _looksUntil);
+
+    private async Task ConnectAsync(Connection c)
+    {
+        if (Notch.List is not { } list) return;
+        var network = list == ConnectionList.Wifi ? _networks?.FirstOrDefault(n => n.Name == c.Id) : null;
+        var device = list == ConnectionList.Bluetooth ? _paired.FirstOrDefault(d => d.Id == c.Id) : null;
+        bool asked = false;
+        if (device != null || network is { Profile.Length: > 0 })
+        {
+            _attempt.Start(c.Id);
+            ShowConnections(list); // at once, although it takes Windows a moment
+            asked = network != null ? await WifiNetworks.ConnectAsync(network) : await BluetoothDevices.ConnectAsync(device!);
+        }
+        if (asked) return;
+        _attempt.Forget();
+        if (Notch.List == list) ShowConnections(list);
+        OpenInWindows(network != null ? "ms-availablenetworks:" : BluetoothSettings);
     }
 
     private async Task SwitchSaverAsync(bool on)

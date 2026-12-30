@@ -1,7 +1,8 @@
 <UserControl x:Class="NotchWin.Views.ControlsView" x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="clr-namespace:NotchWin.Controls">
+             xmlns:c="clr-namespace:NotchWin.Controls"
+             xmlns:v="clr-namespace:NotchWin.Views">
     <UserControl.Resources>
         <!-- A word on a tile that turns into the next one with every click -->
         <Style x:Key="Chip" TargetType="Button">
@@ -37,27 +38,68 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- The end of a tile, which opens a list instead of switching -->
+        <Style x:Key="More" TargetType="Button">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Width" Value="52"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="circle" Width="30" Height="30" Fill="{DynamicResource Knob}" Visibility="Hidden"/>
+                            <TextBlock x:Name="arrow" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{DynamicResource Ash}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="circle" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="arrow" Property="Foreground" Value="{DynamicResource Ink}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="circle" Property="Fill" Value="{DynamicResource Track}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- As large as the tile that it lies on, so that both get smaller together while the tile is pressed -->
+        <Style x:Key="OnTile" TargetType="Grid">
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="12"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="12"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <!-- The hyphen is one that no line breaks at -->
-        <c:SwitchTile x:Name="Wifi" Label="Wi&#x2011;Fi" Icon="&#xE701;" Color="Blue" AutomationProperties.Name="Wi-Fi"/>
-        <c:SwitchTile x:Name="Bluetooth" Grid.Column="2" Label="Bluetooth" Icon="&#xE702;" Color="Blue" AutomationProperties.Name="Bluetooth"/>
-        <c:SwitchTile x:Name="KeepAwake" Grid.Row="2" Label="Keep awake" Icon="&#xEC32;" Color="Orange" AutomationProperties.Name="Keep awake"/>
-        <c:SwitchTile x:Name="BatterySaver" Grid.Row="2" Grid.Column="2" Label="Battery saver" Color="Yellow" IconColor="Black"
-                      AutomationProperties.Name="Battery saver"/>
-        <Button x:Name="AwakeLength" Grid.Row="2" Style="{StaticResource Chip}" Visibility="Collapsed" ToolTip="How long it stays awake" Click="AwakeLength_Click">
-            <TextBlock x:Name="AwakeLengthText"/>
-        </Button>
+        <Grid x:Name="Switches">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="12"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <!-- The hyphen is one that no line breaks at -->
+            <c:SwitchTile x:Name="Wifi" Label="Wi&#x2011;Fi" Icon="&#xE701;" Color="Blue" AutomationProperties.Name="Wi-Fi"/>
+            <c:SwitchTile x:Name="Bluetooth" Grid.Column="2" Label="Bluetooth" Icon="&#xE702;" Color="Blue" AutomationProperties.Name="Bluetooth"/>
+            <c:SwitchTile x:Name="KeepAwake" Grid.Row="2" Label="Keep awake" Icon="&#xEC32;" Color="Orange" AutomationProperties.Name="Keep awake"/>
+            <c:SwitchTile x:Name="BatterySaver" Grid.Row="2" Grid.Column="2" Label="Battery saver" Color="Yellow" IconColor="Black"
+                          AutomationProperties.Name="Battery saver"/>
+            <Grid Style="{StaticResource OnTile}" RenderTransform="{Binding RenderTransform, ElementName=Wifi}">
+                <Button x:Name="WifiList" Style="{StaticResource More}" Visibility="Collapsed" AutomationProperties.Name="Networks in range" Click="WifiList_Click"/>
+            </Grid>
+            <Grid Grid.Column="2" Style="{StaticResource OnTile}" RenderTransform="{Binding RenderTransform, ElementName=Bluetooth}">
+                <Button x:Name="BluetoothList" Style="{StaticResource More}" Visibility="Collapsed" AutomationProperties.Name="Paired devices" Click="BluetoothList_Click"/>
+            </Grid>
+            <Grid Grid.Row="2" Style="{StaticResource OnTile}" RenderTransform="{Binding RenderTransform, ElementName=KeepAwake}">
+                <Button x:Name="AwakeLength" Style="{StaticResource Chip}" Visibility="Collapsed" ToolTip="How long it stays awake" Click="AwakeLength_Click">
+                    <TextBlock x:Name="AwakeLengthText"/>
+                </Button>
+            </Grid>
+        </Grid>
+        <v:ConnectionsView x:Name="Connections"/>
     </Grid>
 </UserControl>

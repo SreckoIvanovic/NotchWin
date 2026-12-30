@@ -31,7 +31,7 @@ public partial class SettingsWindow : Window
         AutoHideSwitch.IsChecked = settings.AutoHide;
         BannersSwitch.IsChecked = settings.Banners;
         MusicSwitch.IsChecked = settings.MusicInPill;
-        FahrenheitSwitch.IsChecked = fahrenheit;
+        (fahrenheit ? FahrenheitButton : CelsiusButton).IsChecked = true;
     }
 
     /// <summary>For people who came here to choose a city.</summary>
@@ -44,8 +44,11 @@ public partial class SettingsWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        int dark = 1;
-        NativeMethods.DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+        // A title bar as black as the rest; Windows 10 only knows dark gray
+        var hwnd = new WindowInteropHelper(this).Handle;
+        int dark = 1, black = 0x000000;
+        NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+        NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_CAPTION_COLOR, ref black, sizeof(int));
     }
 
     private void AutoStart_Click(object sender, RoutedEventArgs e)
@@ -72,10 +75,10 @@ public partial class SettingsWindow : Window
         _change(s => s.MusicInPill = on);
     }
 
-    private void Fahrenheit_Click(object sender, RoutedEventArgs e)
+    private void Unit_Click(object sender, RoutedEventArgs e)
     {
-        bool on = FahrenheitSwitch.IsChecked == true;
-        _change(s => s.Fahrenheit = on);
+        bool fahrenheit = FahrenheitButton.IsChecked == true;
+        _change(s => s.Fahrenheit = fahrenheit);
     }
 
     private async void CityApply_Click(object sender, RoutedEventArgs e)

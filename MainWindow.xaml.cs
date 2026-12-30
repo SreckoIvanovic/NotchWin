@@ -326,6 +326,8 @@ public partial class MainWindow : Window
     private IntPtr _hwnd;
     private readonly DispatcherTimer _hoverPoll = new() { Interval = HoverPolling.Fast };
     private DateTime? _hoverSince;
+    private DateTime _pointerMoved;
+    private Point _pointer;
     private static readonly TimeSpan HoverDelay = TimeSpan.FromMilliseconds(220);
     private static readonly TimeSpan RevealDelay = TimeSpan.FromMilliseconds(300);
 
@@ -344,14 +346,16 @@ public partial class MainWindow : Window
 
     private void PollHover()
     {
-        if (_hidden || !NativeMethods.GetCursorPos(out var cp)) { _hoverSince = null; SetHoverInterval(HoverPolling.Slow); return; }
+        if (_hidden || !NativeMethods.GetCursorPos(out var cp)) { _hoverSince = null; SetHoverInterval(HoverPolling.Idle); return; }
         var src = PresentationSource.FromVisual(this);
         if (src?.CompositionTarget == null) return;
         var p = src.CompositionTarget.TransformFromDevice.Transform(new Point(cp.X, cp.Y));
 
+        if (p != _pointer) (_pointer, _pointerMoved) = (p, DateTime.UtcNow);
+
         double left = Left + (Width - CollapsedSize.Width) / 2;
         SetHoverInterval(_mode == Mode.Collapsed
-            ? HoverPolling.IntervalFor(p, new Rect(left, Top, CollapsedSize.Width, CollapsedSize.Height))
+            ? HoverPolling.IntervalFor(p, new Rect(left, Top, CollapsedSize.Width, CollapsedSize.Height), still: DateTime.UtcNow - _pointerMoved)
             : HoverPolling.Fast);
 
         if (_mode == Mode.Expanded)

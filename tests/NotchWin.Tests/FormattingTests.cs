@@ -25,6 +25,21 @@ public class FormattingTests
         Assert.Equal(expected, Formatting.Duration(TimeSpan.FromSeconds(seconds)));
 
     [Theory]
+    [InlineData(0, "32°")]
+    [InlineData(-40, "-40°")]
+    [InlineData(21.4, "71°")]
+    [InlineData(-17.9, "0°")]
+    public void Fahrenheit_is_converted_before_rounding(double celsius, string expected) =>
+        Assert.Equal(expected, Formatting.Degrees(celsius, fahrenheit: true));
+
+    [Fact]
+    public void Wind_goes_with_the_unit_of_the_temperature()
+    {
+        Assert.Equal("16 km/h", Formatting.Wind(16.1));
+        Assert.Equal("10 mph", Formatting.Wind(16.1, miles: true));
+    }
+
+    [Theory]
     [InlineData(2026, 6, 1, DayOfWeek.Monday, 0)]   // a Monday
     [InlineData(2026, 12, 1, DayOfWeek.Monday, 1)]  // a Tuesday
     [InlineData(2026, 11, 1, DayOfWeek.Monday, 6)]  // a Sunday

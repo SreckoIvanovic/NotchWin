@@ -557,14 +557,14 @@ public partial class MainWindow : Window
             return;
         }
         WxCity.Text = _weather.City.Length > 0 ? _weather.City : "My location";
-        WxTemp.Text = Formatting.Degrees(_weather.Temperature);
+        WxTemp.Text = Formatting.Degrees(_weather.Temperature, Fahrenheit);
         WxCond.Text = _weather.Condition;
-        WxHiLo.Text = $"H:{Formatting.Degrees(_weather.High)}   L:{Formatting.Degrees(_weather.Low)}";
+        WxHiLo.Text = $"H:{Formatting.Degrees(_weather.High, Fahrenheit)}   L:{Formatting.Degrees(_weather.Low, Fahrenheit)}";
 
         double uv = _weather.UvIndex;
         string uvLevel = uv < 3 ? "Low" : uv < 6 ? "Moderate" : uv < 8 ? "High" : "Very High";
         WxUv.Text = $"UV {Math.Round(uv):0} {uvLevel}";
-        WxWind.Text = $"{Math.Round(_weather.WindKmh):0} km/h";
+        WxWind.Text = Formatting.Wind(_weather.WindKmh, Fahrenheit);
         WxHum.Text = $"{_weather.Humidity}%";
 
         WxHourly.Children.Clear();
@@ -584,7 +584,7 @@ public partial class MainWindow : Window
             cell.Children.Add(new Viewbox { Width = 20, Height = 20, Margin = new Thickness(0, 4, 0, 4), Child = canvas });
             cell.Children.Add(new TextBlock
             {
-                Text = Formatting.Degrees(h.Temp),
+                Text = Formatting.Degrees(h.Temp, Fahrenheit),
                 Foreground = Brushes.White,
                 FontSize = 13, FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -650,16 +650,21 @@ public partial class MainWindow : Window
     {
         bool ok = await _weather.RefreshAsync(_settings.City) && _weather.HasData;
         _weatherTimer.Interval = ok ? TimeSpan.FromMinutes(15) : TimeSpan.FromSeconds(30);
-        if (!_weather.HasData)
+        ShowWeather();
+    }
+
+    private bool Fahrenheit => _settings.Fahrenheit ?? _weather.CountryUsesFahrenheit;
+
+    private void ShowWeather()
+    {
+        PillWeather.Visibility = _weather.HasData ? Visibility.Visible : Visibility.Collapsed;
+        if (_weather.HasData)
         {
-            PillWeather.Visibility = Visibility.Collapsed;
-            UpdateWeatherPanel();
+            WeatherIcons.Draw(WeatherCanvas, _weather.Kind, _weather.IsDay);
+            PillTemp.Text = Formatting.Degrees(_weather.Temperature, Fahrenheit);
         }
-        if (!ok) return;
-        WeatherIcons.Draw(WeatherCanvas, _weather.Kind, _weather.IsDay);
-        PillTemp.Text = Formatting.Degrees(_weather.Temperature);
-        PillWeather.Visibility = Visibility.Visible;
         UpdateWeatherPanel();
+        _settingsWindow?.ShowValues(_settings, Fahrenheit);
     }
 
     private void UpdateMedia()
@@ -1107,7 +1112,7 @@ public partial class MainWindow : Window
 
         AutoStartItem.IsChecked = _settings.AutoStart;
         AutoHideItem.IsChecked = _settings.AutoHide;
-        _settingsWindow?.ShowValues(_settings);
+        ShowWeather();
         if (_settings.AutoStart != autoStart) AutoStart.Apply(_settings.AutoStart);
         if (_settings.City != city) _ = RefreshWeatherAsync();
         ApplyVisibility();
@@ -1140,6 +1145,7 @@ public partial class MainWindow : Window
         if (_settingsWindow == null)
         {
             _settingsWindow = new SettingsWindow(_settings, ChangeSettings, SetCityAsync);
+            _settingsWindow.ShowValues(_settings, Fahrenheit);
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show();
         }

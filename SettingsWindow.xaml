@@ -136,6 +136,8 @@
                 </Grid>
                 <TextBlock x:Name="CityStatus" FontSize="12" Foreground="{StaticResource Fg}" Margin="0,8,0,0" TextWrapping="Wrap"
                            MinHeight="16" AutomationProperties.LiveSetting="Polite"/>
+                <Border Height="1" Background="#3A3A3C" Margin="0,8,0,14"/>
+                <CheckBox x:Name="FahrenheitSwitch" Style="{StaticResource Switch}" Content="Fahrenheit and miles per hour" Click="Fahrenheit_Click"/>
             </StackPanel>
         </Border>
 

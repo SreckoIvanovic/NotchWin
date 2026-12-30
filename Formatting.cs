@@ -6,8 +6,14 @@ internal static class Formatting
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
-    public static string Degrees(double t) =>
-        ((int)Math.Round(t, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture) + "°";
+    /// <param name="celsius">All temperatures are kept in °C and converted only when they are shown.</param>
+    public static string Degrees(double celsius, bool fahrenheit = false) =>
+        Whole(fahrenheit ? celsius * 9 / 5 + 32 : celsius) + "°";
+
+    public static string Wind(double kmh, bool miles = false) => miles ? Whole(kmh / 1.609344) + " mph" : Whole(kmh) + " km/h";
+
+    private static string Whole(double x) =>
+        ((int)Math.Round(x, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
 
     public static string Duration(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
 

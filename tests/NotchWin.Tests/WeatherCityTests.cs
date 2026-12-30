@@ -72,7 +72,8 @@ public class WeatherCityTests
 
         Assert.True(await _weather.RefreshAsync(""));
 
-        Assert.Equal(("Bled", WeatherGap.None), (_weather.City, _weather.Gap));
+        Assert.Equal(("Bled", "SI", WeatherGap.None), (_weather.City, _weather.Country, _weather.Gap));
+        Assert.False(_weather.CountryUsesFahrenheit);
     }
 
     [Fact]
@@ -106,7 +107,8 @@ public class WeatherCityTests
 
         _now += TimeSpan.FromMinutes(30);
         await _weather.RefreshAsync("");
-        Assert.Equal("New York", _weather.City);
+        Assert.Equal(("New York", "US"), (_weather.City, _weather.Country));
+        Assert.True(_weather.CountryUsesFahrenheit);
         Assert.Contains(_server.Requests, r => r.Contains("api.open-meteo.com") && r.Contains("latitude=40.71"));
     }
 
@@ -172,6 +174,7 @@ public class WeatherCityTests
         await _weather.RefreshAsync("Graz");
 
         Assert.Equal(0, _located);
+        Assert.Equal("AT", _weather.Country);
     }
 
     [Fact]

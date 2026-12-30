@@ -12,6 +12,12 @@ public sealed class Settings
 
     public string City { get; set; } = "";
 
+    /// <summary>
+    /// °F and miles per hour instead of °C and km/h. Null goes by the country the weather is for. The region set in Windows
+    /// would not do: plenty of people outside the US keep the American one.
+    /// </summary>
+    public bool? Fahrenheit { get; set; }
+
     /// <summary>Where the settings and the log are. Tests use a folder of their own.</summary>
     // The Store (MSIX) build keeps its files in the package's own LocalState folder, a real path that people can
     // open. Writes to %APPDATA% would be redirected by the package, so the file would not be where it seems to be.
@@ -44,6 +50,7 @@ public sealed class Settings
             AutoStart = current.AutoStart;
             AutoHide = current.AutoHide;
             City = current.City;
+            Fahrenheit = current.Fahrenheit;
         }
         change(this);
         Save(path, log);

@@ -21,14 +21,15 @@ public partial class SettingsWindow : Window
         _setCity = setCity;
         VersionText.Text = "NotchWin " + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
         CityBox.Text = settings.City;
-        ShowValues(settings);
     }
 
     /// <summary>Updates the switches, e.g. after a change in the notch's menu. Text being typed is left alone.</summary>
-    public void ShowValues(Settings settings)
+    /// <param name="fahrenheit">The unit in use, also when it wasn't chosen here but goes by the country.</param>
+    public void ShowValues(Settings settings, bool fahrenheit)
     {
         AutoStartSwitch.IsChecked = settings.AutoStart;
         AutoHideSwitch.IsChecked = settings.AutoHide;
+        FahrenheitSwitch.IsChecked = fahrenheit;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -48,6 +49,12 @@ public partial class SettingsWindow : Window
     {
         bool on = AutoHideSwitch.IsChecked == true;
         _change(s => s.AutoHide = on);
+    }
+
+    private void Fahrenheit_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = FahrenheitSwitch.IsChecked == true;
+        _change(s => s.Fahrenheit = on);
     }
 
     private async void CityApply_Click(object sender, RoutedEventArgs e)

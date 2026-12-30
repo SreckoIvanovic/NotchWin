@@ -42,6 +42,11 @@ public sealed class WeatherService
     public bool HasData { get; private set; }
     public WeatherGap Gap { get; private set; } = WeatherGap.Loading;
     public string City { get; private set; } = "";
+
+    /// <summary>Two letters, e.g. SI; empty when it isn't known.</summary>
+    public string Country { get; private set; } = "";
+    public bool CountryUsesFahrenheit => Country is "US" or "PR" or "LR" or "BS" or "BZ" or "KY" or "PW";
+
     public double Temperature { get; private set; }
     public WeatherKind Kind { get; private set; }
     public string Condition { get; private set; } = "";
@@ -78,7 +83,7 @@ public sealed class WeatherService
                 if (request != _request) return HasData; // the city changed meanwhile: the newer refresh takes over
                 if (place is not { } found) { Gap = WeatherGap.NoLocation; return false; }
                 (_loc, _locFor, _locatedAt) = ((found.Lat, found.Lon), city, _now());
-                City = found.Name;
+                (City, Country) = (found.Name, found.Country);
             }
             else if (city.Length == 0 && _now() - _locatedAt > LocationValidity)
             {
@@ -119,7 +124,7 @@ public sealed class WeatherService
         if (!moved && City != Unnamed) return;
         int request = _request;
         var here = await NameAsync(now);
-        if (request == _request) (_loc, City) = (now, here.Name);
+        if (request == _request) (_loc, City, Country) = (now, here.Name, here.Country);
     }
 
     private const string Unnamed = "My location";
@@ -169,7 +174,7 @@ public sealed class WeatherService
         _loadedAt = _now();
     }
 
-    internal sealed record Place(double Lat, double Lon, string Name);
+    internal sealed record Place(double Lat, double Lon, string Name, string Country);
 
     /// <summary>Null when no such city exists; throws when the lookup itself fails (e.g. offline).</summary>
     internal async Task<Place?> FindCityAsync(string city)
@@ -178,7 +183,7 @@ public sealed class WeatherService
         using var doc = JsonDocument.Parse(await _http.GetStringAsync(url));
         if (!doc.RootElement.TryGetProperty("results", out var res) || res.GetArrayLength() == 0) return null;
         return new Place(res[0].GetProperty("latitude").GetDouble(), res[0].GetProperty("longitude").GetDouble(),
-            Text(res[0], "name") ?? city);
+            Text(res[0], "name") ?? city, Text(res[0], "country_code")?.ToUpperInvariant() ?? "");
     }
 
     private static string? Text(JsonElement e, string name) =>
@@ -218,10 +223,11 @@ public sealed class WeatherService
             using var doc = JsonDocument.Parse(await _http.GetStringAsync(url));
             if (doc.RootElement.TryGetProperty("address", out var a))
                 return new Place(loc.Lat, loc.Lon,
-                    new[] { "city", "town", "village", "municipality", "county" }.Select(key => Text(a, key)).FirstOrDefault(s => s != null) ?? Unnamed);
+                    new[] { "city", "town", "village", "municipality", "county" }.Select(key => Text(a, key)).FirstOrDefault(s => s != null) ?? Unnamed,
+                    Text(a, "country_code")?.ToUpperInvariant() ?? "");
         }
         catch (Exception ex) { Log.Error("The name of the city could not be looked up", ex); }
-        return new Place(loc.Lat, loc.Lon, Unnamed);
+        return new Place(loc.Lat, loc.Lon, Unnamed, "");
     }
 
     internal static WeatherKind FromWmo(int code) => code switch

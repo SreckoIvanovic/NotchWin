@@ -55,7 +55,7 @@ public partial class MainWindow : Window
         DragLeave += (_, _) => Notch.FilesPage.Expecting = false;
         Drop += OnDrop;
 
-        Notch.MusicPage.PlayPause += _media.PlayPause;
+        Notch.MusicPage.PlayPause += OnPlayPause;
         Notch.MusicPage.Next += _media.Next;
         Notch.MusicPage.Previous += _media.Previous;
         Notch.MusicPage.Shuffle += _media.ToggleShuffle;
@@ -84,6 +84,7 @@ public partial class MainWindow : Window
     private async Task StartAsync()
     {
         OnTick();
+        ShowTrack(); // nothing is playing yet, but there may be a player to open
         _rounds.Every(TimeSpan.FromSeconds(1), OnTick);
         if (_settings.FirstRun) Welcome();
         _ = _brightness.RefreshAsync();
@@ -489,10 +490,47 @@ public partial class MainWindow : Window
         var track = _media.Current;
         if (track.Playing || !track.HasTrack) _pausedSince = null;
         else _pausedSince ??= DateTime.UtcNow;
+        if (track is { Playing: true, HasTrack: true } && track.App != _heard) _ = RememberPlayerAsync(_heard = track.App);
         bool recent = _pausedSince is not { } since || DateTime.UtcNow - since <= PausedMusicStays;
-        Notch.ShowTrack(track, inPill: _settings.MusicInPill && recent);
+        Notch.ShowTrack(track, inPill: _settings.MusicInPill && recent, playOpens: track.PlayOpens(_settings.LastPlayer));
         if (Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Music) ShowTab();
         UpdateBeat();
+    }
+
+    private string _heard = "";
+
+    private async Task RememberPlayerAsync(string app)
+    {
+        var player = await Apps.FindAsync(app);
+        if (app != _heard) return; // meanwhile it is another one
+        if (player == null) _heard = ""; // it can't be opened, so the one before stays. Its next song is another chance
+        else if (player != _settings.LastPlayer)
+        {
+            _settings.Change(s => s.LastPlayer = player);
+            ShowTrack();
+        }
+    }
+
+    private void OnPlayPause()
+    {
+        if (_media.Current.PlayOpens(_settings.LastPlayer)) _ = OpenPlayerAsync();
+        else _media.PlayPause();
+    }
+
+    private bool _opening;
+
+    private async Task OpenPlayerAsync()
+    {
+        if (_opening) return; // a double click
+        _opening = true;
+        bool opened = await Apps.OpenAsync(_settings.LastPlayer);
+        _opening = false;
+        if (opened) CloseNotch(); // it comes up behind the notch
+        else
+        {
+            _settings.Change(s => s.LastPlayer = _heard = "");
+            ShowTrack();
+        }
     }
 
     private long _lastBeat;

@@ -25,6 +25,9 @@ public sealed class Settings
     /// </summary>
     public bool? Fahrenheit { get; set; }
 
+    /// <summary>What people listened with last. Play opens it when nothing is playing.</summary>
+    public string LastPlayer { get; set; } = "";
+
     /// <summary>True right after the first start ever.</summary>
     [JsonIgnore] public bool FirstRun { get; private init; }
 
@@ -63,6 +66,7 @@ public sealed class Settings
             MusicInPill = current.MusicInPill;
             City = current.City;
             Fahrenheit = current.Fahrenheit;
+            LastPlayer = current.LastPlayer;
         }
         change(this);
         Save(path, log);

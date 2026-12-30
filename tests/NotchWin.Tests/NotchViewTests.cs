@@ -211,7 +211,7 @@ public class NotchViewTests(WpfThread wpf)
     });
 
     [Fact]
-    public void Without_music_the_player_says_so_and_its_buttons_rest() => wpf.Run(() =>
+    public void Without_music_the_player_says_so_and_only_play_is_left() => wpf.Run(() =>
     {
         var notch = NewNotch();
         var page = notch.MusicPage;
@@ -219,7 +219,11 @@ public class NotchViewTests(WpfThread wpf)
 
         page.ShowTime(TimeSpan.FromSeconds(74), TimeSpan.FromSeconds(222));
         Assert.Equal(("Not playing", "", "--:--", "--:--", 0.0), (page.TitleText.Text, page.ArtistText.Text, page.PositionText.Text, page.LengthText.Text, page.Position.Value));
-        Assert.DoesNotContain(others.Append(page.PlayButton), b => b.IsEnabled);
+        Assert.False(page.PlayButton.IsEnabled); // no player has ever been used
+
+        notch.ShowTrack(NowPlaying.Nothing, inPill: true, playOpens: true);
+        Assert.True(page.PlayButton.IsEnabled);
+        Assert.DoesNotContain(others, b => b.IsEnabled);
         Assert.False(page.Position.IsEnabled);
 
         notch.ShowTrack(Song with { CanShuffle = true, CanRepeat = true, CanSeek = true }, inPill: true);
@@ -233,13 +237,13 @@ public class NotchViewTests(WpfThread wpf)
     {
         var page = NewNotch().MusicPage;
 
-        page.Show(new NowPlaying { App = "Player", Playing = true }, Brushes.White);
+        page.Show(new NowPlaying { App = "Player", Playing = true }, Brushes.White, playOpens: false);
         Assert.Equal("", page.TitleText.Text); // it has only just started
-        page.Show(new NowPlaying { App = "Player", Playing = true, Unnamed = true }, Brushes.White);
+        page.Show(new NowPlaying { App = "Player", Playing = true, Unnamed = true }, Brushes.White, playOpens: false);
         Assert.Equal("Unknown title", page.TitleText.Text);
         Assert.True(page.NextButton.IsEnabled);
 
-        page.Show(new NowPlaying { App = "Player" }, Brushes.White);
+        page.Show(new NowPlaying { App = "Player" }, Brushes.White, playOpens: false);
         Assert.Equal("Not playing", page.TitleText.Text);
         Assert.True(page.PlayButton.IsEnabled); // it goes on with what it has
     });

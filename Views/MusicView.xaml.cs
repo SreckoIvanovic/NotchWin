@@ -30,7 +30,8 @@ internal sealed partial class MusicView : UserControl
         return g;
     }
 
-    public void Show(NowPlaying track, Brush accent)
+    /// <param name="playOpens">Whether Play opens the player that was used last.</param>
+    public void Show(NowPlaying track, Brush accent, bool playOpens)
     {
         // Everything keeps its place while there is no music, so nothing jumps when it starts
         _idle = !track.HasTrack && !track.Playing;
@@ -39,8 +40,9 @@ internal sealed partial class MusicView : UserControl
         ArtistText.Text = track.Artist;
 
         PlayIcon.Data = track.Playing ? PauseShape : PlayShape;
-        PlayButton.IsEnabled = !_idle || track.App.Length > 0;
-        AutomationProperties.SetName(PlayButton, track.Playing ? "Pause" : "Play");
+        PlayButton.IsEnabled = playOpens || !_idle || track.App.Length > 0;
+        PlayButton.ToolTip = playOpens ? "Open the last player" : null;
+        AutomationProperties.SetName(PlayButton, playOpens ? "Open the last player" : track.Playing ? "Pause" : "Play");
         PreviousButton.IsEnabled = NextButton.IsEnabled = !_idle;
 
         void Toggle(Button button, UIElement dot, bool on, bool possible)

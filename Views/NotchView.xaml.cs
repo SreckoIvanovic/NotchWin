@@ -192,12 +192,13 @@ internal sealed partial class NotchView : UserControl
     }
 
     /// <param name="inPill">Whether the closed notch shows it as well.</param>
-    public void ShowTrack(NowPlaying track, bool inPill)
+    /// <param name="playOpens">Whether Play opens the player that was used last.</param>
+    public void ShowTrack(NowPlaying track, bool inPill, bool playOpens = false)
     {
         bool sameCover = track.Cover == Cover.Picture;
         (_track, _musicInPill) = (track, inPill);
         Brush accent = track.Accent is { } c ? Ink.Of(c) : Brushes.White;
-        MusicPage.Show(track, accent);
+        MusicPage.Show(track, accent, playOpens);
         Equalizer.Color = accent;
         if (!sameCover)
         {

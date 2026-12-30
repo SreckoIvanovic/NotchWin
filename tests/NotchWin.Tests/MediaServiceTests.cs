@@ -120,6 +120,19 @@ public class MediaServiceTests
         Assert.True(media.Current is { HasTrack: false, Unnamed: true, App: "Other" });
     }
 
+    [Theory]
+    [InlineData("", "", false, false)]                                    // there is nothing to open
+    [InlineData("", "Chrome", false, true)]
+    [InlineData("Store_abc!App", "Chrome", false, true)]                  // it has nothing to go on with
+    [InlineData("Store_abc!App", "Chrome", true, false)]                  // but this can be stopped
+    [InlineData("Chrome", "Chrome", false, false)]                        // it is open already
+    [InlineData("Spotify.exe", @"C:\Programs\spotify.exe", false, false)]
+    public void Play_opens_the_last_player_only_when_there_is_nothing_else_to_do(string app, string last, bool playing, bool opens)
+    {
+        Assert.Equal(opens, new NowPlaying { App = app, Playing = playing }.PlayOpens(last));
+        Assert.False(new NowPlaying { App = app, Playing = playing, Title = "Song" }.PlayOpens(last));
+    }
+
     [Fact]
     public async Task The_same_track_again_is_no_change()
     {

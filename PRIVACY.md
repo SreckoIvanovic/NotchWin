@@ -16,7 +16,7 @@ NotchWin reads the following to show it in the notch. None of it is stored elsew
 - **System information.** CPU and memory usage, battery level, volume and display brightness.
 - **Files you drop on the notch.** Only their names, paths and small previews are kept, and only while the app is running.
 
-Your settings (`settings.json`) and a small diagnostic log (`log.txt`) are saved on your computer, in `%APPDATA%\NotchWin` (or, for the Microsoft Store version, in the app's own folder under `%LOCALAPPDATA%\Packages`).
+Your settings (`settings.json`), which include the name or the location of the media player you used last, and a small diagnostic log (`log.txt`) are saved on your computer, in `%APPDATA%\NotchWin` (or, for the Microsoft Store version, in the app's own folder under `%LOCALAPPDATA%\Packages`).
 They are never uploaded.
 
 ## What is sent over the internet

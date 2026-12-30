@@ -36,6 +36,14 @@ public sealed record NowPlaying
     public bool CanSeek { get; init; }
 
     public bool HasTrack => Title.Length > 0 || Artist.Length > 0;
+
+    /// <summary>
+    /// Whether Play is better off opening the player that was used last. Windows can report one that has nothing to go on
+    /// with: the Store is there after every clip on one of its pages.
+    /// </summary>
+    /// <param name="last">From <see cref="Apps.FindAsync"/>, or empty.</param>
+    public bool PlayOpens(string last) =>
+        !HasTrack && !Playing && last.Length > 0 && (App.Length == 0 || !last.EndsWith(App, StringComparison.OrdinalIgnoreCase));
 }
 
 public sealed class MediaService

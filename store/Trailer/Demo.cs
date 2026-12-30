@@ -22,6 +22,9 @@ internal static class Demo
         Track("Slow Tides", "Ona Lind", Covers.Tides()),
     };
 
+    public const byte Percent = 82;
+    public static readonly SwitchState Wifi = new(true, "Home 5G"), Bluetooth = new(true, "Headphones");
+
     private static NowPlaying Track(string title, string artist, BitmapSource cover) => new()
     {
         Title = title, Artist = artist, Cover = cover, Accent = CoverColor.From(cover), Playing = true,
@@ -57,7 +60,7 @@ internal static class Demo
         var s = new SystemStats();
         for (int i = -59; i <= 0; i++) s.AddCpu(Cpu(seconds + i));
         s.SetMemory((ulong)(9.8 * (1L << 30)), 16UL << 30);
-        s.SetPower(new NativeMethods.SYSTEM_POWER_STATUS { ACLineStatus = 0, BatteryFlag = 1, BatteryLifePercent = 82, BatteryLifeTime = 5 * 3600 + 20 * 60 });
+        s.SetPower(new NativeMethods.SYSTEM_POWER_STATUS { ACLineStatus = 0, BatteryFlag = 1, BatteryLifePercent = Percent, BatteryLifeTime = 5 * 3600 + 20 * 60 });
         return s;
     }
 
@@ -106,6 +109,7 @@ internal static class Demo
         notch.ShowTime(Now);
         var stats = Stats();
         notch.ShowBattery(stats.BatteryPercent, stats.Charging);
+        notch.ShowControls(Wifi, Bluetooth, SwitchState.Of(true), SwitchState.Of(false));
         notch.SystemPage.Show(stats);
         notch.SystemPage.ShowVolume(0.42, false);
         notch.SystemPage.ShowBrightness(75);

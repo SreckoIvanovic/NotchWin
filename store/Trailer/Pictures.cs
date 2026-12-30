@@ -16,6 +16,7 @@ internal static class Pictures
         var notch = new (string Name, Action<Scene> Prepare)[]
         {
             ("music", s => Open(s, NotchTab.Music)),
+            ("controls", s => Open(s, NotchTab.Controls)),
             ("files", s =>
             {
                 Open(s, NotchTab.Files);

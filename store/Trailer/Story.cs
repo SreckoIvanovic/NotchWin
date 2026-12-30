@@ -11,10 +11,10 @@ namespace NotchWin.Trailer;
 /// </summary>
 internal sealed class Story
 {
-    public const double Beat = 0.6, Bar = 4 * Beat, Length = 20 * Bar;
+    public const double Beat = 0.6, Bar = 4 * Beat, Length = 22 * Bar;
 
     /// <summary>Of the short one without words for the README, see <see cref="Loop"/>.</summary>
-    public const double LoopLength = 10.8;
+    public const double LoopLength = 12.6;
 
     /// <summary>Where the pointer goes to open the notch.</summary>
     private static readonly Point Pill = new(664, 15);
@@ -26,6 +26,7 @@ internal sealed class Story
     private readonly IEnumerator<double> _script;
     private double _next, _songSince;
     private int _song;
+    private bool _awake, _saving;
 
     public Story(bool loop = false)
     {
@@ -36,16 +37,19 @@ internal sealed class Story
         _notch.MusicPage.PlayPause += () => Play(0);
         _notch.MusicPage.Next += () => Play(_song + 1);
         foreach (var (path, picture) in Demo.Files().Skip(1).Take(3)) _notch.FilesPage.Add(path, picture);
+        _notch.ControlsPage.KeepAwakeSwitched += on => Switch(on, _saving);
+        _notch.ControlsPage.BatterySaverSwitched += on => Switch(_awake, on);
+        Switch(false, false);
         _notch.Motion.Finish();
         int second = -1;
         Scene.EveryFrame(() =>
         {
             if ((int)Scene.Now == second) return;
             second = (int)Scene.Now;
-            _notch.SystemPage.Show(Demo.Stats(second));
+            _notch.SystemPage.Show(Demo.Stats(second), _saving);
             if (Scene.Playing) _notch.MusicPage.ShowTime(TimeSpan.FromSeconds(Scene.Now - _songSince), Songs[_song]);
         });
-        var acts = loop ? new[] { Loop() } : new[] { Opening(), Music(), Files(), Notifications(), Controls(), Day(), Fullscreen(), Ending() };
+        var acts = loop ? new[] { Loop() } : new[] { Opening(), Music(), Files(), Notifications(), Switches(), Sliders(), Day(), Fullscreen(), Ending() };
         _script = acts.SelectMany(act => act).GetEnumerator();
         if (!loop) return;
         Play(0); // since long before the first picture
@@ -222,67 +226,88 @@ internal sealed class Story
         _pointer.Go(Scene.On(_notch.NotificationsPage.List, 0.6, 0.18), 0.6);
     }
 
-    /// <summary>Turning it down turns down the music of the film, and the lights go out in it.</summary>
-    private IEnumerable<double> Controls()
+    /// <summary>Two switches, and the battery at the top takes on the color of one of them.</summary>
+    private IEnumerable<double> Switches()
     {
         yield return At(12, 0.6);
         Scene.Hush();
-        _pointer.Go(Scene.On(Tab(NotchTab.System)), 0.5);
+        _pointer.Go(Scene.On(Tab(NotchTab.Controls)), 0.5);
         foreach (double t in ClickAt(At(12, 1.5))) yield return t;
         yield return At(12, 1.8);
+        Scene.Say("Switches at hand");
+        yield return At(12, 2.7);
+        _pointer.Go(Scene.On(_notch.ControlsPage.KeepAwake, 0.44, 0.58), 0.55);
+        foreach (double t in ClickAt(At(13))) yield return t;
+        yield return At(13, 0.3);
+        Scene.Say("Keep it awake");
+        yield return At(13, 1);
+        _pointer.Go(Scene.On(_notch.ControlsPage.BatterySaver, 0.44, 0.58), 0.5);
+        foreach (double t in ClickAt(At(13, 2))) yield return t;
+        yield return At(13, 2.3);
+        Scene.Say("Stretch the battery");
+    }
+
+    /// <summary>Turning it down turns down the music of the film, and the lights go out in it.</summary>
+    private IEnumerable<double> Sliders()
+    {
+        yield return At(14, 0.6);
+        Scene.Hush();
+        _pointer.Go(Scene.On(Tab(NotchTab.System)), 0.5);
+        foreach (double t in ClickAt(At(14, 1.5))) yield return t;
+        yield return At(14, 1.8);
         Scene.Say("Turn it down");
         _pointer.Go(Scene.On(_notch.SystemPage.Volume, Scene.Volume.At(0)), 0.5);
-        yield return At(12, 3);
+        yield return At(14, 3);
         foreach (double t in Slide(Scene.Volume, _notch.SystemPage.Volume, 0.06, 0.62)) yield return t;
-        yield return At(13, 1.2);
+        yield return At(15, 1.2);
         foreach (double t in Slide(Scene.Volume, _notch.SystemPage.Volume, 0.62, 0.42)) yield return t;
-        yield return At(13, 2.1);
+        yield return At(15, 2.1);
         _pointer.Go(Scene.On(_notch.SystemPage.Brightness, Scene.Brightness.At(0)), 0.5);
-        yield return At(13, 2.4);
+        yield return At(15, 2.4);
         Scene.Say("Dim the lights");
-        yield return At(13, 3.1);
+        yield return At(15, 3.1);
         foreach (double t in Slide(Scene.Brightness, _notch.SystemPage.Brightness, 0.18, 0.75)) yield return t;
-        yield return At(14, 1);
+        yield return At(16, 1);
         foreach (double t in Slide(Scene.Brightness, _notch.SystemPage.Brightness, 0.75, 0.6)) yield return t;
     }
 
     private IEnumerable<double> Day()
     {
-        yield return At(14, 2.1);
+        yield return At(16, 2.1);
         Scene.Hush();
         _pointer.Go(Scene.On(Tab(NotchTab.Weather)), 0.5);
-        foreach (double t in ClickAt(At(14, 3))) yield return t;
-        yield return At(14, 3.3);
+        foreach (double t in ClickAt(At(16, 3))) yield return t;
+        yield return At(16, 3.3);
         Scene.Say("See what the day brings");
-        yield return At(15, 1.6);
+        yield return At(17, 1.6);
         _pointer.Go(Scene.On(Tab(NotchTab.Calendar)), 0.4);
-        foreach (double t in ClickAt(At(15, 2.5))) yield return t;
+        foreach (double t in ClickAt(At(17, 2.5))) yield return t;
     }
 
     /// <summary>A film gets the whole screen, without a notch in it.</summary>
     private IEnumerable<double> Fullscreen()
     {
-        yield return At(16, 0.4);
+        yield return At(18, 0.4);
         Scene.Hush();
         _pointer.Go(new Point(760, 420), 0.7);
         Zoom(Scene.WholeDesk, 1.1);
-        yield return At(16, 1.2);
+        yield return At(18, 1.2);
         Close();
         var player = new Player(Scene);
         var closePlayer = Scene.Open(player, 0, 0);
-        yield return At(16, 1.7);
+        yield return At(18, 1.7);
         _pointer.Go(Player.FullscreenButton, 0.6);
-        yield return At(16, 3);
+        yield return At(18, 3);
         Scene.NotchVisible.Go(Scene.Now, 0, 0.18);
         player.Full.Go(Scene.Now, 1, 0.55);
         Scene.Cue("fullscreen");
-        yield return At(16, 3.3);
+        yield return At(18, 3.3);
         _pointer.Vanish();
-        yield return At(16, 3.8);
+        yield return At(18, 3.8);
         Scene.Say("Makes room for fullscreen", 660);
-        yield return At(18) - 1.3;
+        yield return At(20) - 1.3;
         Scene.Hush();
-        yield return At(18) - 1.15;
+        yield return At(20) - 1.15;
         player.Full.Go(Scene.Now, 0, 0.45);
         closePlayer();
         Scene.NotchVisible.Go(Scene.Now, 1, 0.18);
@@ -291,13 +316,13 @@ internal sealed class Story
     /// <summary>In the end there is nothing but the notch.</summary>
     private IEnumerable<double> Ending()
     {
-        yield return At(18) - 0.72;
+        yield return At(20) - 0.72;
         Scene.EmptyNotch();
-        yield return At(18) - 0.58;
+        yield return At(20) - 0.58;
         Scene.GrowBlack();
-        yield return At(18);
+        yield return At(20);
         Scene.Cue("end");
-        yield return At(18) + 0.12;
+        yield return At(20) + 0.12;
         Scene.ShowEndCard();
         yield return double.MaxValue;
     }
@@ -316,17 +341,21 @@ internal sealed class Story
         yield return 2.2;
         _pointer.Go(Scene.On(Scene.Button("Next track")), 0.7);
         foreach (double t in ClickAt(3)) yield return t;
-        foreach (var (tab, time) in new[] { (NotchTab.System, 4.5), (NotchTab.Weather, 5.9), (NotchTab.Calendar, 7.3) })
+        foreach (var (tab, time) in new[] { (NotchTab.Controls, 4.4), (NotchTab.System, 6.6), (NotchTab.Weather, 7.9), (NotchTab.Calendar, 9.2) })
         {
             yield return time - 0.55;
             _pointer.Go(Scene.On(Tab(tab)), 0.45);
             foreach (double t in ClickAt(time)) yield return t;
+            if (tab != NotchTab.Controls) continue;
+            yield return time + 0.3;
+            _pointer.Go(Scene.On(_notch.ControlsPage.KeepAwake, 0.44, 0.58), 0.5);
+            foreach (double t in ClickAt(time + 1)) yield return t;
         }
-        yield return 8.3;
+        yield return 10.1;
         _pointer.Go(away, 0.8);
-        yield return 8.8;
+        yield return 10.6;
         Close();
-        yield return 10;
+        yield return 11.8;
         Play(0); // the next song begins, which is the one from the start
         yield return double.MaxValue;
     }
@@ -340,6 +369,13 @@ internal sealed class Story
         _notch.ShowTrack(Demo.Tracks[song], inPill: true);
         _notch.MusicPage.ShowTime(TimeSpan.Zero, Songs[song]);
         Scene.Cue("song");
+    }
+
+    private void Switch(bool awake, bool saving)
+    {
+        (_awake, _saving) = (awake, saving);
+        _notch.ShowControls(Demo.Wifi, Demo.Bluetooth, SwitchState.Of(awake), SwitchState.Of(saving));
+        _notch.ShowBattery(Demo.Percent, charging: false, saver: saving);
     }
 
     private void Zoom(double to, double seconds) => Scene.Zoom.Go(Scene.Now, to, seconds);

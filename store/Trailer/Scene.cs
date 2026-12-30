@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -320,7 +322,8 @@ internal sealed class Pointer : Canvas
         if (_pressed is not { } button) return;
         _pressed = null;
         button.SetValue(IsPressed, false);
-        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button));
+        if (button is SwitchTile) ((IToggleProvider)new ToggleButtonAutomationPeer((ToggleButton)button)).Toggle();
+        else button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button));
     }
 
     /// <summary>Picks something up. It hangs on the pointer until <see cref="LetGo"/>.</summary>

@@ -99,6 +99,9 @@ internal static class Stills
         var charging = Demo.Notch();
         charging.ShowBattery(64, true);
         Shot("pill-charging", charging);
+        var saving = Demo.Notch();
+        saving.ShowBattery(64, true, saver: true);
+        Shot("pill-saver", saving);
 
         Shot("music", Playing());
         var second = Playing();
@@ -110,8 +113,23 @@ internal static class Stills
         Shot("music-paused", third);
         var nothing = Demo.Notch();
         nothing.GoTo(NotchMode.Open);
+        Shot("music-nothing-ever", nothing);
+        nothing.ShowTrack(NowPlaying.Nothing, inPill: true, playOpens: true);
         Shot("music-nothing", nothing);
+        nothing.ShowTrack(new NowPlaying { Playing = true, App = "Player", Unnamed = true }, inPill: true);
+        Shot("music-unnamed", nothing);
         Shot("music-light", Playing(), light: true);
+
+        var controls = Playing(NotchTab.Controls);
+        Shot("controls", controls);
+        controls.ShowControls(SwitchState.Of(false), SwitchState.Of(false), SwitchState.Of(false), SwitchState.Of(false));
+        Shot("controls-off", controls);
+        controls.ShowControls(SwitchState.Of(true, Array.Empty<string>()), SwitchState.Of(true, new[] { "Mouse", "Keyboard" }), SwitchState.Of(true), SwitchState.Of(true));
+        controls.ShowBattery(Demo.Percent, false, saver: true);
+        Shot("controls-on", controls);
+        controls.ShowControls(new SwitchState(true, "The network with a really very long name"), SwitchState.Of(null), SwitchState.Of(false), SwitchState.Of(null, "Only on battery"));
+        controls.ShowBattery(Demo.Percent, true);
+        Shot("controls-missing", controls);
 
         var files = Playing(NotchTab.Files);
         Shot("files-empty", files);
@@ -121,6 +139,10 @@ internal static class Stills
         Shot("files-expecting", files);
 
         Shot("system", Playing(NotchTab.System));
+        var thrifty = Playing(NotchTab.System);
+        thrifty.ShowBattery(Demo.Percent, false, saver: true);
+        thrifty.SystemPage.Show(Demo.Stats(), saver: true);
+        Shot("system-saver", thrifty);
         var desktop = Playing(NotchTab.System);
         var stats = Demo.Stats();
         stats.SetPower(new NativeMethods.SYSTEM_POWER_STATUS { ACLineStatus = 1, BatteryFlag = 128, BatteryLifePercent = 255 });
@@ -178,6 +200,10 @@ internal static class Stills
         moving.Motion.Finish();
         moving.SelectTab(NotchTab.Music);
         Film("tab", moving, 24, 3);
+        moving.SelectTab(NotchTab.Controls);
+        moving.Motion.Finish();
+        moving.ShowControls(SwitchState.Of(false), new SwitchState(true, "Headphones"), SwitchState.Of(true), SwitchState.Of(true));
+        Film("switching", moving, 16, 2);
         var touched = Demo.Notch();
         touched.Touched = true;
         Shot("pill-touched", touched);

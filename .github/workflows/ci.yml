@@ -27,6 +27,8 @@ jobs:
         run: dotnet build tests/NotchWin.Tests -c Release -warnaserror
       - name: Test
         run: dotnet test tests/NotchWin.Tests -c Release --no-build --logger "console;verbosity=normal"
+      - name: Build the trailer (it draws the real notch, so changes to the app can break it)
+        run: dotnet build store/Trailer -c Release -warnaserror
 
   package:
     name: Store package

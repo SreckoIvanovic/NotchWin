@@ -8,7 +8,7 @@ NotchWin brings a Dynamic Island–style notch to the top of your Windows screen
 
 • Music – album art, title, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows, with an equalizer that moves with the sound
 • File shelf – drop files on the notch and drag them out later, anywhere
-• System – CPU, memory and battery at a glance, with volume and brightness sliders
+• System – CPU, memory and how long the battery will last, with volume and brightness sliders
 • Calendar – a big clock, today's date and every month
 • Weather – your city, the next hours as a curve, UV index, wind and humidity, in °C or °F
 • Notifications – banners drop out of the notch; click to open, swipe up to dismiss
@@ -21,6 +21,7 @@ Free and open source, with no account, ads or tracking.
 
 • A new look: pure black like a real notch, large covers that light it up in their color, clearer weather, system and calendar pages
 • The pill shows the cover and an equalizer while music plays
+• The System tab says how long the battery will last, a few seconds after you unplug
 • New settings: turn banners or music in the pill off, and choose °C or °F
 • Scroll over the icons to switch tabs, and over the calendar to see other months
 • Opens more smoothly, and uses less processor time and memory
@@ -32,7 +33,7 @@ Free and open source, with no account, ads or tracking.
 Music controls with album art for Spotify, browsers and other media apps
 Song cover and equalizer in the closed notch
 Drag-and-drop file shelf
-CPU, memory and battery stats
+CPU and memory use, battery level and time left
 Volume and brightness sliders
 Calendar and clock
 Hourly weather forecast in °C or °F

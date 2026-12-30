@@ -26,6 +26,8 @@ public partial class MainWindow : Window
     private static readonly TimeSpan BannerTime = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan BannerTimeAfterHover = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan BannerOpensAfter = TimeSpan.FromMilliseconds(900);
+    private static readonly TimeSpan MessageTime = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan HeadphonesSettle = TimeSpan.FromMilliseconds(800);
     private static readonly TimeSpan PausedMusicStays = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan WeatherTime = TimeSpan.FromMinutes(15), WeatherRetryTime = TimeSpan.FromSeconds(30);
 
@@ -71,11 +73,13 @@ public partial class MainWindow : Window
 
         Notch.ControlsPage.WifiSwitched += on => _ = SwitchRadioAsync(RadioKind.WiFi, on);
         Notch.ControlsPage.BluetoothSwitched += on => _ = SwitchRadioAsync(RadioKind.Bluetooth, on);
-        Notch.ControlsPage.KeepAwakeSwitched += on => { _keepAwake.On = on; ShowControls(); };
+        Notch.ControlsPage.KeepAwakeSwitched += on => { _keepAwake.On = _awakeIsNews = on; ShowControls(); };
         Notch.ControlsPage.BatterySaverSwitched += on => _ = SwitchSaverAsync(on);
 
         Notch.SystemPage.VolumeChanged += v => { _audio.Muted = false; _audio.Volume = v; };
         Notch.SystemPage.MuteToggled += () => { _audio.Muted = !_audio.Muted; Notch.SystemPage.ShowVolume(_audio.Volume, _audio.Muted); };
+        _audio.VolumeChanged += (level, muted) => Dispatcher.BeginInvoke(() => Say(_news.Volume(level, muted, DateTime.UtcNow)));
+        _audio.OutputChanged += () => Dispatcher.BeginInvoke(() => _ = OnOutputChangedAsync());
         Notch.SystemPage.BrightnessChanged += v => _brightness.Set((int)Math.Round(v * 100));
 
         Notch.WeatherPage.ChooseCity += () => OpenSettings().FocusCity();
@@ -98,6 +102,7 @@ public partial class MainWindow : Window
         ShowTrack(); // nothing is playing yet, but there may be a player to open
         _rounds.Every(TimeSpan.FromSeconds(1), OnTick);
         if (_settings.FirstRun) Welcome();
+        await OnOutputChangedAsync(); // from here on Windows tells when the volume changes
         _ = _brightness.RefreshAsync();
         _ = ShowRadiosAsync();
         _rounds.Every(TimeSpan.FromSeconds(3), () => { if (Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Controls) _ = ShowRadiosAsync(); });
@@ -222,7 +227,10 @@ public partial class MainWindow : Window
     private bool _shown = true;
 
     private bool AutoHidden => _settings.AutoHide && _front != Front.Normal && !_forceShow;
-    private bool ShouldShow => !_hidden && !_aside && (!AutoHidden || Notch.Mode != NotchMode.Closed);
+    private bool ShouldShow => !_hidden && !_aside && (!AutoHidden || Notch.Mode != NotchMode.Closed || Notch.Saying != null);
+
+    /// <summary>A film or a game: nothing may come up over it by itself.</summary>
+    private bool Undisturbed => _front == Front.Fullscreen && _settings.AutoHide && !_forceShow;
 
     private void ToggleHidden()
     {
@@ -231,6 +239,7 @@ public partial class MainWindow : Window
             _hidden = true;
             _forceShow = false;
             Notch.GoTo(NotchMode.Closed);
+            Notch.Say(null);
         }
         else ShowAnyway();
         ApplyVisibility();
@@ -320,6 +329,7 @@ public partial class MainWindow : Window
 
     private void PollPointer()
     {
+        EndMessage();
         if (_hidden || !NativeMethods.GetCursorPos(out var cursor) || PresentationSource.FromVisual(Notch) == null)
         {
             Notch.Touched = false;
@@ -432,6 +442,11 @@ public partial class MainWindow : Window
             if (Notch.Tab == NotchTab.Files) _ = Notch.FilesPage.RemoveMissingAsync();
             ShowTab();
         }
+        if (Notch.Mode == NotchMode.Closed && _awakeIsNews)
+        {
+            _awakeIsNews = false;
+            Say(Message.KeepAwake("on"));
+        }
         ApplyVisibility();
         UpdateBeat();
     }
@@ -473,7 +488,7 @@ public partial class MainWindow : Window
         _saver.Follow(_stats);
         Notch.ShowTime(DateTime.Now);
         Notch.ShowProcessor(_stats.CpuPercent);
-        ShowBattery();
+        ShowPower();
         if (_pausedSince is { } since && DateTime.UtcNow - since > PausedMusicStays) ShowTrack(); // it leaves the pill
         if (Notch.Mode == NotchMode.Open) ShowTab();
         ChooseRenderer();
@@ -506,6 +521,12 @@ public partial class MainWindow : Window
     private bool HasBattery => _stats.BatteryPercent >= 0;
 
     private void ShowBattery() => Notch.ShowBattery(_stats.BatteryPercent, _stats.Charging, _saver.On == true);
+
+    private void ShowPower()
+    {
+        ShowBattery();
+        Say(_news.Power(_stats, DateTime.UtcNow));
+    }
 
     private void ShowControls() => Notch.ShowControls(
         SwitchState.Of(_radios.Wifi, _radios.Networks.Take(1).ToList()),
@@ -633,6 +654,8 @@ public partial class MainWindow : Window
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
+        // The charger, for example. A second would be long to wait for it
+        if (e.Mode == PowerModes.StatusChange) Dispatcher.BeginInvoke(() => { _stats.UpdatePower(); ShowPower(); });
         if (e.Mode != PowerModes.Resume) return;
         Dispatcher.BeginInvoke(() =>
         {
@@ -662,6 +685,46 @@ public partial class MainWindow : Window
         });
     }
 
+    // ---- Short messages ----
+
+    private readonly News _news = new();
+    private DateTime _messageUntil;
+    private bool _awakeIsNews;
+
+    /// <param name="message">Null when there is nothing to say.</param>
+    private void Say(Message? message)
+    {
+        if (message == null || !_settings.Messages || _hidden || _locked || Undisturbed || Notch.Mode != NotchMode.Closed) return;
+        Notch.Say(message);
+        _messageUntil = DateTime.UtcNow + MessageTime;
+        ApplyVisibility();
+        UpdateBeat();
+    }
+
+    private void EndMessage()
+    {
+        if (Notch.Saying == null || DateTime.UtcNow < _messageUntil) return;
+        Notch.Say(null);
+        ApplyVisibility();
+        UpdateBeat();
+    }
+
+    private async Task OnOutputChangedAsync()
+    {
+        var output = _audio.CurrentOutput;
+        bool headphones = _news.Output(output, DateTime.UtcNow);
+        _news.Volume(_audio.Volume, _audio.Muted, DateTime.UtcNow);
+        if (!headphones) return;
+
+        string name = (await Headphones.FindAsync(output!.Container))?.Name ?? "";
+        var message = Message.Headphones(name, percent: null);
+        Say(message);
+        if (name.Length == 0) return; // they have a cable, and no battery to ask for
+        await Task.Delay(HeadphonesSettle);
+        // By now they have told Windows how full they are. Before, it still has the number from last time
+        if (await Headphones.FindAsync(output.Container) is { Percent: { } percent } && Notch.Saying == message) Say(Message.Headphones(name, percent));
+    }
+
     // ---- Notifications ----
 
     private List<NotifItem> _shownNotifs = new();
@@ -679,8 +742,7 @@ public partial class MainWindow : Window
         if (found.fresh.Count == 0) return;
 
         if (Notch.Has(NotchTab.Notifications) && !(Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Notifications)) ShowUnread(_unread + found.fresh.Count);
-        bool disturbs = _front == Front.Fullscreen && _settings.AutoHide && !_forceShow;
-        if (!_settings.Banners || _hidden || disturbs || Notch.Mode == NotchMode.Open || Notch.Banner.Pressed) return;
+        if (!_settings.Banners || _hidden || Undisturbed || Notch.Mode == NotchMode.Open || Notch.Banner.Pressed) return;
         _bannerItem = found.fresh.MaxBy(n => n.Time);
         ShowBanner(_bannerItem!, canRemove: true, BannerTime);
     }

@@ -319,6 +319,121 @@ public class NotchViewTests(WpfThread wpf)
         AssertSize(before.Size, notch);
     });
 
+    public static TheoryData<string> Messages() => new() { "power", "headphones", "volume", "muted", "awake", "long" };
+
+    private static Message MessageAbout(string what) => what switch
+    {
+        "power" => Message.Power(82, charging: true, saver: false),
+        "headphones" => Message.Headphones("Headphones", 80),
+        "volume" => Message.Volume(1, muted: false),
+        "muted" => Message.Volume(0.5, muted: true),
+        "awake" => Message.KeepAwake("until 11:24 PM"),
+        _ => Message.Headphones("The headphones with a really very long name", 100),
+    };
+
+    [Theory]
+    [MemberData(nameof(Messages))]
+    public void The_closed_notch_says_something_and_then_is_as_before(string what) => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(82, charging: false);
+        notch.ShowWeather(Weather(), fahrenheit: false);
+        notch.ShowTrack(Song, inPill: true);
+        notch.ShowUnread(2);
+        LayOut(notch);
+        var before = AssertNothingOverlaps(notch, "before");
+
+        notch.Say(MessageAbout(what));
+        LayOut(notch);
+        AssertSize(new Size(310, 38), notch);
+        Assert.Equal(new Size(310, 38), notch.Pill.Size); // resting the mouse anywhere on it opens the notch
+        Assert.Equal(new[] { "MessageMark" }, AssertNothingOverlaps(notch, what));
+        Assert.False(notch.PillShowsMusic);
+        // Everything in it is one after the other and none is cut off
+        var parts = Descendants(notch.MessageMark).Where(e => e.IsVisible || e.Visibility == Visibility.Visible)
+            .Where(e => e is TextBlock { Text.Length: > 0 } or BatteryIcon or Ring || e == notch.MessageMark.Bar)
+            .Where(e => VisualTreeHelper.GetParent(e) is not UIElement { Visibility: not Visibility.Visible } && e.ActualWidth > 0)
+            .Select(e => (e, Box: e.TransformToAncestor(notch).TransformBounds(new Rect(e.RenderSize)))).OrderBy(x => x.Box.Left).ToList();
+        Assert.True(parts.Count >= 3, $"{parts.Count}");
+        for (int i = 1; i < parts.Count; i++) Assert.True(parts[i].Box.Left >= parts[i - 1].Box.Right + 8, $"{what}: {parts[i - 1].Box} {parts[i].Box}");
+        Assert.Equal(notch.Outline.Left + 15, parts[0].Box.Left, tolerance: 1);
+        Assert.Equal(notch.Outline.Right - 15, parts[^1].Box.Right, tolerance: 1);
+
+        notch.Say(null);
+        LayOut(notch);
+        AssertSize(NotchView.ClosedSize, notch);
+        Assert.Equal(before, AssertNothingOverlaps(notch, "after"));
+    });
+
+    private static IEnumerable<FrameworkElement> Descendants(DependencyObject of)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(of); i++)
+        {
+            var child = VisualTreeHelper.GetChild(of, i);
+            if (child is FrameworkElement e) yield return e;
+            foreach (var further in Descendants(child)) yield return further;
+        }
+    }
+
+    [Fact]
+    public void Only_the_closed_notch_says_something() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.Say(MessageAbout("volume"));
+        notch.GoTo(NotchMode.Open); // someone rests the mouse on it
+        LayOut(notch);
+        Assert.Null(notch.Saying);
+        Assert.Equal(Visibility.Hidden, notch.MessageMark.Visibility);
+        AssertSize(NotchView.OpenSize, notch);
+
+        notch.Say(MessageAbout("volume"));
+        Assert.Null(notch.Saying);
+        notch.ShowBanner(News("Text"));
+        notch.Say(MessageAbout("volume"));
+        Assert.Equal((null, NotchMode.Banner), (notch.Saying, notch.Mode));
+
+        notch.GoTo(NotchMode.Closed);
+        LayOut(notch);
+        AssertSize(NotchView.ClosedSize, notch);
+    });
+
+    [Fact]
+    public void A_wide_closed_notch_does_not_get_narrower_for_a_message() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(82, charging: false);
+        notch.ShowWeather(Weather(-28.4), fahrenheit: false);
+        notch.ShowInPill(Enum.GetValues<PillMark>());
+        notch.ShowProcessor(100);
+        notch.ShowUnread(3);
+        LayOut(notch);
+        double width = notch.Pill.Width;
+        notch.Say(MessageAbout("volume"));
+        notch.ShowTime(new DateTime(2026, 12, 30, 9, 42, 0)); // the marks change while nobody sees them
+        LayOut(notch);
+        Assert.Equal(Math.Max(310, width), notch.Outline.Width, tolerance: 0.5);
+        notch.Say(null);
+        LayOut(notch);
+        Assert.Equal(width, notch.Outline.Width, tolerance: 0.5);
+    });
+
+    [Fact]
+    public void The_bar_moves_from_step_to_step_but_starts_where_it_is() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        double Filled() => notch.MessageMark.Filled.Width / notch.MessageMark.Bar.Width;
+
+        notch.Say(Message.Volume(0.6, false));
+        notch.Motion.Step(1.0 / 60);
+        Assert.Equal(0.6, Filled(), tolerance: 0.001);
+
+        notch.Say(Message.Volume(0.8, false));
+        notch.Motion.Step(1.0 / 60);
+        Assert.InRange(Filled(), 0.601, 0.799);
+        notch.Motion.Finish();
+        Assert.Equal(0.8, Filled(), tolerance: 0.001);
+    });
+
     [Fact]
     public void A_touchpad_does_not_race_through_the_months() => wpf.Run(() =>
     {

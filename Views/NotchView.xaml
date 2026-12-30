@@ -61,6 +61,7 @@
             </Grid>
 
             <v:BannerView x:Name="Banner"/>
+            <v:MessageView x:Name="MessageMark" Visibility="Hidden"/>
 
             <Grid x:Name="Tabs" Width="294" Height="30">
                 <Border Width="38" Height="28" CornerRadius="14" Background="{DynamicResource Groove}" HorizontalAlignment="Left" Margin="2,0,0,0">

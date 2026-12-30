@@ -39,6 +39,7 @@ public partial class SettingsWindow : Window
         AutoStartSwitch.IsChecked = settings.AutoStart;
         AutoHideSwitch.IsChecked = settings.AutoHide;
         BannersSwitch.IsChecked = settings.Banners;
+        MessagesSwitch.IsChecked = settings.Messages;
         MusicSwitch.IsChecked = settings.MusicInPill;
         (fahrenheit ? FahrenheitButton : CelsiusButton).IsChecked = true;
         var theme = Themes.Children.Cast<RadioButton>().First(b => NameOf(b) == Choices.ThemeOf(settings).ToString());
@@ -96,6 +97,12 @@ public partial class SettingsWindow : Window
     {
         bool on = BannersSwitch.IsChecked == true;
         _change(s => s.Banners = on);
+    }
+
+    private void Messages_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = MessagesSwitch.IsChecked == true;
+        _change(s => s.Messages = on);
     }
 
     private void Music_Click(object sender, RoutedEventArgs e)

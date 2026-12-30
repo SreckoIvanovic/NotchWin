@@ -42,13 +42,14 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void Saved_settings_are_read_back()
     {
-        new Settings { AutoStart = false, AutoHide = false, Banners = false, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30, Theme = "Light", Tabs = new[] { "Files", "Music" }, HiddenTabs = new[] { "System" }, ClosedNotch = new[] { "Clock", "Date" } }.Save(FilePath);
+        new Settings { AutoStart = false, AutoHide = false, Banners = false, Messages = false, MusicInPill = false, Fahrenheit = true, City = "Čačak", LastPlayer = "Chrome", SaverLevel = 30, Theme = "Light", Tabs = new[] { "Files", "Music" }, HiddenTabs = new[] { "System" }, ClosedNotch = new[] { "Clock", "Date" } }.Save(FilePath);
 
         var s = Settings.Load(FilePath);
 
         Assert.False(s.AutoStart);
         Assert.False(s.AutoHide);
         Assert.False(s.Banners);
+        Assert.False(s.Messages);
         Assert.False(s.MusicInPill);
         Assert.True(s.Fahrenheit);
         Assert.Equal("Čačak", s.City);

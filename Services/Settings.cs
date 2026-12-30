@@ -15,6 +15,9 @@ public sealed class Settings
     /// <summary>Notifications drop out of the notch when they arrive.</summary>
     public bool Banners { get; set; } = true;
 
+    /// <summary>The closed notch says something short now and then, see <see cref="NotchWin.Message"/>.</summary>
+    public bool Messages { get; set; } = true;
+
     /// <summary>The pill shows the cover and an equalizer while something is playing.</summary>
     public bool MusicInPill { get; set; } = true;
 

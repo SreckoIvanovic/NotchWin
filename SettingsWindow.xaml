@@ -309,6 +309,14 @@
                     <Border Style="{StaticResource Line}"/>
                     <CheckBox x:Name="BannersSwitch" Style="{StaticResource Switch}" Content="Show new notifications" Click="Banners_Click"/>
                     <Border Style="{StaticResource Line}"/>
+                    <CheckBox x:Name="MessagesSwitch" Style="{StaticResource Switch}" Click="Messages_Click"
+                              AutomationProperties.Name="Show short messages">
+                        <StackPanel>
+                            <TextBlock Text="Show short messages"/>
+                            <TextBlock Text="When you plug in, connect headphones or change the volume." Style="{StaticResource Hint}"/>
+                        </StackPanel>
+                    </CheckBox>
+                    <Border Style="{StaticResource Line}"/>
                     <CheckBox x:Name="MusicSwitch" Style="{StaticResource Switch}" Click="Music_Click"
                               AutomationProperties.Name="Show what is playing in the closed notch">
                         <StackPanel>

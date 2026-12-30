@@ -48,10 +48,16 @@ public sealed class SystemStats
         if (NativeMethods.GlobalMemoryStatusEx(ref mem))
             SetMemory(mem.ullTotalPhys - mem.ullAvailPhys, mem.ullTotalPhys);
 
-        if (NativeMethods.GetSystemPowerStatus(out var p)) SetPower(p);
+        UpdatePower();
         if (BatteryPercent >= 0 && !PluggedIn && NativeMethods.CallNtPowerInformation(NativeMethods.SystemBatteryState, 0, 0,
                 out var b, Marshal.SizeOf<NativeMethods.SYSTEM_BATTERY_STATE>()) == 0)
             SetUse(b.RemainingCapacity, b.Rate);
+    }
+
+    /// <summary>Only the battery and the charger, for the moment that one is plugged in.</summary>
+    public void UpdatePower()
+    {
+        if (NativeMethods.GetSystemPowerStatus(out var p)) SetPower(p);
     }
 
     internal void AddCpu(int percent)

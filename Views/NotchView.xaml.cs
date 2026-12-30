@@ -21,11 +21,12 @@ internal sealed partial class NotchView : UserControl
     /// <summary>The closed notch gets wider than this when it has more to show.</summary>
     public static readonly Size ClosedSize = new(244, 34);
     public static readonly Size OpenSize = new(580, 214);
+    private static readonly Size MessageSize = new(310, 38);
     private const double BannerWidth = 420, Inset = 20, PillInset = 13, HeaderCenter = 23, ContentTop = 48, TabWidth = 42;
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
-    private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
+    private readonly Spring _width, _height, _open, _banner, _said, _level, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
     private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _equalizer, _dot;
     private readonly Page[] _pages;
     private readonly RadioButton[] _tabButtons;
@@ -54,6 +55,8 @@ internal sealed partial class NotchView : UserControl
         _height = Motion.Add(ClosedSize.Height);
         _open = Motion.Add(0, 0.004, stiffness: 240, damping: 28);
         _banner = Motion.Add(0, 0.004, stiffness: 300, damping: 34);
+        _said = Motion.Add(0, 0.004, stiffness: 300, damping: 34);
+        _level = Motion.Add(0, 0.002, stiffness: 420, damping: 42);
         _tabX = Motion.Add(0, stiffness: 400, damping: 32);
         _coverSide = Motion.Add(CoverArt.Small, stiffness: 270, damping: 27);
         _coverBlend = Motion.Add(1, 0.004, stiffness: 120, damping: 22);
@@ -116,27 +119,53 @@ internal sealed partial class NotchView : UserControl
         }
     }
 
-    /// <summary>Where the mouse finds the closed notch, however it moves at the moment.</summary>
-    public Rect Pill => new((Width - _pillWidth) / 2, 0, _pillWidth, ClosedSize.Height);
+    /// <summary>What the closed notch says at the moment.</summary>
+    public Message? Saying { get; private set; }
 
-    private Size PillSize => _touched ? new(_pillWidth + 12, ClosedSize.Height + 3) : new(_pillWidth, ClosedSize.Height);
+    /// <summary>
+    /// The closed notch gets a little larger and says something in place of what it shows otherwise. Null when it has said it
+    /// long enough. Only the closed notch does it: a banner is more important, and who has it open is busy with something.
+    /// </summary>
+    public void Say(Message? message)
+    {
+        if (Mode != NotchMode.Closed || message == Saying) return;
+        bool another = message?.Title != Saying?.Title;
+        Saying = message;
+        if (message != null)
+        {
+            MessageMark.Show(message);
+            MessageMark.Width = RestingSize.Width;
+            _level.Target = message.Bar ?? message.Ring ?? 0;
+            if (another) _level.Snap(); // the next step of the same thing moves there
+        }
+        GoTo(NotchMode.Closed);
+    }
+
+    /// <summary>Where the mouse finds the closed notch, however it moves at the moment.</summary>
+    public Rect Pill => new((Width - RestingSize.Width) / 2, 0, RestingSize.Width, RestingSize.Height);
+
+    private Size RestingSize => Saying == null ? new(_pillWidth, ClosedSize.Height) : new(Math.Max(_pillWidth, MessageSize.Width), MessageSize.Height);
+
+    private Size PillSize => _touched ? new(RestingSize.Width + 12, RestingSize.Height + 3) : RestingSize;
 
     private bool InPill(PillMark mark) => Choices.IsInPill(_pillMarks, mark, _hasBattery);
 
     /// <summary>Music gives way to an almost empty battery, which is the more urgent news.</summary>
-    public bool PillShowsMusic => _musicInPill && _track.HasTrack && !(_batteryLow && InPill(PillMark.Battery));
+    public bool PillShowsMusic => Saying == null && _musicInPill && _track.HasTrack && !(_batteryLow && InPill(PillMark.Battery));
 
     public void GoTo(NotchMode mode)
     {
         bool changed = mode != Mode;
         Mode = mode;
         if (changed) _touched = false;
+        if (mode != NotchMode.Closed) Saying = null;
         // It opens sideways first and with a little swing. Closing has none: the pill would get thinner than it is
-        bool opening = mode != NotchMode.Closed || _touched;
+        bool opening = mode != NotchMode.Closed || _touched || Saying != null;
         (_width.Stiffness, _width.Damping) = opening ? (300, 27.5) : (330, 36);
         (_height.Stiffness, _height.Damping) = opening ? (230, 24) : (330, 36);
         _open.Target = mode == NotchMode.Open ? 1 : 0;
         _banner.Target = mode == NotchMode.Banner ? 1 : 0;
+        _said.Target = Saying != null ? 1 : 0;
 
         Pages.IsHitTestVisible = Tabs.IsHitTestVisible = mode == NotchMode.Open;
         Banner.IsHitTestVisible = mode == NotchMode.Banner;
@@ -359,7 +388,7 @@ internal sealed partial class NotchView : UserControl
     /// </summary>
     private void Place()
     {
-        bool open = Mode == NotchMode.Open, closed = Mode == NotchMode.Closed, music = PillShowsMusic;
+        bool open = Mode == NotchMode.Open, closed = Mode == NotchMode.Closed && Saying == null, music = PillShowsMusic;
         double height = open ? 2 * HeaderCenter : PillSize.Height, middle = height / 2, edge = open ? Inset : PillInset;
         Size Measured(UIElement e)
         {
@@ -471,9 +500,9 @@ internal sealed partial class NotchView : UserControl
         double Snap(double v) => snap?.Invoke(v) ?? v;
 
         double w = Snap(Math.Max(80, _width.Value)), h = Snap(Math.Max(24, _height.Value)), left = Snap((Width - w) / 2);
-        double grown = Math.Clamp((h - ClosedSize.Height) / (OpenSize.Height - ClosedSize.Height), 0, 1);
+        double grown = Math.Clamp((h - ClosedSize.Height) / (OpenSize.Height - ClosedSize.Height), 0, 1), said = Math.Clamp(_said.Value, 0, 1);
         Outline = new Rect(left, 0, w, h);
-        var outline = NotchShape.Create(left, w, h, corner: 15 + 19 * grown, ear: 7 + 5 * grown);
+        var outline = NotchShape.Create(left, w, h, corner: 15 + 19 * grown + 1.6 * said, ear: 7 + 5 * grown);
         Body.Data = Rim.Data = outline;
         var body = _bodyFrom.Toward(_look.Body, _dye.Value);
         if (body != _body) Body.Fill = (_body = body).Brush();
@@ -491,6 +520,10 @@ internal sealed partial class NotchView : UserControl
         // While it is pushed up it leaves through the top
         double pushed = Mode == NotchMode.Banner && Banner.Pressed ? Math.Min(0, h - _bannerHeight) : 0;
         Banner.RenderTransform = new TranslateTransform(Snap(left + (w - BannerWidth) / 2), pushed);
+
+        Show(MessageMark, Math.Clamp((said - 0.6) / 0.35, 0, 1)); // once what it takes the place of is gone
+        MessageMark.RenderTransform = new TranslateTransform(Snap(left + (w - MessageMark.Width) / 2), Snap((h - MessageMark.Height) / 2));
+        MessageMark.Level = _level.Value;
 
         foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _equalizer, _dot }) g.Apply(left, w, open, snap);
         double tabs = Snap(left + (w - Tabs.Width) / 2);

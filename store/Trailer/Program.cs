@@ -117,6 +117,19 @@ internal static class Stills
             Shot("pill-with-" + name, pill);
         }
 
+        foreach (var (name, message) in new (string, Message)[]
+        {
+            ("charging", Message.Power(Demo.Percent, charging: true, saver: false)), ("plugged-in", Message.Power(80, charging: false, saver: false)), ("charged", Message.Power(100, charging: false, saver: false)),
+            ("headphones", Message.Headphones("Headphones", 80)), ("headphones-low", Message.Headphones("Headphones", 12)), ("headphones-cable", Message.Headphones("", null)),
+            ("volume", Message.Volume(0.62, muted: false)), ("volume-full", Message.Volume(1, muted: false)), ("volume-off", Message.Volume(0.62, muted: true)),
+            ("awake", Message.KeepAwake("until 11:24")),
+        })
+        {
+            var saying = Demo.Notch();
+            saying.Say(message);
+            Shot("message-" + name, saying);
+        }
+
         Shot("music", Playing());
         var second = Playing();
         second.ShowTrack(Demo.Tracks[1] with { Repeat = RepeatMode.One, Shuffle = false }, true);
@@ -231,6 +244,13 @@ internal static class Stills
         moving.Motion.Finish();
         moving.ShowControls(SwitchState.Of(false), new SwitchState(true, "Headphones"), SwitchState.Of(true), SwitchState.Of(true));
         Film("switching", moving, 16, 2);
+        var talking = Playing(mode: NotchMode.Closed);
+        talking.Motion.Finish();
+        talking.Say(Message.Volume(0.4, muted: false));
+        Film("message-in", talking, 24, 3);
+        talking.Motion.Finish();
+        talking.Say(null);
+        Film("message-out", talking, 24, 3);
         var touched = Demo.Notch();
         touched.Touched = true;
         Shot("pill-touched", touched);

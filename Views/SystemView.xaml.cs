@@ -60,8 +60,11 @@ internal sealed partial class SystemView : UserControl
         ShowVolumeIcon();
     }
 
-    private void ShowVolumeIcon() =>
-        Volume.Icon = Volume.Off ? "\uE74F" : Volume.Value switch { <= 0 => "\uE992", < 0.34 => "\uE993", < 0.67 => "\uE994", _ => "\uE995" };
+    private void ShowVolumeIcon() => Volume.Icon = VolumeIcon(Volume.Value, Volume.Off);
+
+    /// <param name="level">0 to 1.</param>
+    internal static string VolumeIcon(double level, bool muted) =>
+        muted ? "\uE74F" : level switch { <= 0 => "\uE992", < 0.34 => "\uE993", < 0.67 => "\uE994", _ => "\uE995" };
 
     /// <param name="percent">Null hides it, for displays whose brightness can't be changed from here.</param>
     public void ShowBrightness(int? percent)

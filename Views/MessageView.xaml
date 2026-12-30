@@ -1,0 +1,19 @@
+<!-- What the closed notch says for a moment: the name of something on the left, and how it is on the right -->
+<UserControl x:Class="NotchWin.Views.MessageView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:NotchWin.Controls"
+             Width="310" Height="38" IsHitTestVisible="False">
+    <DockPanel Margin="15,0">
+        <c:BatteryIcon x:Name="Battery" VerticalAlignment="Center" Margin="0,0,9,0"/>
+        <TextBlock x:Name="IconText" FontFamily="{StaticResource Icons}" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+        <c:Ring x:Name="Ring" DockPanel.Dock="Right" Width="19" Height="19" VerticalAlignment="Center" Margin="9,0,0,0"/>
+        <TextBlock x:Name="ValueText" DockPanel.Dock="Right" Style="{StaticResource Strong}" FontSize="13.5" VerticalAlignment="Center" TextAlignment="Right"/>
+        <!-- With 100 % the number gets wider, and the bar shorter instead of moving to the left -->
+        <Grid x:Name="Bar" DockPanel.Dock="Right" Height="6" VerticalAlignment="Center" Margin="0,0,9,0">
+            <Border Background="{DynamicResource Track}" CornerRadius="3"/>
+            <Border x:Name="Filled" CornerRadius="3" HorizontalAlignment="Left"/>
+        </Grid>
+        <TextBlock x:Name="TitleText" Style="{StaticResource Strong}" FontSize="13.5" VerticalAlignment="Center" Margin="0,0,9,0"/>
+    </DockPanel>
+</UserControl>

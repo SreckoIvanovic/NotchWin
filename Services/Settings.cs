@@ -21,6 +21,11 @@ public sealed class Settings
     /// <summary>What the notch looks like, by the name of a <see cref="NotchWin.Theme"/>.</summary>
     public string Theme { get; set; } = nameof(NotchWin.Theme.Black);
 
+    /// <summary>The tabs from left to right. One that isn't here comes after them, so nobody misses a new one.</summary>
+    public string[]? Tabs { get; set; }
+
+    public string[]? HiddenTabs { get; set; }
+
     public string City { get; set; } = "";
 
     /// <summary>

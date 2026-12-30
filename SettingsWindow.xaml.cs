@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using NotchWin.Controls;
@@ -23,6 +24,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _change = change;
         _setCity = setCity;
+        TabTiles.Reordered += () => _change(s => s.Tabs = TabTiles.Order.Select(NameOf).ToArray());
         VersionText.Text = "NotchWin " + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
         CityBox.Text = settings.City;
         MaxHeight = SystemParameters.WorkArea.Height; // on a small display it scrolls
@@ -37,10 +39,17 @@ public partial class SettingsWindow : Window
         BannersSwitch.IsChecked = settings.Banners;
         MusicSwitch.IsChecked = settings.MusicInPill;
         (fahrenheit ? FahrenheitButton : CelsiusButton).IsChecked = true;
-        var theme = Themes.Children.Cast<RadioButton>().First(b => (string)b.Tag == Choices.ThemeOf(settings).ToString());
+        var theme = Themes.Children.Cast<RadioButton>().First(b => NameOf(b) == Choices.ThemeOf(settings).ToString());
         theme.IsChecked = true;
         ThemeName.Text = AutomationProperties.GetName(theme);
+        var tiles = TabTiles.Children.Cast<ToggleButton>().ToDictionary(NameOf);
+        TabTiles.Order = Choices.TabOrder(settings).Select(tab => tiles[tab.ToString()]).ToList();
+        var shown = Choices.ShownTabs(settings);
+        foreach (var (name, tile) in tiles) tile.IsChecked = shown.Any(tab => tab.ToString() == name);
     }
+
+    /// <summary>The name of a choice in the settings file.</summary>
+    private static string NameOf(UIElement choice) => (string)((FrameworkElement)choice).Tag;
 
     /// <summary>The theme with the color of Windows looks like it here, too.</summary>
     internal void ShowAccent(Color accent) => AccentSwatch.Background = Ink.Of(Fill.Blend(Colors.Black, accent, 0.67));
@@ -88,8 +97,15 @@ public partial class SettingsWindow : Window
 
     private void Theme_Click(object sender, RoutedEventArgs e)
     {
-        var theme = (string)((RadioButton)sender).Tag;
+        var theme = NameOf((RadioButton)sender);
         _change(s => s.Theme = theme);
+    }
+
+    private void Tab_Click(object sender, RoutedEventArgs e)
+    {
+        var hidden = TabTiles.Children.Cast<ToggleButton>().Where(t => t.IsChecked != true).ToList();
+        if (hidden.Count == TabTiles.Children.Count) ((ToggleButton)sender).IsChecked = true; // the last one stays
+        else _change(s => s.HiddenTabs = hidden.Select(NameOf).ToArray());
     }
 
     private void Unit_Click(object sender, RoutedEventArgs e)

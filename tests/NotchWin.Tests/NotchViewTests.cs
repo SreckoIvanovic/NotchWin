@@ -111,6 +111,56 @@ public class NotchViewTests(WpfThread wpf)
         Assert.DoesNotContain(notch.Pages.Children.Cast<UIElement>(), p => p.Visibility == Visibility.Visible);
     });
 
+    private static string Shown(NotchView notch) =>
+        string.Join(' ', notch.TabButtons.Children.Cast<RadioButton>().Select(b => AutomationProperties.GetName(b) + (b.IsChecked == true ? "*" : "")));
+
+    [Fact]
+    public void There_are_only_the_tabs_that_people_want_and_in_their_order() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.GoTo(NotchMode.Open);
+        Assert.Equal("Music* Controls Files System Calendar Weather Notifications", Shown(notch));
+
+        notch.ShowTabs(new[] { NotchTab.Weather, NotchTab.Music, NotchTab.Calendar });
+        LayOut(notch);
+        Assert.Equal("Weather Music* Calendar", Shown(notch));
+        Assert.Equal(NotchTab.Music, notch.Tab);
+        Assert.Equal(notch.Width / 2, notch.Tabs.TransformToAncestor(notch).TransformBounds(new Rect(notch.Tabs.RenderSize)) is var r ? r.Left + r.Width / 2 : 0, tolerance: 1);
+        Assert.Equal(42, notch.TabIndicator.X);
+
+        notch.SelectTab(NotchTab.Files);
+        Assert.Equal(NotchTab.Music, notch.Tab);
+        Assert.False(notch.Has(NotchTab.Files));
+
+        // The one that is open goes away
+        notch.ShowTabs(new[] { NotchTab.Calendar, NotchTab.Weather });
+        LayOut(notch);
+        Assert.Equal((NotchTab.Calendar, "Calendar* Weather", 0.0), (notch.Tab, Shown(notch), notch.TabIndicator.X));
+        Assert.Equal(Visibility.Visible, notch.CalendarPage.Visibility);
+        Assert.Equal(Visibility.Hidden, notch.MusicPage.Visibility);
+
+        notch.ShowTabs(AllTabs);
+        Assert.Equal("Music Controls Files System Calendar* Weather Notifications", Shown(notch));
+    });
+
+    [Fact]
+    public void The_wheel_goes_through_the_tabs_in_their_order() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowTabs(new[] { NotchTab.System, NotchTab.Music, NotchTab.Controls });
+        notch.GoTo(NotchMode.Open);
+        NotchTab Turn(int delta)
+        {
+            notch.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+            return notch.Tab;
+        }
+
+        Assert.Equal(NotchTab.Controls, Turn(-120));
+        Assert.Equal(NotchTab.Controls, Turn(-120)); // it stops at the end
+        Assert.Equal(NotchTab.Music, Turn(120));
+        Assert.Equal(NotchTab.System, Turn(240));
+    });
+
     [Fact]
     public void A_banner_is_as_high_as_its_text() => wpf.Run(() =>
     {

@@ -171,7 +171,17 @@ internal static class Stills
         notifs.ShowUnread(3);
         Shot("notifications-denied", notifs);
 
+        var few = Playing(NotchTab.System);
+        few.ShowTabs(new[] { NotchTab.System, NotchTab.Music, NotchTab.Weather, NotchTab.Calendar });
+        Shot("tabs-few", few);
+        few.ShowTabs(new[] { NotchTab.Music });
+        Shot("tabs-one", few);
+
         Save(Render(Settings(new Settings { City = "Vienna" }), 2), Path.Combine(folder, "settings.png"));
+        Save(Render(Settings(new Settings
+        {
+            Theme = "Cover", AutoHide = false, Tabs = new[] { "Controls", "Music", "Calendar", "Weather" }, HiddenTabs = new[] { "Files", "Notifications" },
+        }), 2), Path.Combine(folder, "settings-changed.png"));
 
         var banner = Demo.Notch();
         banner.ShowBanner(Demo.Notifications()[0]);

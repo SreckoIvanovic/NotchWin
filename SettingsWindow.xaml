@@ -1,6 +1,7 @@
 <Window x:Class="NotchWin.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:NotchWin.Controls"
         Title="NotchWin Settings" Width="486" SizeToContent="Height"
         ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
         Icon="Assets/NotchWin.ico"
@@ -112,6 +113,43 @@
             </Setter>
         </Style>
 
+        <Style x:Key="TabTile" TargetType="ToggleButton">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="#6E6E77"/>
+            <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bg" Background="#18181B" BorderBrush="#3A3A40" BorderThickness="1" CornerRadius="12">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="BorderBrush" Value="#55555D"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#34343A"/>
+                                <Setter TargetName="bg" Property="BorderBrush" Value="#34343A"/>
+                                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="bg" Property="Background" Value="#404047"/>
+                                <Setter TargetName="bg" Property="BorderBrush" Value="#404047"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="ApplyButton" TargetType="Button">
             <Setter Property="Foreground" Value="Black"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -188,6 +226,25 @@
                             </RadioButton.Background>
                         </RadioButton>
                     </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Group}" Padding="16,12,16,14">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="Tabs"/>
+                        <TextBlock Text="Click to show or hide one, drag to move it." Style="{StaticResource Hint}" Margin="0"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <c:TilePicker x:Name="TabTiles" HorizontalAlignment="Left" Margin="0,9,0,0">
+                        <ToggleButton Style="{StaticResource TabTile}" Tag="Music" Content="&#xE8D6;" AutomationProperties.Name="Music" Click="Tab_Click"/>
+                        <ToggleButton Style="{StaticResource TabTile}" Tag="Controls" Content="&#xE9E9;" AutomationProperties.Name="Controls" Click="Tab_Click"/>
+                        <ToggleButton Style="{StaticResource TabTile}" Tag="Files" Content="&#xE8B7;" AutomationProperties.Name="Files" Click="Tab_Click"/>
+                        <ToggleButton Style="{StaticResource TabTile}" Tag="System" Content="&#xE9D9;" AutomationProperties.Name="System" Click="Tab_Click"/>
+                        <ToggleButton Style="{StaticResource TabTile}" Tag="Calendar" Content="&#xE787;" AutomationProperties.Name="Calendar" Click="Tab_Click"/>
+                        <ToggleButton Style="{StaticResource TabTile}" Tag="Weather" Content="&#xE753;" AutomationProperties.Name="Weather" Click="Tab_Click"/>
+                        <ToggleButton Style="{StaticResource TabTile}" Tag="Notifications" Content="&#xEA8F;" AutomationProperties.Name="Notifications" Click="Tab_Click"/>
+                    </c:TilePicker>
                 </StackPanel>
             </Border>
 

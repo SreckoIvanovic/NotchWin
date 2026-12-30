@@ -24,6 +24,7 @@ internal sealed partial class NotchView : UserControl
     private readonly Spring _width, _height, _open, _banner, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
     private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _equalizer, _dot;
     private readonly Page[] _pages;
+    private readonly RadioButton[] _tabButtons;
     private readonly (SwitchTile Tile, Spring Lit)[] _switches;
 
     private Theme _theme;
@@ -31,6 +32,7 @@ internal sealed partial class NotchView : UserControl
     private Look _look = Look.Black;
     private Fill _bodyFrom = Look.Black.Body, _body;
 
+    private List<NotchTab> _tabs = Enum.GetValues<NotchTab>().ToList();
     private NowPlaying _track = NowPlaying.Nothing;
     private bool _playOpens, _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched;
     private int _unread;
@@ -68,6 +70,7 @@ internal sealed partial class NotchView : UserControl
 
         _pages = new FrameworkElement[] { MusicPage, ControlsPage, FilesPage, SystemPage, CalendarPage, WeatherPage, NotificationsPage }.Select(v => new Page(v, Motion)).ToArray();
         _pages[0].Opacity.Value = _pages[0].Opacity.Target = 1;
+        _tabButtons = TabButtons.Children.Cast<RadioButton>().ToArray();
         _switches = ControlsPage.Tiles.Select(t => (t, Motion.Add(0, 0.004, stiffness: 420, damping: 42))).ToArray();
         ShowSelected();
 
@@ -143,14 +146,33 @@ internal sealed partial class NotchView : UserControl
         if (changed) Changed?.Invoke();
     }
 
+    /// <summary>Whether people want to have this tab.</summary>
+    public bool Has(NotchTab tab) => _tabs.Contains(tab);
+
+    /// <summary>What to click to get to a tab.</summary>
+    public FrameworkElement ButtonOf(NotchTab tab) => _tabButtons[(int)tab];
+
+    /// <param name="tabs">From left to right, at least one.</param>
+    public void ShowTabs(IReadOnlyList<NotchTab> tabs)
+    {
+        if (tabs.SequenceEqual(_tabs)) return;
+        _tabs = tabs.ToList();
+        TabButtons.Children.Clear();
+        foreach (var tab in _tabs) TabButtons.Children.Add(ButtonOf(tab));
+        Tabs.Width = _tabs.Count * TabWidth;
+        if (!Has(Tab)) SelectTab(_tabs[0]);
+        ShowSelected();
+        Refresh(animate: true);
+    }
+
+    /// <summary>Nothing happens if there is no such tab.</summary>
     public void SelectTab(NotchTab tab)
     {
-        if (tab == Tab) return;
+        if (tab == Tab || !Has(tab)) return;
         var (from, to) = (_pages[(int)Tab], _pages[(int)tab]);
-        int direction = tab > Tab ? 1 : -1;
+        int direction = _tabs.IndexOf(tab) > _tabs.IndexOf(Tab) ? 1 : -1;
         Tab = tab;
         ShowSelected();
-        _tabX.Target = (int)tab * TabWidth;
         from.Leave(-direction);
         to.Enter(direction);
         if (Mode != NotchMode.Open)
@@ -164,7 +186,12 @@ internal sealed partial class NotchView : UserControl
         Changed?.Invoke();
     }
 
-    private void ShowSelected() => ((RadioButton)TabButtons.Children[(int)Tab]).IsChecked = true;
+    private void ShowSelected()
+    {
+        // One that was hidden while it was selected must not come back like that
+        for (int i = 0; i < _tabButtons.Length; i++) _tabButtons[i].IsChecked = i == (int)Tab;
+        _tabX.Target = _tabs.IndexOf(Tab) * TabWidth;
+    }
 
     /// <summary>The colors people have chosen.</summary>
     public void ShowTheme(Theme theme, WindowsColors windows)
@@ -440,7 +467,7 @@ internal sealed partial class NotchView : UserControl
         e.Visibility = opacity < 0.01 ? Visibility.Hidden : Visibility.Visible;
     }
 
-    private void Tab_Click(object sender, RoutedEventArgs e) => SelectTab((NotchTab)TabButtons.Children.IndexOf((UIElement)sender));
+    private void Tab_Click(object sender, RoutedEventArgs e) => SelectTab((NotchTab)Array.IndexOf(_tabButtons, sender));
 
     private void Mark_Click(object sender, MouseButtonEventArgs e) => SelectTab(
         sender == BatteryMark || sender == PercentMark ? NotchTab.System
@@ -457,7 +484,7 @@ internal sealed partial class NotchView : UserControl
         int steps = (int)_wheel;
         if (steps == 0) return;
         _wheel -= steps;
-        SelectTab((NotchTab)Math.Clamp((int)Tab - steps, 0, _pages.Length - 1));
+        SelectTab(_tabs[Math.Clamp(_tabs.IndexOf(Tab) - steps, 0, _tabs.Count - 1)]);
     }
 
     /// <summary>A tab's content. It comes in from the side the tab is on and leaves to the other one.</summary>

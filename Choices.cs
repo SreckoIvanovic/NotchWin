@@ -1,4 +1,5 @@
 using NotchWin.Services;
+using NotchWin.Views;
 
 namespace NotchWin;
 
@@ -9,6 +10,17 @@ namespace NotchWin;
 internal static class Choices
 {
     public static Theme ThemeOf(Settings settings) => Known<Theme>([settings.Theme]).FirstOrDefault(Theme.Black);
+
+    /// <summary>All tabs from left to right, the hidden ones as well.</summary>
+    public static List<NotchTab> TabOrder(Settings settings) => Known<NotchTab>(settings.Tabs).Union(Enum.GetValues<NotchTab>()).ToList();
+
+    /// <summary>The tabs that there are. Without any the notch would have nothing to open.</summary>
+    public static List<NotchTab> ShownTabs(Settings settings)
+    {
+        var order = TabOrder(settings);
+        var shown = order.Except(Known<NotchTab>(settings.HiddenTabs)).ToList();
+        return shown.Count > 0 ? shown : order;
+    }
 
     private static IEnumerable<T> Known<T>(IEnumerable<string?>? names) where T : struct, Enum =>
         from name in names ?? []

@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         _saver = new BatterySaver(settings.SaverLevel, own => settings.Change(s => s.SaverLevel = own));
         InitializeComponent();
         ShowSettings();
+        Notch.SelectTab(Choices.ShownTabs(settings)[0]);
 
         _beat.Tick += (_, _) => OnBeat();
 
@@ -390,6 +391,7 @@ public partial class MainWindow : Window
             if (Notch.Banner.Pressed || Notch.Banner.OverRemove) _insideSince = null;
             else _insideSince ??= now;
             if (now - _insideSince < BannerOpensAfter || _insideSince == null) return;
+            if (_bannerItem != null && !Notch.Has(NotchTab.Notifications)) return; // there is no list, so it only waits
             if (_bannerItem != null) Notch.SelectTab(NotchTab.Notifications);
             OpenNotch();
         }
@@ -411,6 +413,7 @@ public partial class MainWindow : Window
         if (over) ChooseRenderer();
         if (!_gate.Update(over, pressed, movingWindow: _aside, _shown ? HoverDelay : RevealDelay, now)) return;
         // Nobody holds a button down here unless there is something to drop
+        if (pressed && !Notch.Has(NotchTab.Files)) return;
         if (pressed) Notch.SelectTab(NotchTab.Files);
         OpenNotch();
     }
@@ -433,9 +436,9 @@ public partial class MainWindow : Window
         UpdateBeat();
     }
 
-    private static DragDropEffects DropEffect(DragEventArgs e) =>
+    private DragDropEffects DropEffect(DragEventArgs e) =>
         // The shelf only remembers where a file is, so it never asks for a move: that would delete the file at its place
-        !e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.None
+        !e.Data.GetDataPresent(DataFormats.FileDrop) || !Notch.Has(NotchTab.Files) ? DragDropEffects.None
         : e.AllowedEffects.HasFlag(DragDropEffects.Copy) ? DragDropEffects.Copy
         : e.AllowedEffects & DragDropEffects.Link;
 
@@ -672,7 +675,7 @@ public partial class MainWindow : Window
         ShowNotifications(found.all);
         if (found.fresh.Count == 0) return;
 
-        if (!(Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Notifications)) ShowUnread(_unread + found.fresh.Count);
+        if (Notch.Has(NotchTab.Notifications) && !(Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Notifications)) ShowUnread(_unread + found.fresh.Count);
         bool disturbs = _front == Front.Fullscreen && _settings.AutoHide && !_forceShow;
         if (!_settings.Banners || _hidden || disturbs || Notch.Mode == NotchMode.Open || Notch.Banner.Pressed) return;
         _bannerItem = found.fresh.MaxBy(n => n.Time);
@@ -752,6 +755,8 @@ public partial class MainWindow : Window
         AutoHideItem.IsChecked = _settings.AutoHide;
         _settingsWindow?.ShowValues(_settings, Fahrenheit);
         ShowTheme();
+        Notch.ShowTabs(Choices.ShownTabs(_settings));
+        if (!Notch.Has(NotchTab.Notifications)) ShowUnread(0); // nothing would ever take the dot away
     }
 
     private WindowsColors _windowsColors = WindowsColors.Default;

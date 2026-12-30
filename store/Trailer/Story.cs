@@ -384,7 +384,7 @@ internal sealed class Story
     private void Carry(System.Windows.Media.ImageSource picture) { _pointer.Carry(picture); Scene.Cue("pick"); }
     private void Drop() { _pointer.LetGo(); Scene.Cue("drop"); }
 
-    private FrameworkElement Tab(NotchTab tab) => (FrameworkElement)_notch.TabButtons.Children[(int)tab];
+    private FrameworkElement Tab(NotchTab tab) => _notch.ButtonOf(tab);
 
     /// <summary>The button does its work when it is let go, so that is what happens on the beat.</summary>
     private IEnumerable<double> ClickAt(double time)

@@ -4,13 +4,13 @@ Copy these into Partner Center → your app → Submission → Store listings �
 
 ## Description
 
-NotchWin brings a Dynamic Island–style notch to the top of your Windows screen. A small pill shows your battery, the time and the weather; rest the mouse on it and it smoothly grows into a panel with everything you reach for all day.
+NotchWin brings a Dynamic Island–style notch to the top of your Windows screen. A small pill shows your battery, the time and the weather, or the cover of the song that is playing; rest the mouse on it and it smoothly grows into a panel with everything you reach for all day.
 
-• Music – album art, title, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows
+• Music – album art, title, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows, with an equalizer that moves with the sound
 • File shelf – drop files on the notch and drag them out later, anywhere
 • System – CPU, memory and battery at a glance, with volume and brightness sliders
-• Calendar – a big clock, today's date and the month
-• Weather – your city, an hourly forecast, UV index, wind and humidity
+• Calendar – a big clock, today's date and every month
+• Weather – your city, the next hours as a curve, UV index, wind and humidity, in °C or °F
 • Notifications – banners drop out of the notch; click to open, swipe up to dismiss
 
 It stays out of your way: the collapsed pill lets clicks through to the window beneath, it hides over fullscreen apps and Win + Alt + N hides or shows it at any time.
@@ -26,11 +26,12 @@ Free and open source, with no account, ads or tracking.
 ## Product features (one per line)
 
 Music controls with album art for Spotify, browsers and other media apps
+Song cover and equalizer in the closed notch
 Drag-and-drop file shelf
 CPU, memory and battery stats
 Volume and brightness sliders
 Calendar and clock
-Hourly weather forecast
+Hourly weather forecast in °C or °F
 Notification banners from the notch
 Smooth spring animations
 Auto-hides over fullscreen apps

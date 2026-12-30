@@ -36,7 +36,13 @@ public sealed class MediaService
     private readonly object _gate = new();
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private volatile Session? _session;
+    private volatile Jump? _jump;
     private int _trackRequest;
+
+    /// <summary>Where people have moved the song to, and when.</summary>
+    private sealed record Jump(TimeSpan Position, DateTimeOffset At);
+
+    private static readonly TimeSpan JumpPatience = TimeSpan.FromSeconds(10);
 
     /// <summary>Raised on any thread.</summary>
     public event Action? Changed;
@@ -64,6 +70,7 @@ public sealed class MediaService
                 old.PlaybackInfoChanged -= OnPlaybackChanged;
             }
             _session = session;
+            _jump = null;
             if (session != null)
             {
                 session.MediaPropertiesChanged += OnTrackChanged;
@@ -106,6 +113,7 @@ public sealed class MediaService
         {
             var (title, artist, loadCover) = await read();
             if (Outdated()) return;
+            if (Current.Title != title || Current.Artist != artist) _jump = null; // it was in the last song
             Update(c => c with { Title = title, Artist = artist });
 
             var cover = await loadCover();
@@ -159,8 +167,12 @@ public sealed class MediaService
         {
             if (_session?.GetTimelineProperties() is not { } t) return default;
             var length = t.EndTime - t.StartTime;
+            var now = DateTimeOffset.Now;
             double speed = Current is { Playing: true } track ? track.Speed : 0;
-            return (PositionNow(t.Position - t.StartTime, length, t.LastUpdatedTime, DateTimeOffset.Now, speed), length);
+            var position = _jump is { } jump && IsJumping(jump.At, t.LastUpdatedTime, now)
+                ? PositionNow(jump.Position, length, jump.At, now, speed)
+                : PositionNow(t.Position - t.StartTime, length, t.LastUpdatedTime, now, speed);
+            return (position, length);
         }
         catch (Exception ex)
         {
@@ -168,6 +180,13 @@ public sealed class MediaService
             return default;
         }
     }
+
+    /// <summary>
+    /// Some players take six seconds to say that they have jumped, and what others say right after can still be the old
+    /// position. The bar would go back to it, so for a while it stays where people have put it.
+    /// </summary>
+    internal static bool IsJumping(DateTimeOffset jumpedAt, DateTimeOffset reportedAt, DateTimeOffset now) =>
+        reportedAt < jumpedAt + TimeSpan.FromSeconds(1) && now < jumpedAt + JumpPatience;
 
     /// <summary>Players report the position only now and then; in between it moves on at the playback speed.</summary>
     internal static TimeSpan PositionNow(TimeSpan reported, TimeSpan length, DateTimeOffset reportedAt, DateTimeOffset now, double speed)
@@ -187,8 +206,11 @@ public sealed class MediaService
         _ => MediaPlaybackAutoRepeatMode.None,
     }));
 
-    public void Seek(TimeSpan position) =>
+    public void Seek(TimeSpan position)
+    {
+        _jump = new Jump(position, DateTimeOffset.Now);
         Try(s => _ = s.TryChangePlaybackPositionAsync((s.GetTimelineProperties().StartTime + position).Ticks));
+    }
 
     public void PlayPause() => Try(s => _ = s.TryTogglePlayPauseAsync());
     public void Next() => Try(s => _ = s.TrySkipNextAsync());

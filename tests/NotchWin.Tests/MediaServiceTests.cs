@@ -29,6 +29,15 @@ public class MediaServiceTests
         Assert.Equal(S(30), MediaService.PositionNow(S(30), S(200), Now + S(5), Now, 1)); // a clock that is ahead
     }
 
+    [Theory]
+    [InlineData(-3, 0.1, true)]  // nothing new since the bar was moved
+    [InlineData(-3, 6, true)]    // Windows' own player takes this long
+    [InlineData(-3, 11, false)]  // it hasn't moved at all
+    [InlineData(0.4, 0.5, true)] // sent while it was still jumping
+    [InlineData(2, 2.1, false)]  // a new report counts
+    public void The_bar_stays_where_people_put_it_until_the_player_is_there(double reported, double now, bool stays) =>
+        Assert.Equal(stays, MediaService.IsJumping(Now, reportedAt: Now + S(reported), now: Now + S(now)));
+
     private static BitmapImage Picture(Color color)
     {
         var pixels = Enumerable.Range(0, 16).SelectMany(_ => new[] { color.B, color.G, color.R, (byte)255 }).ToArray();

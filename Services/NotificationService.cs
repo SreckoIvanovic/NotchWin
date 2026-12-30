@@ -112,7 +112,7 @@ public sealed class NotificationService
         ImageSource? icon = null;
         // Windows doesn't know every app that sends notifications, and then each of these can fail
         try { app = n.AppInfo?.DisplayInfo?.DisplayName ?? ""; } catch { }
-        try { icon = await ImageUtil.LoadAsync(n.AppInfo?.DisplayInfo?.GetLogo(new Windows.Foundation.Size(64, 64))); } catch { }
+        try { icon = await ImageUtil.LoadAsync(n.AppInfo?.DisplayInfo?.GetLogo(new Windows.Foundation.Size(64, 64)), maxPixels: 96); } catch { }
 
         var texts = new List<string>();
         try

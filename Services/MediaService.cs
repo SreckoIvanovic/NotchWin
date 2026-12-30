@@ -74,7 +74,7 @@ public sealed class MediaService
                 CanShuffle = info.Controls.IsShuffleEnabled;
                 CanRepeat = info.Controls.IsRepeatEnabled;
                 CanSeek = info.Controls.IsPlaybackPositionEnabled;
-                Art = await ImageUtil.LoadAsync(props.Thumbnail);
+                Art = await ImageUtil.LoadAsync(props.Thumbnail, maxPixels: 400);
             }
         }
         catch (Exception ex) { Log.Error("The track could not be read", ex); }

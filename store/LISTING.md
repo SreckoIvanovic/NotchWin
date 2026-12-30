@@ -7,12 +7,15 @@ Copy these into Partner Center → your app → Submission → Store listings �
 NotchWin brings a Dynamic Island–style notch to the top of your Windows screen. A small pill shows your battery, the time and the weather, or the cover of the song that is playing; rest the mouse on it and it smoothly grows into a panel with everything you reach for all day.
 
 • Music – album art, title, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows, with an equalizer that moves with the sound
-• Controls – switch Wi-Fi and Bluetooth, keep the PC awake, or turn on the battery saver
+• Controls – switch Wi-Fi and Bluetooth, pick another network, connect your headphones, keep the PC awake for as long as you like, or turn on the battery saver
 • File shelf – drop files on the notch and drag them out later, anywhere
 • System – CPU, memory and how long the battery will last, with volume and brightness sliders
-• Calendar – a big clock, today's date and every month
+• Calendar and timer – a big clock, today's date and every month, and a timer that keeps running in the closed notch
 • Weather – your city, the next hours as a curve, UV index, wind and humidity, in °C or °F
 • Notifications – banners drop out of the notch; click to open, swipe up to dismiss
+• Short messages – the closed notch tells you that the PC is charging, how full your headphones are and how loud the sound is
+
+Make it yours: black, graphite, light, the accent color of Windows or the color of the cover that is playing. Choose which tabs there are, in what order, and what the closed notch shows.
 
 It stays out of your way: the collapsed pill lets clicks through to the window beneath, it hides over fullscreen apps and Win + Alt + N hides or shows it at any time.
 
@@ -20,28 +23,39 @@ Free and open source, with no account, ads or tracking.
 
 ## What's new in this version
 
+• Themes: black, graphite, light, light or black like Windows, your accent color, or the color of the cover that is playing
+• Timer in the Calendar tab, from one minute to five hours. It keeps running in the closed notch and rings when the time is up
+• The arrows on Wi-Fi and Bluetooth open your networks and devices: switch to another network, connect your headphones and see how full they are
+• Short messages in the closed notch: charging, headphones, volume and Keep awake
+• Keep awake for 30 minutes, 1 hour, 2 hours or until you turn it off
+• Choose your tabs and their order, and what the closed notch shows: battery, clock, date, weather, processor
+• Starts faster and uses less than half of the memory
+
+If the version before this one in the Store is 1.0.2, add what 1.1 and 1.2 brought (the Store takes 1500 characters):
+
 • A new look: pure black like a real notch, large covers that light it up in their color, clearer weather, system and calendar pages
 • New Controls tab: Wi-Fi, Bluetooth, Keep awake and the battery saver
 • The pill shows the cover and an equalizer while music plays, and Play opens the player you used last
-• The System tab says how long the battery will last, a few seconds after you unplug
-• New settings: turn banners or music in the pill off, and choose °C or °F
-• Scroll over the icons to switch tabs, and over the calendar to see other months
-• Opens more smoothly, and uses less processor time and memory
-• Stays sharp and in place when you change the scaling or connect another display
-• Fixed: old weather after sleep, the cover of the previous song, notifications with the wrong time, a song's position jumping back after you move it, and short freezes when opening a notification or changing the brightness
+• The System tab says how long the battery will last
+• Turn banners or music in the closed notch off, and choose °C or °F
+• Fixed: old weather after sleep, the cover of the previous song, and notifications with the wrong time
 
 ## Product features (one per line)
 
 Music controls with album art for Spotify, browsers and other media apps
 Song cover and equalizer in the closed notch
 Switches for Wi-Fi, Bluetooth and the battery saver
-Keep awake: the PC and its display stay on
+List of Wi-Fi networks and Bluetooth devices, with the battery of your headphones
+Keep awake: the PC and its display stay on, for a while or until you turn it off
 Drag-and-drop file shelf
 CPU and memory use, battery level and time left
 Volume and brightness sliders
-Calendar and clock
+Calendar, clock and timer
 Hourly weather forecast in °C or °F
 Notification banners from the notch
+Short messages for charging, headphones and volume
+Six themes, from pure black to the color of the cover
+Choose your tabs and what the closed notch shows
 Smooth spring animations
 Auto-hides over fullscreen apps
 Win + Alt + N to hide or show
@@ -79,7 +93,7 @@ dotnet run -c Release --project store/Trailer -- film store/out/trailer
 dotnet run -c Release --project store/Trailer -- pictures store/out/trailer docs/screenshots
 ```
 
-- Screenshots → Desktop: `screenshot-1-music.png` to `screenshot-8-notification.png`
+- Screenshots → Desktop: `screenshot-01-music.png` to `screenshot-10-messages.png`. The Store takes ten.
 - Trailers → `NotchWin-trailer.mp4`, title "NotchWin: a notch for Windows", thumbnail `trailer-thumbnail.png`
 - Store logos and images → 16:9 super hero art: `super-hero-art.png`. The trailer is at the top of the page only if this one is there.
 

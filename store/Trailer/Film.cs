@@ -72,6 +72,13 @@ internal static class Film
         Draw(t => 0.55 + 0.4 * Math.Sin(t * 9), wanted.Contains, wanted.Max() + 1, (i, picture) => Stills.Save(picture.Clone(), Path.Combine(folder, $"{i / (double)Scene.Fps:00.00}.png")));
     }
 
+    /// <summary>The short tour for the README, 30 pictures a second and only the part around the notch. See make_loop.py.</summary>
+    public static void Loop(string folder)
+    {
+        var view = new Int32Rect(420, 0, 1080, 400);
+        Draw(t => 0.55 + 0.4 * Math.Sin(t * 9), i => i % 2 == 0, (int)(Story.LoopLength * Scene.Fps), (i, picture) => Stills.Save(new CroppedBitmap(picture, view), Path.Combine(folder, $"{i / 2:000}.png")), loop: true);
+    }
+
     /// <summary>One of the copies that <see cref="Shoot"/> starts: writes its pictures to the standard output.</summary>
     public static void SendFrames(string sound, int first, int every)
     {
@@ -85,9 +92,9 @@ internal static class Film
         });
     }
 
-    private static void Draw(Func<double, double> loudness, Func<int, bool> wanted, int frames, Action<int, BitmapSource> show)
+    private static void Draw(Func<double, double> loudness, Func<int, bool> wanted, int frames, Action<int, BitmapSource> show, bool loop = false)
     {
-        var story = new Story() { Scene = { Loudness = loudness } };
+        var story = new Story(loop) { Scene = { Loudness = loudness } };
         var picture = new RenderTargetBitmap(Scene.Width, Scene.Height, 96, 96, PixelFormats.Pbgra32);
         for (int i = 0; i < frames; i++)
         {

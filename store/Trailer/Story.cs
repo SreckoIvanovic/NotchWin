@@ -13,6 +13,9 @@ internal sealed class Story
 {
     public const double Beat = 0.6, Bar = 4 * Beat, Length = 20 * Bar;
 
+    /// <summary>Of the short one without words for the README, see <see cref="Loop"/>.</summary>
+    public const double LoopLength = 10.8;
+
     /// <summary>Where the pointer goes to open the notch.</summary>
     private static readonly Point Pill = new(664, 15);
     private static readonly Point FolderAt = new(166, 234), MessageAt = new(694, 234);
@@ -24,9 +27,9 @@ internal sealed class Story
     private double _next, _songSince;
     private int _song;
 
-    public Story()
+    public Story(bool loop = false)
     {
-        Scene = new Scene();
+        Scene = new Scene(startsBlack: !loop);
         (_notch, _pointer) = (Scene.Notch, Scene.Pointer);
         _notch.ShowTrack(Demo.Tracks[0] with { Playing = false }, inPill: false);
         _notch.MusicPage.ShowTime(TimeSpan.Zero, Songs[0]);
@@ -42,8 +45,11 @@ internal sealed class Story
             _notch.SystemPage.Show(Demo.Stats(second));
             if (Scene.Playing) _notch.MusicPage.ShowTime(TimeSpan.FromSeconds(Scene.Now - _songSince), Songs[_song]);
         });
-        var acts = new[] { Opening(), Music(), Files(), Notifications(), Controls(), Day(), Fullscreen(), Ending() };
+        var acts = loop ? new[] { Loop() } : new[] { Opening(), Music(), Files(), Notifications(), Controls(), Day(), Fullscreen(), Ending() };
         _script = acts.SelectMany(act => act).GetEnumerator();
+        if (!loop) return;
+        Play(0); // since long before the first picture
+        _notch.Motion.Finish();
     }
 
     public Scene Scene { get; }
@@ -293,6 +299,35 @@ internal sealed class Story
         Scene.Cue("end");
         yield return At(18) + 0.12;
         Scene.ShowEndCard();
+        yield return double.MaxValue;
+    }
+
+    /// <summary>A quick tour that ends the way it began, so that it can start over without anybody noticing.</summary>
+    private IEnumerable<double> Loop()
+    {
+        var away = new Point(850, 420);
+        _pointer.Appear(away);
+        yield return 0.5;
+        _pointer.Go(Pill, 0.8);
+        yield return 1.1;
+        _notch.Touched = true;
+        yield return 1.3;
+        Open();
+        yield return 2.2;
+        _pointer.Go(Scene.On(Scene.Button("Next track")), 0.7);
+        foreach (double t in ClickAt(3)) yield return t;
+        foreach (var (tab, time) in new[] { (NotchTab.System, 4.5), (NotchTab.Weather, 5.9), (NotchTab.Calendar, 7.3) })
+        {
+            yield return time - 0.55;
+            _pointer.Go(Scene.On(Tab(tab)), 0.45);
+            foreach (double t in ClickAt(time)) yield return t;
+        }
+        yield return 8.3;
+        _pointer.Go(away, 0.8);
+        yield return 8.8;
+        Close();
+        yield return 10;
+        Play(0); // the next song begins, which is the one from the start
         yield return double.MaxValue;
     }
 

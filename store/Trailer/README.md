@@ -20,6 +20,8 @@ The film takes about two minutes. Everything it needs comes with Windows and .NE
 | `NotchWin-trailer-small.mp4` | GitHub, chats: 1280 × 720, small enough for the 10 MB that GitHub takes |
 | `soundtrack.wav` | The sound on its own |
 
+The animation at the top of the README is a second, shorter film without words. `make_loop.py` says how to make it.
+
 ## Changing it
 
 - `Story.cs` is the script: what happens on which beat of the music, and the words.

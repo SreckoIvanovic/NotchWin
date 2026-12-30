@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/pill.png" alt="Collapsed notch: battery, clock and weather" width="440">
+  <img src="docs/notchwin.webp" alt="The notch opens under the mouse, skips a song, shows the system, the weather and the calendar, and closes again" width="830">
 </p>
 
 ---

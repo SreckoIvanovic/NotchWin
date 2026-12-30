@@ -17,6 +17,10 @@
   <img src="docs/notchwin.webp" alt="The notch opens under the mouse, skips a song, shows the system, the weather and the calendar, and closes again" width="830">
 </p>
 
+<p align="center">
+  <a href="docs/trailer.mp4?raw=true">Trailer with sound</a> (48 seconds, 6.8 MB)
+</p>
+
 ---
 
 ## Features

@@ -17,7 +17,7 @@ The film takes about two minutes. Everything it needs comes with Windows and .NE
 | `trailer-thumbnail.png` | Partner Center: the picture before the trailer plays |
 | `super-hero-art.png` | Partner Center: 16:9 super hero art. The Store shows trailers at the top of the page only if there is one |
 | `screenshot-*.png` | Partner Center: screenshots |
-| `NotchWin-trailer-small.mp4` | GitHub, chats: 1280 × 720, small enough for the 10 MB that GitHub takes |
+| `NotchWin-trailer-small.mp4` | GitHub, chats: 1280 × 720, small enough for the 10 MB that GitHub takes. `docs/trailer.mp4` is a copy of it |
 | `soundtrack.wav` | The sound on its own |
 
 The animation at the top of the README is a second, shorter film without words. `make_loop.py` says how to make it.

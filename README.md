@@ -61,9 +61,9 @@
 
 Or download the standalone version:
 
-**[⬇ Download the latest NotchWin.exe](https://github.com/SreckoIvanovic/NotchWin/releases/latest)**: Windows 10 (19041+) or Windows 11, x64.
+**[⬇ Download the latest NotchWin.zip](https://github.com/SreckoIvanovic/NotchWin/releases/latest)** (76 MB): Windows 10 (19041+) or Windows 11, x64.
 
-A single self-contained file (about 80 MB, .NET included), with nothing else to install. Run it and the notch appears at the top of your screen.
+In it is a single self-contained file, .NET included, with nothing else to install. Unpack it, run it and the notch appears at the top of your screen. `NotchWin.exe` in the same place is that file as it is (200 MB).
 Windows SmartScreen may warn that the publisher is unknown, because the app is not code-signed: click **More info → Run anyway**.
 
 Or install it with [Scoop](https://scoop.sh):
@@ -167,6 +167,10 @@ Most of it is the price of waking up, so everything that has to be checked again
 (every 30 ms) only while the mouse moves near the pill, and once the mouse has been still for two seconds it slows down to four
 times a second. Averages of three copies of each version, built like the `NotchWin.exe` that people download, running side by
 side twice for 40 seconds after warming up (Intel Core i5-1335U).
+
+Since version 1.3.0 `NotchWin.exe` isn't compressed any more. It takes 200 MB on the disk instead of 82 MB, but the notch is
+there after 0.8 seconds instead of 1.0, and the private memory went from 128 MB down to 61 MB: a compressed program is unpacked
+into memory at every start.
 
 ## Project structure
 

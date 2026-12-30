@@ -1,5 +1,6 @@
 # Builds the Microsoft Store package: store\out\NotchWin-<version>-x64.msix
 # The package is left unsigned: Partner Center signs it when you submit it to the Store.
+# The same program for people who don't use the Store is in store\out\publish, as it is and zipped.
 #
 #   powershell -ExecutionPolicy Bypass -File store\Build-Msix.ps1
 
@@ -23,6 +24,7 @@ Write-Host "Building NotchWin $version..." -ForegroundColor Cyan
 foreach ($old in (Join-Path $out 'publish'), $layout) { if (Test-Path $old) { Remove-Item $old -Recurse -Force } }
 & dotnet publish (Join-Path $root 'NotchWin.csproj') -c Release -r win-x64 -o (Join-Path $out 'publish') --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+Compress-Archive (Join-Path $out 'publish\NotchWin.exe') (Join-Path $out 'publish\NotchWin.zip')
 
 New-Item -ItemType Directory -Force (Join-Path $layout 'Assets') | Out-Null
 Copy-Item (Join-Path $out 'publish\NotchWin.exe') $layout

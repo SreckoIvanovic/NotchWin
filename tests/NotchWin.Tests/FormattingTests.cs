@@ -56,4 +56,13 @@ public class FormattingTests
 
         Assert.Equal(expected, Formatting.Clock(new DateTime(2026, 12, 30, 15, 7, 0), culture));
     }
+
+    [Theory]
+    [InlineData("2026-12-30T08:15", "08:15")]
+    [InlineData("2026-12-29T23:59", "Yesterday")]
+    [InlineData("2026-12-24T12:00", "Thursday")]
+    [InlineData("2026-12-23T12:00", "Dec 23")]
+    [InlineData("2026-12-30T21:00", "21:00")] // a sender whose clock is ahead
+    public void Old_notifications_say_the_day(string then, string expected) => Assert.Equal(expected,
+        Formatting.When(DateTime.Parse(then, CultureInfo.InvariantCulture), new DateTime(2026, 12, 30, 9, 0, 0), new CultureInfo("de-DE", false)));
 }

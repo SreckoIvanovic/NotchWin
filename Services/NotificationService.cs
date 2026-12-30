@@ -8,7 +8,7 @@ namespace NotchWin.Services;
 public sealed record NotifItem(uint Id, string App, string Title, string Body, DateTime Time, ImageSource? Icon)
 {
     public string Header => App.Length > 0 ? $"{App} · {When}" : When;
-    private string When => Formatting.Clock(Time, CultureInfo.CurrentCulture);
+    private string When => Formatting.When(Time, DateTime.Now, CultureInfo.CurrentCulture);
     public bool HasBody => Body.Length > 0;
 }
 

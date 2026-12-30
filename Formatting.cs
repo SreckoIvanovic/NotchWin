@@ -23,6 +23,19 @@ internal static class Formatting
     public static string Hour(DateTime t, CultureInfo culture) =>
         culture.DateTimeFormat.ShortTimePattern.Contains('H') ? t.ToString("HH", En) : t.ToString("h tt", En);
 
+    /// <summary>When something happened: a time says nothing on its own once the day is over.</summary>
+    public static string When(DateTime then, DateTime now, CultureInfo culture)
+    {
+        int days = (now.Date - then.Date).Days;
+        return days switch
+        {
+            <= 0 => Clock(then, culture),
+            1 => "Yesterday",
+            < 7 => then.ToString("dddd", En),
+            _ => then.ToString("MMM d", En),
+        };
+    }
+
     /// <summary>Empty cells before the given day in a calendar row that starts on <paramref name="firstDay"/>.</summary>
     public static int WeekOffset(DateTime day, DayOfWeek firstDay) => ((int)day.DayOfWeek - (int)firstDay + 7) % 7;
 }

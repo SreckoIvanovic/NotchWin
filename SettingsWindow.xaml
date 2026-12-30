@@ -117,6 +117,8 @@
                         <TextBlock Text="Over maximized and fullscreen windows" FontSize="12" Foreground="{StaticResource Dim}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </CheckBox>
+                <Border Height="1" Background="#3A3A3C" Margin="0,14"/>
+                <CheckBox x:Name="BannersSwitch" Style="{StaticResource Switch}" Content="Show new notifications" Click="Banners_Click"/>
             </StackPanel>
         </Border>
 

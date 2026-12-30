@@ -34,12 +34,13 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void Saved_settings_are_read_back()
     {
-        new Settings { AutoStart = false, AutoHide = false, Fahrenheit = true, City = "Čačak" }.Save(FilePath);
+        new Settings { AutoStart = false, AutoHide = false, Banners = false, Fahrenheit = true, City = "Čačak" }.Save(FilePath);
 
         var s = Settings.Load(FilePath);
 
         Assert.False(s.AutoStart);
         Assert.False(s.AutoHide);
+        Assert.False(s.Banners);
         Assert.True(s.Fahrenheit);
         Assert.Equal("Čačak", s.City);
     }
@@ -76,6 +77,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal("Ljubljana", s.City);
         Assert.True(s.AutoStart);
         Assert.True(s.AutoHide);
+        Assert.True(s.Banners);
         Assert.Null(s.Fahrenheit); // goes by the country
     }
 
@@ -114,7 +116,7 @@ public sealed class SettingsTests : IDisposable
     public void A_change_keeps_edits_made_by_hand_while_running()
     {
         var s = Settings.Load(FilePath);
-        Write("""{ "AutoStart": false, "Fahrenheit": true, "City": "Maribor" }""");
+        Write("""{ "AutoStart": false, "Banners": false, "Fahrenheit": true, "City": "Maribor" }""");
 
         s.Change(FilePath, x => x.AutoHide = false);
 
@@ -122,6 +124,7 @@ public sealed class SettingsTests : IDisposable
         {
             Assert.False(result.AutoStart);
             Assert.False(result.AutoHide);
+            Assert.False(result.Banners);
             Assert.True(result.Fahrenheit);
             Assert.Equal("Maribor", result.City);
         }

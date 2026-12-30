@@ -949,7 +949,7 @@ public partial class MainWindow : Window
             NotifBadge.Visibility = Visibility.Visible;
         }
 
-        if (_mode == Mode.Expanded || _hidden || (_fg == FgState.Fullscreen && _settings.AutoHide && !_forceShow)) return;
+        if (!_settings.Banners || _mode == Mode.Expanded || _hidden || (_fg == FgState.Fullscreen && _settings.AutoHide && !_forceShow)) return;
 
         PeekHeader.Text = latest.Header;
         PeekTitle.Text = latest.Title;

@@ -29,6 +29,7 @@ public partial class SettingsWindow : Window
     {
         AutoStartSwitch.IsChecked = settings.AutoStart;
         AutoHideSwitch.IsChecked = settings.AutoHide;
+        BannersSwitch.IsChecked = settings.Banners;
         FahrenheitSwitch.IsChecked = fahrenheit;
     }
 
@@ -49,6 +50,12 @@ public partial class SettingsWindow : Window
     {
         bool on = AutoHideSwitch.IsChecked == true;
         _change(s => s.AutoHide = on);
+    }
+
+    private void Banners_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = BannersSwitch.IsChecked == true;
+        _change(s => s.Banners = on);
     }
 
     private void Fahrenheit_Click(object sender, RoutedEventArgs e)

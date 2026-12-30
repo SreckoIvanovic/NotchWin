@@ -10,6 +10,9 @@ public sealed class Settings
 
     public bool AutoHide { get; set; } = true;
 
+    /// <summary>Notifications drop out of the notch when they arrive.</summary>
+    public bool Banners { get; set; } = true;
+
     public string City { get; set; } = "";
 
     /// <summary>
@@ -49,6 +52,7 @@ public sealed class Settings
         {
             AutoStart = current.AutoStart;
             AutoHide = current.AutoHide;
+            Banners = current.Banners;
             City = current.City;
             Fahrenheit = current.Fahrenheit;
         }

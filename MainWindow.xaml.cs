@@ -146,7 +146,7 @@ public partial class MainWindow : Window
             double moved = Math.Abs(p.X - _peekPress.X) + Math.Abs(p.Y - _peekPress.Y);
 
             if (_peekDragDy < -18) DismissPeek();
-            else if (moved < 6) { if (_peekItem != null) OpenNotification(_peekItem); }
+            else if (moved < 6) { if (_peekItem != null) _ = OpenNotificationAsync(_peekItem); }
             else
             {
                 _h.Target = PeekSize.Height;
@@ -978,15 +978,14 @@ public partial class MainWindow : Window
         DismissPeek();
     }
 
-    private void OpenNotification(NotifItem item)
+    private async Task OpenNotificationAsync(NotifItem item)
     {
-        bool ok = NotificationActivator.Activate(item.Id);
-        if (!ok) return;
+        _peekTimer.Stop();
+        GoTo(Mode.Collapsed);
+        if (!await NotificationActivator.ActivateAsync(item)) return;
         _notifs.Remove(item.Id);
         if (NotifList.ItemsSource is List<NotifItem> list)
             ShowNotifList(list.Where(n => n.Id != item.Id).ToList());
-        _peekTimer.Stop();
-        GoTo(Mode.Collapsed);
     }
 
     private void NotifList_Click(object sender, MouseButtonEventArgs e)
@@ -996,7 +995,7 @@ public partial class MainWindow : Window
         if (container?.DataContext is NotifItem item)
         {
             e.Handled = true;
-            OpenNotification(item);
+            _ = OpenNotificationAsync(item);
         }
     }
 

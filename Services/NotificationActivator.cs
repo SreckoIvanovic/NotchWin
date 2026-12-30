@@ -14,18 +14,25 @@ public static class NotificationActivator
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Notifications");
     private static readonly string CopyDir = Path.Combine(Path.GetTempPath(), "NotchWin", "wpn");
 
+    private static readonly object Gate = new();
+
     static NotificationActivator()
     {
         try { SQLitePCL.Batteries_V2.Init(); }
         catch (Exception ex) { Log.Error("SQLite is not available", ex); }
     }
 
-    public static bool Activate(uint notificationId)
+    /// <summary>Reading the database can take almost half a second, so this doesn't run on the UI thread.</summary>
+    /// <returns>False when nothing could be opened.</returns>
+    public static Task<bool> ActivateAsync(NotifItem item)
     {
-        var info = ReadToast(notificationId);
-        if (info is not { } t) return false;
+        AllowSetForegroundWindow(-1); // the app comes to the front in response to this click
+        return StaTask.Run(() => { lock (Gate) return Activate(item); });
+    }
 
-        AllowSetForegroundWindow(-1);
+    private static bool Activate(NotifItem item)
+    {
+        if (ReadToast(item.Id) is not { } t) return false;
 
         try
         {

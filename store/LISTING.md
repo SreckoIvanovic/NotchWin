@@ -65,10 +65,18 @@ productivity
 - Pricing: Free · Markets: all
 - Age rating questionnaire: no violence, no user-generated content shared with others, no purchases → rated 3+ / Everyone
 
-## Screenshots
+## Trailer and pictures
 
-At least one, 1366 × 768 or larger (1920 × 1080 is ideal), PNG. Take full-screen screenshots with the notch open on a clean desktop:
-Music tab while a song plays, System tab, Weather tab, a notification banner, the file shelf.
+`store/Trailer` makes them from the app itself, with made-up songs, messages and files (see its README):
+
+```powershell
+dotnet run -c Release --project store/Trailer -- film store/out/trailer
+dotnet run -c Release --project store/Trailer -- pictures store/out/trailer docs/screenshots
+```
+
+- Screenshots → Desktop: `screenshot-1-music.png` to `screenshot-7-notification.png`
+- Trailers → `NotchWin-trailer.mp4`, title "NotchWin: a notch for Windows", thumbnail `trailer-thumbnail.png`
+- Store logos and images → 16:9 super hero art: `super-hero-art.png`. The trailer is at the top of the page only if this one is there.
 
 ## Notes for certification (Submission options → Notes for certification)
 

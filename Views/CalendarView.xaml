@@ -1,0 +1,28 @@
+<UserControl x:Class="NotchWin.Views.CalendarView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:NotchWin.Controls">
+    <Grid>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,0,6">
+            <TextBlock x:Name="ClockText" Style="{StaticResource Figure}" FontSize="72" LineHeight="74"/>
+            <TextBlock x:Name="WeekdayText" Style="{StaticResource Strong}" FontSize="15" Margin="1,2,0,0"/>
+            <TextBlock x:Name="DateText" Style="{StaticResource Body}" FontSize="14" Foreground="{StaticResource Ash}" Margin="1,1,0,0"/>
+        </StackPanel>
+
+        <Grid x:Name="Month" Width="238" HorizontalAlignment="Right" Background="Transparent" Margin="0,-5,-4,0" MouseWheel="Month_MouseWheel">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="26"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Button Style="{StaticResource BareButton}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
+                    AutomationProperties.Name="Back to this month" Click="Today_Click">
+                <TextBlock x:Name="MonthText" Style="{StaticResource Strong}"/>
+            </Button>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0">
+                <Button Style="{StaticResource SmallIconButton}" Content="&#xE76B;" AutomationProperties.Name="Previous month" Click="Earlier_Click"/>
+                <Button Style="{StaticResource SmallIconButton}" Content="&#xE76C;" AutomationProperties.Name="Next month" Click="Later_Click"/>
+            </StackPanel>
+            <c:MonthGrid x:Name="Days" Grid.Row="1"/>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -10,6 +10,25 @@ namespace NotchWin.Tests;
 [Collection(WpfThread.Name)]
 public class NotchViewTests(WpfThread wpf)
 {
+    [Fact]
+    public void A_touchpad_does_not_race_through_the_months() => wpf.Run(() =>
+    {
+        var calendar = new CalendarView();
+        calendar.Show(new DateTime(2026, 12, 30, 9, 41, 0));
+        string Scroll(int delta)
+        {
+            calendar.Days.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.MouseWheelEvent });
+            return calendar.MonthText.Text;
+        }
+
+        Assert.Equal("December 2026", Scroll(-30));
+        Assert.Equal("December 2026", Scroll(-60));
+        Assert.Equal("January 2027", Scroll(-30));
+        Assert.Equal("November 2026", Scroll(240));
+        calendar.BackToToday();
+        Assert.Equal("December 2026", calendar.MonthText.Text);
+    });
+
     [Theory]
     [InlineData("Photo.jpg", "Photo.jpg")]
     [InlineData("A really long name of a document.docx", ".docx")]

@@ -12,7 +12,7 @@
         <Style x:Key="Group" TargetType="Border">
             <Setter Property="Background" Value="#18181B"/>
             <Setter Property="CornerRadius" Value="14"/>
-            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
         <Style x:Key="Line" TargetType="Border">
             <Setter Property="Height" Value="1"/>
@@ -32,7 +32,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <Grid Background="Transparent" MinHeight="52">
+                        <Grid Background="Transparent" MinHeight="50">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -231,7 +231,8 @@
     </Window.Resources>
 
     <ScrollViewer Style="{StaticResource ThinScroll}" VerticalScrollBarVisibility="Auto" Margin="0,0,6,0">
-        <StackPanel Margin="20,16,14,16">
+        <!-- as high as this it fits on a display of 1920 x 1080 at 125 %, which most laptops have, without a scroll bar -->
+        <StackPanel Margin="20,12,14,14">
             <Border Style="{StaticResource Group}" Padding="16,12,16,14">
                 <StackPanel>
                     <Grid>

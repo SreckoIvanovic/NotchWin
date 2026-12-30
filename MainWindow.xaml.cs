@@ -8,6 +8,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using NotchWin.Controls;
 using NotchWin.Services;
 using NotchWin.Views;
 using Windows.Devices.Radios;
@@ -54,6 +55,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         ShowSettings();
         Notch.SelectTab(Choices.ShownTabs(settings)[0]);
+        Notch.CalendarPage.TimerMinutes = settings.TimerMinutes;
+        ShowTimer(); // from now on the calendar has this one
 
         _beat.Tick += (_, _) => OnBeat();
 
@@ -81,6 +84,8 @@ public partial class MainWindow : Window
         _audio.VolumeChanged += (level, muted) => Dispatcher.BeginInvoke(() => Say(_news.Volume(level, muted, DateTime.UtcNow)));
         _audio.OutputChanged += () => Dispatcher.BeginInvoke(() => _ = OnOutputChangedAsync());
         Notch.SystemPage.BrightnessChanged += v => _brightness.Set((int)Math.Round(v * 100));
+
+        Notch.CalendarPage.TimerUsed += OnTimerUsed;
 
         Notch.WeatherPage.ChooseCity += () => OpenSettings().FocusCity();
         Notch.WeatherPage.TurnOnLocation += () => OpenInWindows("ms-settings:privacy-location");
@@ -142,6 +147,7 @@ public partial class MainWindow : Window
         SystemEvents.SessionSwitch += OnSessionSwitch;
 
         _rounds.Every(TimeSpan.Zero, PollPointer);
+        _rounds.Every(TimeSpan.Zero, FollowTimer);
         _rounds.Every(TimeSpan.FromMilliseconds(250), PollForeground);
         _rounds.Start();
     }
@@ -155,6 +161,7 @@ public partial class MainWindow : Window
         NativeMethods.UnregisterHotKey(_hwnd, HideHotkeyId);
         _rounds.Stop();
         _beat.Stop();
+        StopRinging();
         _audio.Dispose();
         _saver.Dispose();
         base.OnClosed(e);
@@ -396,14 +403,18 @@ public partial class MainWindow : Window
         }
         else if (inside)
         {
-            // Resting on a banner opens the list it came from
+            // Resting on a banner opens the tab that has more about it
+            StopRinging();
             _bannerUntil = null;
             if (Notch.Banner.Pressed || Notch.Banner.OverRemove) _insideSince = null;
             else _insideSince ??= now;
             if (now - _insideSince < BannerOpensAfter || _insideSince == null) return;
-            if (_bannerItem != null && !Notch.Has(NotchTab.Notifications)) return; // there is no list, so it only waits
-            if (_bannerItem != null) Notch.SelectTab(NotchTab.Notifications);
-            OpenNotch();
+            if (_bannerTab is not { } tab) OpenNotch();
+            else if (Notch.Has(tab)) // otherwise it only waits
+            {
+                Notch.SelectTab(tab);
+                OpenNotch();
+            }
         }
         else
         {
@@ -434,6 +445,7 @@ public partial class MainWindow : Window
     private void OnNotchChanged()
     {
         _outsideSince = _insideSince = null;
+        StopRinging(); // somebody is there
         ChooseRenderer();
         if (Notch.Mode == NotchMode.Open)
         {
@@ -447,6 +459,7 @@ public partial class MainWindow : Window
             _awakeIsNews = false;
             Say(Message.KeepAwake("on"));
         }
+        SeeTimer();
         ApplyVisibility();
         UpdateBeat();
     }
@@ -671,6 +684,7 @@ public partial class MainWindow : Window
         {
             _locked = e.Reason == SessionSwitchReason.SessionLock;
             UpdateBeat();
+            if (_timer.Over && !_timerSeen && Notch.Mode != NotchMode.Open) TellTimer();
         });
     }
 
@@ -683,6 +697,81 @@ public partial class MainWindow : Window
             OnTick();
             ShowWeather();
         });
+    }
+
+    // ---- The timer ----
+
+    private static readonly TimeSpan RingTime = TimeSpan.FromSeconds(15);
+
+    private readonly Countdown _timer = new();
+    private int _timerSeconds;
+    private DateTime? _ringsUntil;
+    private bool _wasOpen, _timerSeen;
+
+    private void OnTimerUsed()
+    {
+        StopRinging();
+        _keepAwake.ForTimer = _timer.Running;
+        if (_timer.On && _settings.TimerMinutes != Notch.CalendarPage.TimerMinutes) _settings.Change(s => s.TimerMinutes = Notch.CalendarPage.TimerMinutes);
+        ShowTimer();
+    }
+
+    private void ShowTimer()
+    {
+        _timerSeconds = _timer.Seconds;
+        Notch.ShowTimer(_timer);
+    }
+
+    /// <summary>In every round, or a second would be missing now and then.</summary>
+    private void FollowTimer()
+    {
+        if (DateTime.UtcNow >= _ringsUntil) StopRinging();
+        if (!_timer.On || _timer.Seconds == _timerSeconds) return;
+        ShowTimer();
+        if (_timer.Over) EndTimer();
+    }
+
+    private void EndTimer()
+    {
+        _keepAwake.ForTimer = false;
+        _timerSeen = false;
+        if (Notch.Mode != NotchMode.Open) TellTimer();
+        else SeeTimer();
+        if (DateTime.Now - _timer.End > TimeSpan.FromMinutes(1)) return; // the PC was asleep, and it is of no use any more
+        Alarm.Start();
+        _ringsUntil = DateTime.UtcNow + RingTime;
+    }
+
+    private void StopRinging()
+    {
+        if (_ringsUntil == null) return;
+        _ringsUntil = null;
+        Alarm.Stop();
+    }
+
+    private void TellTimer()
+    {
+        if (_locked) return; // it comes when they are back
+        _timerSeen = true;
+        if (_hidden) return; // people who bring the notch back see it there
+        ShowBanner(new NotifItem(0, "Timer", "Time is up", Formatting.Minutes((int)_timer.Length.TotalMinutes) + " have passed.", _timer.End, Tile.Of("\uE916", Palette.Black[Tone.Orange].Color)),
+            NotchTab.Calendar, RingTime);
+    }
+
+    /// <summary>When it is over it stays in the notch, until people have opened that and closed it again.</summary>
+    private void SeeTimer()
+    {
+        bool open = Notch.Mode == NotchMode.Open, closed = _wasOpen && Notch.Mode == NotchMode.Closed;
+        _wasOpen = open;
+        if (!_timer.Over) return;
+        if (open && Notch.Tab == NotchTab.Calendar) _timerSeen = true;
+        if (!closed) return;
+        if (!_timerSeen) TellTimer(); // they were busy with something else in there
+        else
+        {
+            _timer.Stop();
+            ShowTimer();
+        }
     }
 
     // ---- Short messages ----
@@ -729,6 +818,7 @@ public partial class MainWindow : Window
 
     private List<NotifItem> _shownNotifs = new();
     private NotifItem? _bannerItem;
+    private NotchTab? _bannerTab;
     private int _unread;
 
     private async Task PollNotificationsAsync()
@@ -742,14 +832,16 @@ public partial class MainWindow : Window
         if (found.fresh.Count == 0) return;
 
         if (Notch.Has(NotchTab.Notifications) && !(Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Notifications)) ShowUnread(_unread + found.fresh.Count);
-        if (!_settings.Banners || _hidden || Undisturbed || Notch.Mode == NotchMode.Open || Notch.Banner.Pressed) return;
-        _bannerItem = found.fresh.MaxBy(n => n.Time);
-        ShowBanner(_bannerItem!, canRemove: true, BannerTime);
+        if (!_settings.Banners || _hidden || Undisturbed || Notch.Mode == NotchMode.Open || Notch.Banner.Pressed || _ringsUntil != null) return;
+        ShowBanner(found.fresh.MaxBy(n => n.Time)!, NotchTab.Notifications, BannerTime);
     }
 
-    private void ShowBanner(NotifItem item, bool canRemove, TimeSpan time)
+    /// <param name="tab">The one that has more about it. Only notifications come from outside and can be deleted.</param>
+    private void ShowBanner(NotifItem item, NotchTab? tab, TimeSpan time)
     {
-        Notch.ShowBanner(item, canRemove);
+        bool fromOutside = tab == NotchTab.Notifications;
+        (_bannerItem, _bannerTab) = (fromOutside ? item : null, tab);
+        Notch.ShowBanner(item, canRemove: fromOutside);
         _bannerUntil = DateTime.UtcNow + time;
         _insideSince = null;
         ApplyVisibility();
@@ -759,7 +851,7 @@ public partial class MainWindow : Window
     {
         var icon = new BitmapImage(new Uri("pack://application:,,,/NotchWin;component/Assets/NotchWin.ico"));
         ShowBanner(new NotifItem(0, "NotchWin", "This is your notch", "Rest the mouse here to open it. A right-click has the settings.", DateTime.Now, icon),
-            canRemove: false, TimeSpan.FromSeconds(12));
+            tab: null, TimeSpan.FromSeconds(12));
     }
 
     private void ShowNotifications(List<NotifItem> all)
@@ -791,8 +883,13 @@ public partial class MainWindow : Window
 
     private void OnBannerClicked()
     {
-        if (_bannerItem is { } item) _ = OpenNotificationAsync(item);
-        else OpenNotch();
+        if (_bannerItem is { } item)
+        {
+            _ = OpenNotificationAsync(item);
+            return;
+        }
+        if (_bannerTab is { } tab) Notch.SelectTab(tab);
+        OpenNotch();
     }
 
     private void OnBannerRemoved()

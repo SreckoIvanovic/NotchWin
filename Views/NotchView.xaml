@@ -101,6 +101,10 @@
                 <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
                 <TextBlock x:Name="ProcessorText" Style="{StaticResource Strong}" Margin="5,0,0,1" MinWidth="26"/>
             </StackPanel>
+            <StackPanel x:Name="TimerMark" Orientation="Horizontal" IsHitTestVisible="False">
+                <c:Ring x:Name="TimerRing" Width="16" Height="16" Thickness="2.6" Color="Orange" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TimerText" Style="{StaticResource Strong}" Foreground="{DynamicResource OrangeText}" Margin="7,0,0,1"/>
+            </StackPanel>
             <c:CoverArt x:Name="Cover"/>
             <c:Equalizer x:Name="Equalizer"/>
         </Canvas>

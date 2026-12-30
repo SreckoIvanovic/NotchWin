@@ -27,7 +27,7 @@ internal sealed partial class NotchView : UserControl
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
     private readonly Spring _width, _height, _open, _banner, _said, _level, _tabX, _coverSide, _coverBlend, _glow, _tint, _dye;
-    private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _equalizer, _dot;
+    private readonly Glide _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _timer, _equalizer, _dot;
     private readonly Page[] _pages;
     private readonly RadioButton[] _tabButtons;
     private readonly (SwitchTile Tile, Spring Lit)[] _switches;
@@ -39,7 +39,7 @@ internal sealed partial class NotchView : UserControl
 
     private List<NotchTab> _tabs = Enum.GetValues<NotchTab>().ToList();
     private NowPlaying _track = NowPlaying.Nothing;
-    private bool _playOpens, _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched;
+    private bool _playOpens, _musicInPill, _hasBattery, _batteryLow, _hasWeather, _touched, _timing;
     private int _unread;
     private IReadOnlyCollection<PillMark>? _pillMarks;
     private double _pillWidth = ClosedSize.Width, _bannerHeight = 76;
@@ -72,6 +72,7 @@ internal sealed partial class NotchView : UserControl
         _sky = new Glide(Motion, SkyMark, visible: false);
         _degrees = new Glide(Motion, DegreesMark, visible: false);
         _processor = new Glide(Motion, ProcessorMark, visible: false);
+        _timer = new Glide(Motion, TimerMark, visible: false);
         _equalizer = new Glide(Motion, Equalizer, visible: false);
         _dot = new Glide(Motion, UnreadDot, visible: false);
         // The cover grows exactly as fast as it moves, or it would seem to drift
@@ -171,7 +172,7 @@ internal sealed partial class NotchView : UserControl
         Banner.IsHitTestVisible = mode == NotchMode.Banner;
         foreach (var mark in new UIElement[] { BatteryMark, PercentMark, DateMark, SkyMark, DegreesMark, ClockMark, Cover })
             mark.IsHitTestVisible = mode == NotchMode.Open;
-        if (mode == NotchMode.Closed) CalendarPage.BackToToday();
+        if (mode == NotchMode.Closed) CalendarPage.Leave();
 
         LightUp();
         Place();
@@ -276,6 +277,23 @@ internal sealed partial class NotchView : UserControl
         ProcessorText.Text = text;
         ProcessorMark.InvalidateMeasure(); // on its own it wouldn't notice before the next layout, and get too little room
         Refresh(animate: false);
+    }
+
+    /// <param name="timer">The closed notch has it too, until people have seen that it is over.</param>
+    public void ShowTimer(Countdown timer)
+    {
+        CalendarPage.ShowTimer(timer);
+        bool before = _timing;
+        _timing = timer.On;
+        if (_timing)
+        {
+            TimerRing.Part = timer.Part;
+            TimerText.Text = timer.Text;
+            TimerRing.Opacity = TimerText.Opacity = timer.Paused ? 0.55 : 1;
+            TimerMark.InvalidateMeasure(); // as with the processor
+        }
+        else if (!before) return;
+        Refresh(animate: _timing != before);
     }
 
     public void ShowTime(DateTime now)
@@ -397,7 +415,7 @@ internal sealed partial class NotchView : UserControl
         }
         double TextTop(Size text) => middle - text.Height / 2 - 0.5;
 
-        // From the left edge: cover, battery and date
+        // From the left edge: cover, battery, timer and date
         double left = edge;
         if (open && Tab == NotchTab.Music)
         {
@@ -415,13 +433,22 @@ internal sealed partial class NotchView : UserControl
         }
         else _cover.Away();
 
-        if (_hasBattery && (open ? Tab != NotchTab.System : closed && !music && InPill(PillMark.Battery)))
+        // A timer takes the place of the battery, unless that one is almost empty
+        if (_hasBattery && (open ? Tab != NotchTab.System : closed && !music && InPill(PillMark.Battery) && (!_timing || _batteryLow)))
         {
             _battery.To(0, left, middle - BatteryMark.Height / 2, withPages: open);
             _percent.To(0, left + BatteryMark.Width + 7, TextTop(Measured(PercentMark)), opacity: open ? 1 : 0, withPages: open);
             left += BatteryMark.Width + 9;
         }
         else { _battery.Away(); _percent.Away(); }
+
+        if (closed && _timing)
+        {
+            var timer = Measured(TimerMark);
+            _timer.To(0, left, middle - timer.Height / 2);
+            left += timer.Width + 9;
+        }
+        else _timer.Away();
 
         if (open ? !_hasBattery && Tab != NotchTab.Calendar : closed && !music && InPill(PillMark.Date))
         {
@@ -525,7 +552,7 @@ internal sealed partial class NotchView : UserControl
         MessageMark.RenderTransform = new TranslateTransform(Snap(left + (w - MessageMark.Width) / 2), Snap((h - MessageMark.Height) / 2));
         MessageMark.Level = _level.Value;
 
-        foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _equalizer, _dot }) g.Apply(left, w, open, snap);
+        foreach (var g in new[] { _cover, _battery, _percent, _date, _sky, _degrees, _clock, _processor, _timer, _equalizer, _dot }) g.Apply(left, w, open, snap);
         double tabs = Snap(left + (w - Tabs.Width) / 2);
         Show(Tabs, open);
         Tabs.RenderTransform = new TranslateTransform(tabs, HeaderCenter - Tabs.Height / 2 - 6 * (1 - open));

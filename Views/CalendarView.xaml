@@ -2,11 +2,115 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:NotchWin.Controls">
+    <UserControl.Resources>
+        <!-- One of a few times that people need often -->
+        <Style x:Key="Length" TargetType="RadioButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ash}"/>
+            <Setter Property="Background" Value="{DynamicResource Smoke}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="14" Padding="12,0,12,1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                    <Setter Property="Background" Value="{DynamicResource Groove}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MainButton" TargetType="Button" BasedOn="{StaticResource TextButton}">
+            <Setter Property="Foreground" Value="{DynamicResource OnInk}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{DynamicResource Ink}" CornerRadius="14" Padding="17,0,17,1" RenderTransformOrigin="0.5,0.5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.86"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.96" ScaleY="0.96"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
-        <StackPanel VerticalAlignment="Center" Margin="0,0,0,6">
+        <!-- On the left there is the time, a timer that people are about to start, or the one that runs -->
+        <StackPanel x:Name="Today" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,0,0,6">
             <TextBlock x:Name="ClockText" Style="{StaticResource Figure}" FontSize="72" LineHeight="74"/>
-            <TextBlock x:Name="WeekdayText" Style="{StaticResource Strong}" FontSize="15" Margin="1,2,0,0"/>
-            <TextBlock x:Name="DateText" Style="{StaticResource Body}" FontSize="14" Foreground="{DynamicResource Ash}" Margin="1,1,0,0"/>
+            <Grid HorizontalAlignment="Left">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="104"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="WeekdayText" Style="{StaticResource Strong}" FontSize="15" Margin="1,2,0,0"/>
+                    <TextBlock x:Name="DateText" Style="{StaticResource Body}" FontSize="14" Foreground="{DynamicResource Ash}" Margin="1,1,0,0"/>
+                </StackPanel>
+                <Button x:Name="TimerButton" Grid.Column="1" Style="{StaticResource TextButton}" VerticalAlignment="Center" Margin="14,4,0,0"
+                        AutomationProperties.Name="Set a timer" Click="SetTimer_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE916;" FontFamily="{StaticResource Icons}" FontSize="13" FontWeight="Normal" VerticalAlignment="Center" Margin="-1,1,7,0"/>
+                        <TextBlock Text="Timer"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="Setting" Width="264" VerticalAlignment="Center" HorizontalAlignment="Left" Background="Transparent"
+                    Visibility="Collapsed" MouseWheel="Setting_MouseWheel">
+            <Grid>
+                <TextBlock x:Name="LengthText" Style="{StaticResource Figure}" FontSize="62" LineHeight="62"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,4,0,0">
+                    <Button Style="{StaticResource SmallIconButton}" Width="28" Height="28" FontSize="12" Foreground="{DynamicResource Ink}" Background="{DynamicResource Smoke}" Content="&#xE738;"
+                            AutomationProperties.Name="Shorter" Click="Shorter_Click"/>
+                    <Button Style="{StaticResource SmallIconButton}" Width="28" Height="28" FontSize="12" Foreground="{DynamicResource Ink}" Background="{DynamicResource Smoke}" Content="&#xE710;"
+                            AutomationProperties.Name="Longer" Margin="8,0,0,0" Click="Longer_Click"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="Lengths" Orientation="Horizontal" Margin="0,8,0,0">
+                <RadioButton Style="{StaticResource Length}" Tag="5" Content="5 min" Click="Length_Click"/>
+                <RadioButton Style="{StaticResource Length}" Tag="10" Content="10 min" Margin="8,0,0,0" Click="Length_Click"/>
+                <RadioButton Style="{StaticResource Length}" Tag="25" Content="25 min" Margin="8,0,0,0" Click="Length_Click"/>
+                <RadioButton Style="{StaticResource Length}" Tag="60" Content="1 h" Margin="8,0,0,0" Click="Length_Click"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button x:Name="StartButton" Style="{StaticResource MainButton}" Content="Start" Click="Start_Click"/>
+                <Button Style="{StaticResource TextButton}" Content="Cancel" Margin="8,0,0,0" Click="Cancel_Click"/>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel x:Name="Timer" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Collapsed">
+            <TextBlock x:Name="LeftText" Style="{StaticResource Figure}" FontSize="62" LineHeight="62" Foreground="{DynamicResource OrangeText}"/>
+            <TextBlock x:Name="TimerText" Style="{StaticResource Strong}" FontSize="15" Margin="1,2,0,0"/>
+            <TextBlock x:Name="EndText" Style="{StaticResource Body}" FontSize="14" Foreground="{DynamicResource Ash}" Margin="1,1,0,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                <Button x:Name="PauseButton" Style="{StaticResource TextButton}" Content="Pause" Click="Pause_Click"/>
+                <Button Style="{StaticResource TextButton}" Content="+5 min" Margin="8,0,0,0" AutomationProperties.Name="5 minutes more" Click="More_Click"/>
+                <Button x:Name="StopButton" Style="{StaticResource TextButton}" Content="Stop" Margin="8,0,0,0" Click="Stop_Click"/>
+            </StackPanel>
         </StackPanel>
 
         <Grid x:Name="Month" Width="238" HorizontalAlignment="Right" Background="Transparent" Margin="0,-5,-4,0" MouseWheel="Month_MouseWheel">

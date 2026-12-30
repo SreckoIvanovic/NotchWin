@@ -223,17 +223,22 @@ public class NotchViewTests(WpfThread wpf)
     }
 
     [Theory]
-    [InlineData(false, 0)]
-    [InlineData(false, 3)]
-    [InlineData(true, 0)]
-    [InlineData(true, 3)]
-    public void The_closed_notch_shows_what_people_want_and_has_room_for_it(bool music, int unread) => wpf.Run(() =>
+    [InlineData(false, 0, 0)]
+    [InlineData(false, 3, 0)]
+    [InlineData(true, 0, 0)]
+    [InlineData(true, 3, 0)]
+    [InlineData(false, 0, 25)]
+    [InlineData(false, 3, 300)]
+    [InlineData(true, 0, 300)]
+    [InlineData(true, 3, 25)]
+    public void The_closed_notch_shows_what_people_want_and_has_room_for_it(bool music, int unread, int timer) => wpf.Run(() =>
     {
         var notch = NewNotch();
         notch.ShowBattery(82, charging: false);
         notch.ShowWeather(Weather(-28.4), fahrenheit: false);
         notch.ShowUnread(unread);
         if (music) notch.ShowTrack(Song, inPill: true);
+        if (timer > 0) notch.ShowTimer(Timer(timer));
         var all = Enum.GetValues<PillMark>();
         var elements = new Dictionary<PillMark, string>
         {
@@ -249,9 +254,9 @@ public class NotchViewTests(WpfThread wpf)
             LayOut(notch);
 
             var seen = AssertNothingOverlaps(notch, what);
-            // The cover and the equalizer are there instead of everything but the time
-            Assert.All(all, m => Assert.True(seen.Contains(elements[m]) == (chosen.Contains(m) && (!music || m == PillMark.Clock)), $"{what}: {m}"));
-            Assert.Equal((music, music, unread > 0), (seen.Contains("Cover"), seen.Contains("Equalizer"), seen.Contains("UnreadDot")));
+            // The cover and the equalizer are there instead of everything but the time, and a timer instead of the battery
+            Assert.All(all, m => Assert.True(seen.Contains(elements[m]) == (chosen.Contains(m) && (!music || m == PillMark.Clock) && (timer == 0 || m != PillMark.Battery)), $"{what}: {m}"));
+            Assert.Equal((music, music, unread > 0, timer > 0), (seen.Contains("Cover"), seen.Contains("Equalizer"), seen.Contains("UnreadDot"), seen.Contains("TimerMark")));
             Assert.True(notch.Pill.Width >= NotchView.ClosedSize.Width, what);
             Assert.Equal(notch.Pill.Width, notch.Outline.Width, tolerance: 0.5); // where the mouse finds it is where it is
             Assert.Equal(notch.Pill.Left, notch.Outline.Left, tolerance: 0.5);
@@ -449,7 +454,7 @@ public class NotchViewTests(WpfThread wpf)
         Assert.Equal("December 2026", Scroll(-60));
         Assert.Equal("January 2027", Scroll(-30));
         Assert.Equal("November 2026", Scroll(240));
-        calendar.BackToToday();
+        calendar.Leave();
         Assert.Equal("December 2026", calendar.MonthText.Text);
     });
 
@@ -518,6 +523,146 @@ public class NotchViewTests(WpfThread wpf)
         page.Show(new NowPlaying { App = "Player" }, Brushes.White, playOpens: false);
         Assert.Equal("Not playing", page.TitleText.Text);
         Assert.True(page.PlayButton.IsEnabled); // it goes on with what it has
+    });
+
+    private DateTime _clock = new(2026, 12, 30, 9, 41, 0, DateTimeKind.Utc);
+
+    private Countdown Timer(int minutes)
+    {
+        var timer = new Countdown(() => _clock);
+        timer.Start(TimeSpan.FromMinutes(minutes));
+        return timer;
+    }
+
+    [Fact]
+    public void A_timer_takes_the_place_of_the_battery_until_people_have_seen_its_end() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        notch.ShowBattery(82, charging: false);
+        notch.ShowWeather(Weather(), fahrenheit: false);
+        string Seen() { LayOut(notch); return string.Join(' ', AssertNothingOverlaps(notch, "")); }
+        string without = Seen();
+        Assert.Contains("BatteryMark", without);
+
+        var timer = Timer(25);
+        notch.ShowTimer(timer);
+        Assert.Equal(without.Replace("BatteryMark ", "") + " TimerMark", Seen());
+        Assert.Equal(("25:00", 1.0), (notch.TimerText.Text, notch.TimerRing.Part));
+
+        _clock = _clock.AddMinutes(10);
+        notch.ShowTimer(timer);
+        Assert.Equal(("15:00", 0.6, 1.0), (notch.TimerText.Text, notch.TimerRing.Part, notch.TimerText.Opacity));
+        timer.Pause();
+        notch.ShowTimer(timer);
+        Assert.True(notch.TimerText.Opacity < 0.7);
+        timer.Resume();
+
+        // The battery is the more urgent news, but the timer stays
+        notch.ShowBattery(8, charging: false);
+        notch.ShowTimer(timer);
+        Assert.Contains("BatteryMark", Seen());
+        Assert.Contains("TimerMark", Seen());
+        notch.ShowBattery(82, charging: false);
+
+        _clock = _clock.AddMinutes(20);
+        notch.ShowTimer(timer);
+        Assert.Contains("TimerMark", Seen());
+        Assert.Equal(("0:00", 0.0), (notch.TimerText.Text, notch.TimerRing.Part));
+        timer.Stop();
+        notch.ShowTimer(timer);
+        Assert.Equal(without, Seen());
+    });
+
+    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+    [Fact]
+    public void The_timer_is_set_and_used_in_the_calendar() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        var (page, timer, used) = (notch.CalendarPage, new Countdown(() => _clock), 0);
+        page.TimerUsed += () => used++;
+        page.Show(new DateTime(2026, 12, 30, 9, 41, 0));
+        page.TimerMinutes = 25;
+        notch.ShowTimer(timer);
+        notch.SelectTab(NotchTab.Calendar);
+        notch.GoTo(NotchMode.Open);
+
+        string View() { LayOut(notch); return string.Join(' ', new FrameworkElement[] { page.Today, page.Setting, page.Timer }.Where(v => v.IsVisible || v.Visibility == Visibility.Visible).Select(v => v.Name)); }
+        List<Button> Buttons(FrameworkElement of) => Descendants(of).OfType<Button>().ToList();
+        Assert.Equal("Today", View());
+
+        Click(page.TimerButton);
+        Assert.Equal("Setting", View());
+        var setting = Buttons(page.Setting); // shorter, longer, start, cancel
+        Click(setting[1]);
+        Assert.Equal("30:00", page.LengthText.Text);
+        Assert.DoesNotContain(page.Lengths.Children.Cast<RadioButton>(), l => l.IsChecked == true);
+        Click(setting[0]); Click(setting[0]);
+        Assert.Equal("20:00", page.LengthText.Text);
+        page.Setting.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, 120) { RoutedEvent = UIElement.MouseWheelEvent });
+        Assert.Equal("25:00", page.LengthText.Text);
+        Assert.Equal("25 min", page.Lengths.Children.Cast<RadioButton>().Single(l => l.IsChecked == true).Content);
+        Click(setting[3]);
+        Assert.Equal(("Today", 0), (View(), used));
+
+        Click(page.TimerButton);
+        View();
+        notch.GoTo(NotchMode.Closed); // nobody wants to find it like that the next time
+        notch.GoTo(NotchMode.Open);
+        Assert.Equal("Today", View());
+
+        Click(page.TimerButton);
+        View();
+        Click(Buttons(page.Setting)[2]);
+        Assert.Equal(("Timer", 1, true, "25:00"), (View(), used, timer.Running, page.LeftText.Text));
+        Assert.Equal("Ends at " + Formatting.Clock(timer.End, System.Globalization.CultureInfo.CurrentCulture), page.EndText.Text);
+        Click(page.PauseButton);
+        Assert.Equal((true, "Resume", "Paused"), (timer.Paused, page.PauseButton.Content, page.EndText.Text));
+        Click(page.PauseButton);
+        Assert.Equal((true, "Pause"), (timer.Running, page.PauseButton.Content));
+        Click(Buttons(page.Timer)[1]);
+        Assert.Equal("30:00", page.LeftText.Text);
+
+        _clock = _clock.AddMinutes(31);
+        notch.ShowTimer(timer);
+        Assert.Equal(("0:00", "Time is up", "Again", "Done"), (page.LeftText.Text, page.TimerText.Text, page.PauseButton.Content, page.StopButton.Content));
+        Click(page.PauseButton);
+        Assert.Equal(("25:00", true), (page.LeftText.Text, timer.Running));
+        Click(page.StopButton);
+        Assert.Equal(("Today", false, 6), (View(), timer.On, used));
+    });
+
+    [Fact]
+    public void Whatever_the_calendar_shows_fits_beside_the_month() => wpf.Run(() =>
+    {
+        var notch = NewNotch();
+        var page = notch.CalendarPage;
+        notch.SelectTab(NotchTab.Calendar);
+        notch.GoTo(NotchMode.Open);
+        void Check(string what, FrameworkElement view)
+        {
+            LayOut(notch);
+            var month = page.Month.TransformToAncestor(page).TransformBounds(new Rect(page.Month.RenderSize));
+            foreach (var e in Descendants(view).Where(e => e is TextBlock or Button or RadioButton && e.ActualWidth > 0))
+            {
+                var box = e.TransformToAncestor(page).TransformBounds(new Rect(e.RenderSize));
+                Assert.True(box.Right <= month.Left - 6 && box.Bottom <= page.ActualHeight + 1 && box.Top >= -1, $"{what}: {e} at {box}, the month begins at {month.Left}");
+                if (e is TextBlock t) { t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); Assert.True(t.DesiredSize.Width <= t.ActualWidth + t.Margin.Left + t.Margin.Right + 0.6, $"{what}: “{t.Text}” is cut off"); }
+            }
+        }
+
+        // The longest names there are
+        page.Show(new DateTime(2026, 9, 30, 22, 48, 0));
+        Check("Wednesday, September 30", page.Today);
+        Click(page.TimerButton);
+        foreach (int minutes in new[] { 1, 25, 300 }) { page.TimerMinutes = minutes; Check($"{minutes} minutes", page.Setting); }
+        var timer = Timer(300);
+        for (int i = 0; i < 80; i++) timer.Add(TimeSpan.FromMinutes(5));
+        notch.ShowTimer(timer);
+        Check("a long timer", page.Timer);
+        timer.Pause();
+        notch.ShowTimer(timer);
+        Check("a paused timer", page.Timer);
     });
 
     [Fact]

@@ -67,6 +67,16 @@ internal static class Demo
     private static int Cpu(int t) => (int)Math.Clamp(
         16 + 9 * Math.Sin(t / 4.1) + 7 * Math.Sin(t / 1.7 + 1) + 38 * Math.Exp(-Math.Pow((t + 24) / 4.5, 2)) + 22 * Math.Exp(-Math.Pow((t + 7) / 3.0, 2)), 2, 97);
 
+    /// <param name="left">How many seconds of it.</param>
+    public static Countdown Timer(int left, int minutes = 25)
+    {
+        var time = Now.ToUniversalTime().AddSeconds(left - minutes * 60);
+        var timer = new Countdown(() => time);
+        timer.Start(TimeSpan.FromMinutes(minutes));
+        time = Now.ToUniversalTime();
+        return timer;
+    }
+
     public static WeatherService Weather()
     {
         var w = new WeatherService(new HttpClient(new Sky()));

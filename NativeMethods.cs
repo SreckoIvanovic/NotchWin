@@ -127,6 +127,10 @@ internal static class NativeMethods
     /// <returns>What applied before; 0 when it failed.</returns>
     [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
 
+    public const uint SND_ASYNC = 0x1, SND_NODEFAULT = 0x2, SND_LOOP = 0x8, SND_ALIAS = 0x10000;
+
+    [DllImport("winmm.dll", EntryPoint = "PlaySoundW", CharSet = CharSet.Unicode)] public static extern bool PlaySound(string? sound, IntPtr module, uint flags);
+
     public const int SystemBatteryState = 5;
 
     [DllImport("powrprof.dll")]

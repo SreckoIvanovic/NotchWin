@@ -48,7 +48,7 @@ internal sealed partial class SystemView : UserControl
         if (timeLeft is not { TotalMinutes: >= 1 and var minutes }) return "On battery";
         // Hours ahead nobody knows it to the minute, and a number that never stands still is hard to read
         int m = minutes < 60 ? (int)minutes : (int)Math.Round(minutes / 5) * 5;
-        return m < 60 ? $"{m} min left" : m % 60 == 0 ? $"{m / 60} h left" : $"{m / 60} h {m % 60} min left";
+        return Formatting.Minutes(m) + " left";
     }
 
     /// <param name="level">0 to 1.</param>

@@ -32,6 +32,9 @@ public sealed class Settings
     /// <summary>What the closed notch shows. Null until people choose, because it depends on whether the PC has a battery.</summary>
     public string[]? ClosedNotch { get; set; }
 
+    /// <summary>How long the last timer was. The next one is suggested to be the same.</summary>
+    public int TimerMinutes { get; set; } = 25;
+
     public string City { get; set; } = "";
 
     /// <summary>

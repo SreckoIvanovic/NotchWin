@@ -117,6 +117,25 @@ internal static class Stills
             Shot("pill-with-" + name, pill);
         }
 
+        var setting = Playing(NotchTab.Calendar);
+        ((Button)setting.CalendarPage.FindName("TimerButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Shot("timer-setting", setting);
+        setting.CalendarPage.TimerMinutes = 75;
+        Shot("timer-setting-long", setting);
+        foreach (var (name, left, minutes, paused) in new[] { ("", 1453, 40, false), ("-paused", 1453, 40, true), ("-over", 0, 25, false), ("-long", 5053, 300, false) })
+        {
+            var timer = Demo.Timer(left, minutes);
+            if (paused) timer.Pause();
+            foreach (var (what, notch) in new[] { ("open", Playing(NotchTab.Calendar)), ("pill", Demo.Notch()), ("pill-music", Playing(mode: NotchMode.Closed)) })
+            {
+                notch.ShowTimer(timer);
+                Shot($"timer{name}-{what}", notch);
+            }
+        }
+        var rings = Demo.Notch();
+        rings.ShowBanner(new NotifItem(0, "Timer", "Time is up", "25 min have passed.", Demo.Now, Tile.Of("\uE916", Palette.Black[Tone.Orange].Color)), canRemove: false);
+        Shot("timer-banner", rings);
+
         foreach (var (name, message) in new (string, Message)[]
         {
             ("charging", Message.Power(Demo.Percent, charging: true, saver: false)), ("plugged-in", Message.Power(80, charging: false, saver: false)), ("charged", Message.Power(100, charging: false, saver: false)),

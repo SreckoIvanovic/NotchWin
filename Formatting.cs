@@ -17,6 +17,10 @@ internal static class Formatting
 
     public static string Duration(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
 
+    /// <summary>25 min, 1 h or 1 h 15 min.</summary>
+    public static string Minutes(int minutes) =>
+        minutes < 60 ? $"{minutes} min" : minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
+
     /// <summary>The time the way Windows is set to show it, 12 or 24 hours, but without AM and PM.</summary>
     public static string Clock(DateTime t, CultureInfo culture)
     {

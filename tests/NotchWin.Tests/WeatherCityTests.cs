@@ -220,6 +220,21 @@ public class WeatherCityTests
     }
 
     [Fact]
+    public async Task Weather_from_hours_ago_is_not_passed_off_as_todays()
+    {
+        await _weather.RefreshAsync("Maribor");
+        _server.ForecastDown = true;
+
+        _now += TimeSpan.FromHours(4);
+        Assert.False(await _weather.RefreshAsync("Maribor"));
+        Assert.Equal((false, WeatherGap.Offline), (_weather.HasData, _weather.Gap));
+
+        _server.ForecastDown = false;
+        Assert.True(await _weather.RefreshAsync("Maribor"));
+        Assert.True(_weather.HasData);
+    }
+
+    [Fact]
     public async Task A_slow_lookup_does_not_overwrite_a_newer_city()
     {
         _server.HoldLookupOfGraz = new TaskCompletionSource();

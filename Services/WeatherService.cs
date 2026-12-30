@@ -21,11 +21,14 @@ public sealed class WeatherService
     private (double Lat, double Lon)? _loc;
     private string _locFor = "";
     private string? _askedFor;
-    private DateTime _locatedAt;
+    private DateTime _locatedAt, _loadedAt;
     private int _request;
 
     /// <summary>A laptop travels, so the Windows location is looked up again now and then.</summary>
     private static readonly TimeSpan LocationValidity = TimeSpan.FromHours(1);
+
+    /// <summary>Weather this old says nothing about now, so it is better to show none.</summary>
+    private static readonly TimeSpan Validity = TimeSpan.FromHours(3);
 
     public WeatherService() : this(SharedHttp) { }
 
@@ -100,6 +103,7 @@ public sealed class WeatherService
         {
             Log.Error("The weather could not be loaded", ex);
             if (request != _request) return false;
+            if (_now() - _loadedAt > Validity) HasData = false;
             if (!HasData) Gap = WeatherGap.Offline;
             return false;
         }
@@ -162,6 +166,7 @@ public sealed class WeatherService
 
         HasData = true;
         Gap = WeatherGap.None;
+        _loadedAt = _now();
     }
 
     internal sealed record Place(double Lat, double Lon, string Name);

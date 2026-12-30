@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows.Media;
 using Windows.UI.Notifications;
 using Windows.UI.Notifications.Management;
@@ -8,8 +7,6 @@ namespace NotchWin.Services;
 /// <param name="AppId">What Windows calls the app that sent it (its AppUserModelID); empty when it doesn't say.</param>
 public sealed record NotifItem(uint Id, string App, string Title, string Body, DateTime Time, ImageSource? Icon, string AppId = "")
 {
-    public string Header => App.Length > 0 ? $"{App} · {When}" : When;
-    private string When => Formatting.When(Time, DateTime.Now, CultureInfo.CurrentCulture);
     public bool HasBody => Body.Length > 0;
 }
 

@@ -33,6 +33,13 @@ public partial class SettingsWindow : Window
         FahrenheitSwitch.IsChecked = fahrenheit;
     }
 
+    /// <summary>For people who came here to choose a city.</summary>
+    public void FocusCity()
+    {
+        CityBox.Focus();
+        CityBox.SelectAll();
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);

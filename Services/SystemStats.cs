@@ -8,7 +8,11 @@ public sealed class SystemStats
 
     public int CpuPercent { get; private set; }
     public int RamPercent { get; private set; }
+    /// <summary>-1 without a battery.</summary>
     public int BatteryPercent { get; private set; } = -1;
+    public bool PluggedIn { get; private set; }
+
+    /// <summary>Not the same as plugged in: many laptops stop charging at 80 %.</summary>
     public bool Charging { get; private set; }
     public double MemUsedGB { get; private set; }
     public double MemTotalGB { get; private set; }
@@ -42,11 +46,16 @@ public sealed class SystemStats
 
     public void UpdateBattery()
     {
-        if (NativeMethods.GetSystemPowerStatus(out var p))
-        {
-            BatteryPercent = p.BatteryLifePercent == 255 || p.BatteryFlag == 128 ? -1 : p.BatteryLifePercent;
-            Charging = p.ACLineStatus == 1;
-            TimeLeft = !Charging && p.BatteryLifeTime != uint.MaxValue ? TimeSpan.FromSeconds(p.BatteryLifeTime) : null;
-        }
+        if (NativeMethods.GetSystemPowerStatus(out var p)) SetPower(p);
+    }
+
+    internal void SetPower(NativeMethods.SYSTEM_POWER_STATUS p)
+    {
+        const byte unknown = 255, charging = 8, noBattery = 128;
+        bool battery = p.BatteryLifePercent != unknown && (p.BatteryFlag == unknown || (p.BatteryFlag & noBattery) == 0);
+        BatteryPercent = battery ? Math.Min(p.BatteryLifePercent, (byte)100) : -1;
+        PluggedIn = p.ACLineStatus == 1;
+        Charging = battery && PluggedIn && p.BatteryFlag != unknown && (p.BatteryFlag & charging) != 0;
+        TimeLeft = battery && !PluggedIn && p.BatteryLifeTime != uint.MaxValue ? TimeSpan.FromSeconds(p.BatteryLifeTime) : null;
     }
 }

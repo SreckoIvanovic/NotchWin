@@ -737,7 +737,7 @@ public partial class MainWindow : Window
             BatText.Text = bat + "%";
             SetRing(BatRing, bat);
             BatLabel.Text = _stats.Charging ? "Charging" : "Battery";
-            BatSub.Text = _stats.Charging
+            BatSub.Text = _stats.PluggedIn
                 ? (bat >= 100 ? "Fully charged" : "Plugged in")
                 : _stats.TimeLeft is { } t ? $"{(int)t.TotalHours}h {t.Minutes}m left" : "On battery";
             BatRing.Stroke = new SolidColorBrush(!_stats.Charging && bat <= 20 ? Color.FromRgb(0xFF, 0x45, 0x3A) : Color.FromRgb(0x30, 0xD1, 0x58));

@@ -160,6 +160,7 @@ public partial class MainWindow : Window
         {
             OnTick();
             _tick.Start();
+            _ = _brightness.RefreshAsync();
             await _media.InitAsync();
             if (await _notifs.InitAsync())
             {
@@ -750,7 +751,7 @@ public partial class MainWindow : Window
         }
 
         if (!VolPill.IsMouseCaptured) SetVolumeUi(_audio.Muted ? 0 : _audio.Volume * 100);
-        UpdateBrightnessPill();
+        _ = UpdateBrightnessPillAsync();
     }
 
     private static void SetRing(System.Windows.Shapes.Path ring, double percent)
@@ -794,14 +795,21 @@ public partial class MainWindow : Window
     private readonly BrightnessService _brightness = new();
     private int _brightLevel = -1;
 
-    private void UpdateBrightnessPill()
+    private async Task UpdateBrightnessPillAsync()
     {
-        bool on = _brightness.Supported;
+        ShowBrightness();
+        await _brightness.RefreshAsync(); // it takes a few milliseconds, and the keyboard can change it too
+        ShowBrightness();
+    }
+
+    private void ShowBrightness()
+    {
+        bool on = _brightness.Level != null;
         BrightPill.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         BrightGap.Width = new GridLength(on ? 8 : 0);
         BrightCol.Width = on ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        if (!on || BrightPill.IsMouseCaptured) return;
-        _brightLevel = _brightness.Get();
+        if (_brightness.Level is not { } level || BrightPill.IsMouseCaptured) return;
+        _brightLevel = level;
         SetPillUi(BrightPill, BrightFill, BrightIcon, BrightLabel, BrightText, _brightLevel);
     }
 
@@ -819,8 +827,8 @@ public partial class MainWindow : Window
 
     private void BrightPill_Wheel(object sender, MouseWheelEventArgs e)
     {
-        if (_brightLevel < 0) _brightLevel = _brightness.Get();
-        _brightLevel = Math.Clamp(_brightLevel + (e.Delta > 0 ? 5 : -5), 0, 100);
+        if (_brightness.Level is not { } level) return;
+        _brightLevel = Math.Clamp(level + (e.Delta > 0 ? 5 : -5), 0, 100);
         _brightness.Set(_brightLevel);
         SetPillUi(BrightPill, BrightFill, BrightIcon, BrightLabel, BrightText, _brightLevel);
         e.Handled = true;

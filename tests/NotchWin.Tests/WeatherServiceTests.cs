@@ -57,7 +57,7 @@ public class WeatherServiceTests
 
         w.Apply(Forecast(now: "2026-12-22T14:30"));
 
-        Assert.Equal(new[] { 14, 15, 16, 17, 18, 19 }, w.Hourly.Select(h => h.Time.Hour));
+        Assert.Equal(new[] { 14, 15, 16, 17, 18, 19, 20, 21 }, w.Hourly.Select(h => h.Time.Hour));
         // The forecast for this hour says 14.5° and clear, but it is -2.6° and snowing
         Assert.Equal((-2.6, WeatherKind.Snow), (w.Hourly[0].Temp, w.Hourly[0].Kind));
         Assert.Equal((15.5, WeatherKind.Thunder), (w.Hourly[1].Temp, w.Hourly[1].Kind));
@@ -72,7 +72,7 @@ public class WeatherServiceTests
 
         w.Apply(Forecast(now: "2026-12-31T22:05"));
 
-        Assert.Equal(new[] { 22, 23, 0, 1, 2, 3 }, w.Hourly.Select(h => h.Time.Hour));
+        Assert.Equal(new[] { 22, 23, 0, 1, 2, 3, 4, 5 }, w.Hourly.Select(h => h.Time.Hour));
         Assert.Equal(new DateTime(2027, 1, 1), w.Hourly[2].Time);
     }
 
@@ -112,7 +112,7 @@ public class WeatherServiceTests
             w.Apply(Forecast());
 
             Assert.Equal(-2.6, w.Temperature);
-            Assert.Equal(6, w.Hourly.Count);
+            Assert.Equal(WeatherService.Hours, w.Hourly.Count);
         }
         finally { CultureInfo.CurrentCulture = before; }
     }

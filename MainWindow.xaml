@@ -994,7 +994,7 @@
                                                 <TextBlock Text="HOURLY FORECAST" Foreground="#8E8E93" FontSize="10" FontWeight="Bold"
                                                            Margin="6,0,0,0" VerticalAlignment="Center"/>
                                             </StackPanel>
-                                            <UniformGrid x:Name="WxHourly" Grid.Row="1" Rows="1" Columns="6" VerticalAlignment="Center"/>
+                                            <UniformGrid x:Name="WxHourly" Grid.Row="1" Rows="1" Columns="8" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
 

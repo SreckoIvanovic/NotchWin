@@ -14,6 +14,8 @@ public sealed record HourForecast(DateTime Time, double Temp, WeatherKind Kind, 
 
 public sealed class WeatherService
 {
+    public const int Hours = 8;
+
     private static readonly HttpClient SharedHttp = CreateClient();
     private readonly HttpClient _http;
     private readonly Func<Task<(double Lat, double Lon)?>> _locate;
@@ -158,7 +160,7 @@ public sealed class WeatherService
         var days = hourly.GetProperty("is_day");
         var list = new List<HourForecast>();
         var thisHour = new DateTime(nowLocal.Year, nowLocal.Month, nowLocal.Day, nowLocal.Hour, 0, 0);
-        for (int i = 0; i < times.GetArrayLength() && list.Count < 6; i++)
+        for (int i = 0; i < times.GetArrayLength() && list.Count < Hours; i++)
         {
             var t = DateTime.Parse(times[i].GetString()!, CultureInfo.InvariantCulture);
             if (t < thisHour) continue;

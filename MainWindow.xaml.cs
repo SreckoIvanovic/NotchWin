@@ -180,11 +180,11 @@ public partial class MainWindow : Window
 
     private Front _front;
     private IntPtr _frontWindow;
-    private bool _hidden, _forceShow;
+    private bool _hidden, _forceShow, _aside;
     private bool _shown = true;
 
     private bool AutoHidden => _settings.AutoHide && _front != Front.Normal && !_forceShow;
-    private bool ShouldShow => !_hidden && (!AutoHidden || Notch.Mode != NotchMode.Closed);
+    private bool ShouldShow => !_hidden && !_aside && (!AutoHidden || Notch.Mode != NotchMode.Closed);
 
     private void ToggleHidden()
     {
@@ -298,6 +298,15 @@ public partial class MainWindow : Window
     {
         if (p != _pointer) (_pointer, _pointerMoved) = (p, now);
 
+        // Windows puts its snap layouts at the top of the display while a window is dragged there
+        bool nearby = p.Y < 160 && Math.Abs(p.X - Notch.Width / 2) < 420;
+        bool moving = pressed && nearby && NativeMethods.IsMovingAWindow();
+        if (moving != _aside)
+        {
+            _aside = moving;
+            ApplyVisibility();
+        }
+
         var pill = new Rect((Notch.Width - NotchView.ClosedSize.Width) / 2, 0, NotchView.ClosedSize.Width, NotchView.ClosedSize.Height);
         if (Notch.Mode == NotchMode.Closed)
         {
@@ -324,7 +333,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (inside)
+        if (_aside)
+        {
+            // It has its time once the window is where it should be
+            _insideSince = null;
+            _bannerUntil = now + BannerTime;
+        }
+        else if (inside)
         {
             // Resting on a banner opens the list it came from
             _bannerUntil = null;
@@ -348,8 +363,8 @@ public partial class MainWindow : Window
         // Hidden, only the very edge of the display brings it back, and nothing does over a fullscreen window
         if (!_shown) pill.Height = _front == Front.Fullscreen ? 0 : 3;
         bool over = pill.Height > 0 && pill.Contains(p);
-        Notch.Touched = over && _shown;
-        if (!_gate.Update(over, pressed, movingWindow: false, _shown ? HoverDelay : RevealDelay, now)) return;
+        Notch.Touched = over && !_aside && _shown;
+        if (!_gate.Update(over, pressed, movingWindow: _aside, _shown ? HoverDelay : RevealDelay, now)) return;
         // Nobody holds a button down here unless there is something to drop
         if (pressed) Notch.SelectTab(NotchTab.Files);
         OpenNotch();

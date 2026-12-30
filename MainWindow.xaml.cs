@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
         Log.Write(ok ? "Hotkey Win+Alt+N registered" : "Hotkey Win+Alt+N is taken by another app");
 
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+        SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         SystemEvents.SessionSwitch += OnSessionSwitch;
 
@@ -126,6 +128,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+        SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         NativeMethods.UnregisterHotKey(_hwnd, HideHotkeyId);
@@ -548,6 +551,17 @@ public partial class MainWindow : Window
         {
             _locked = e.Reason == SessionSwitchReason.SessionLock;
             UpdateBeat();
+        });
+    }
+
+    private void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != UserPreferenceCategory.Locale) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            CultureInfo.CurrentCulture.ClearCachedData(); // e.g. from 24 to 12 hours
+            OnTick();
+            ShowWeather();
         });
     }
 

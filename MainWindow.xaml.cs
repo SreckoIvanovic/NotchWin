@@ -14,10 +14,9 @@ using NotchWin.Services;
 
 namespace NotchWin;
 
-public record ShelfItem(string Name, string Path);
-
 public partial class MainWindow : Window
 {
+    private sealed record ShelfItem(string Name, string Path);
     private enum Mode { Collapsed, Peek, Expanded }
 
     private static readonly Size CollapsedSize = new(260, 34);

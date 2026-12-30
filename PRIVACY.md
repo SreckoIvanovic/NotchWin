@@ -14,7 +14,7 @@ NotchWin reads the following to show it in the notch. None of it is stored elsew
 - **Media.** The title, artist, album art and playback state that apps report to Windows. While something plays, NotchWin also asks
   Windows how loud the sound is, to move the equalizer. It never listens to or records the sound itself.
 - **System information.** CPU and memory usage, battery level, volume and display brightness.
-- **Files you drop on the notch.** Only their names and paths are kept, and only while the app is running.
+- **Files you drop on the notch.** Only their names, paths and small previews are kept, and only while the app is running.
 
 Your settings (`settings.json`) and a small diagnostic log (`log.txt`) are saved on your computer, in `%APPDATA%\NotchWin` (or, for the Microsoft Store version, in the app's own folder under `%LOCALAPPDATA%\Packages`).
 They are never uploaded.

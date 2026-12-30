@@ -115,6 +115,7 @@ public partial class MainWindow : Window
 
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
 
         _rounds.Every(TimeSpan.Zero, PollPointer);
         _rounds.Every(TimeSpan.FromMilliseconds(250), PollForeground);
@@ -125,6 +126,7 @@ public partial class MainWindow : Window
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
         NativeMethods.UnregisterHotKey(_hwnd, HideHotkeyId);
         _rounds.Stop();
         _beat.Stop();
@@ -398,6 +400,7 @@ public partial class MainWindow : Window
     // ---- What it shows ----
 
     private DateTime? _pausedSince;
+    private bool _locked;
 
     private void OnTick()
     {
@@ -451,7 +454,7 @@ public partial class MainWindow : Window
     /// <summary>The equalizer runs only where it can be seen.</summary>
     private void UpdateBeat()
     {
-        bool visible = _shown && SystemParameters.ClientAreaAnimation && (Notch.Mode == NotchMode.Closed ? Notch.PillShowsMusic
+        bool visible = _shown && !_locked && SystemParameters.ClientAreaAnimation && (Notch.Mode == NotchMode.Closed ? Notch.PillShowsMusic
             : Notch.Mode == NotchMode.Open && Notch.Tab == NotchTab.Music);
         bool run = visible && (_media.Current.Playing || !Notch.Equalizer.AtRest);
         var interval = TimeSpan.FromMilliseconds(Notch.Mode == NotchMode.Closed ? 50 : 33);
@@ -494,6 +497,16 @@ public partial class MainWindow : Window
         {
             _weather.LocationMayHaveChanged();
             _ = RefreshWeatherAsync();
+        });
+    }
+
+    private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is not (SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock)) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _locked = e.Reason == SessionSwitchReason.SessionLock;
+            UpdateBeat();
         });
     }
 

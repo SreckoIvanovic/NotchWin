@@ -242,6 +242,9 @@ internal sealed class Soundtrack
         Each("pick", -37, 0.08, Tick);
         Each("drop", -31, 0.25, Thud);
         Each("swipe", -37, 0.35, () => Swell(0.12, 1200, 3500));
+        Each("message", -35, 0.24, () => Whoop(230, 400));
+        // Each color is a step higher than the one before
+        m.Part("themes", -26, room: 0.4, play: p => { foreach (var (t, note) in _cues["theme"].Zip(new[] { 74, 78, 81, 86 })) p.Play(t, 1.3, Bell(note), 0.8); });
         m.Part("banner", -23, room: 0.4, play: p =>
         {
             foreach (double t in _cues["banner"])

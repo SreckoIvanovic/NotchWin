@@ -1,7 +1,7 @@
 # Trailer and pictures
 
 This program makes the trailer, the screenshots for the Store and the pictures in the README. It draws the real notch
-(`NotchView`) picture by picture and fills it with songs, messages, files and weather that don't exist. The result looks
+(`NotchView`) picture by picture and fills it with songs, messages, files, networks and weather that don't exist. The result looks
 exactly like the app, every run gives the same film, and nothing private can get into it.
 
 ```powershell
@@ -25,7 +25,7 @@ The animation at the top of the README is a second, shorter film without words. 
 ## Changing it
 
 - `Story.cs` is the script: what happens on which beat of the music, and the words.
-- `Demo.cs` has the songs, messages, files and the weather.
+- `Demo.cs` has the songs, messages, files, networks, devices and the weather.
 - `Scene.cs` has the camera, the pointer and the words on the screen; `Windows.cs` everything else on the desktop and
   `Landscape.cs` the wallpaper and the photos.
 - `Soundtrack.cs` makes the music and the sounds from what happens in the story. When something moves to another beat, its

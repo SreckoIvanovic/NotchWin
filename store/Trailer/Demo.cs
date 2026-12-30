@@ -57,6 +57,9 @@ internal static class Demo
         };
     }
 
+    /// <summary>The banner of a timer that has run for 25 minutes.</summary>
+    public static NotifItem TimeIsUp => new(0, "Timer", "Time is up", "The timer ran for 25 min.", Now, Tile.Of("\uE916", Palette.Black[Tone.Orange].Color));
+
     public static (string Path, ImageSource Picture)[] Files() => new (string, ImageSource)[]
     {
         (@"C:\Demo\Coastline.jpg", Icons.Photo(Covers.Coast())),

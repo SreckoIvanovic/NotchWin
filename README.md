@@ -114,11 +114,15 @@ dotnet test tests/NotchWin.Tests
 
 ## Settings
 
-Right-click the open notch for:
+Right-click the open notch and choose **Settings…**:
 
 - **Start with Windows** – on by default.
-- **Auto-hide over maximized / fullscreen windows** – on by default.
-- **Settings…** – the same options in a window, plus the weather city. Leave the city empty to use your Windows location.
+- **Hide over maximized and fullscreen windows** – on by default.
+- **Show new notifications** – turns the banners off or on. The Notifications tab keeps working without them.
+- **Show what is playing in the closed notch** – the cover and the equalizer in the pill.
+- **Weather city** and **°C or °F** – leave the city empty to use your Windows location.
+
+The first two are also in the right-click menu itself.
 
 The settings are stored in `%APPDATA%\NotchWin\settings.json`. If you edit the file by hand, restart NotchWin afterwards. If it has
 a typo, NotchWin uses the defaults and keeps your version as `settings.invalid.json` next to it.

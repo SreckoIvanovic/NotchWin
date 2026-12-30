@@ -584,7 +584,7 @@ public partial class MainWindow : Window
         var now = DateTime.Now;
         PillTime.Text = Formatting.Clock(now, CultureInfo.CurrentCulture);
 
-        _stats.UpdateBattery();
+        _stats.Update();
         UpdatePillBattery();
 
         if (_mode != Mode.Expanded) return;
@@ -720,8 +720,6 @@ public partial class MainWindow : Window
 
     private void UpdateSystemPanel()
     {
-        _stats.Update();
-
         int cpu = _stats.CpuPercent;
         CpuText.Text = cpu + "%";
         CpuSub.Text = cpu < 10 ? "Idle" : cpu < 35 ? "Light load" : cpu < 75 ? "Busy" : "Heavy load";

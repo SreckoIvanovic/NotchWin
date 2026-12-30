@@ -11,6 +11,25 @@ public class SystemStatsTests
     public void Cpu_usage_is_the_share_of_time_not_idle(ulong idle, ulong total, int expected) =>
         Assert.Equal(expected, SystemStats.BusyPercent(idle, total));
 
+    [Fact]
+    public void Only_the_last_minute_is_kept()
+    {
+        var s = new SystemStats();
+        for (int i = 1; i <= 75; i++) s.AddCpu(i);
+
+        Assert.Equal(75, s.CpuPercent);
+        Assert.Equal(Enumerable.Range(16, 60), s.CpuHistory);
+    }
+
+    [Fact]
+    public void Memory_is_counted_in_gigabytes_of_1024_megabytes()
+    {
+        var s = new SystemStats();
+        s.SetMemory(used: 6UL << 30, total: 8UL << 30);
+
+        Assert.Equal((75, 6.0, 8.0), (s.RamPercent, s.MemUsedGB, s.MemTotalGB));
+    }
+
     private static SystemStats With(byte plugged, byte flag, byte percent, uint seconds = uint.MaxValue)
     {
         var s = new SystemStats();

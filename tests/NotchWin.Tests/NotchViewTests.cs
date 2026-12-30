@@ -40,4 +40,14 @@ public class NotchViewTests(WpfThread wpf)
 
         Assert.Equal(2, files.Items.Count);
     });
+
+    [Theory]
+    [InlineData(true, true, 50, null, "Charging")]
+    [InlineData(true, false, 80, null, "Plugged in")]
+    [InlineData(true, false, 100, null, "Fully charged")]
+    [InlineData(false, false, 50, 320, "5 h 20 min left")]
+    [InlineData(false, false, 10, 9, "9 min left")]
+    [InlineData(false, false, 50, null, "On battery")]
+    public void The_battery_says_how_it_is_doing(bool pluggedIn, bool charging, int percent, int? minutes, string expected) =>
+        Assert.Equal(expected, SystemView.Describe(pluggedIn, charging, percent, minutes is { } m ? TimeSpan.FromMinutes(m) : null));
 }

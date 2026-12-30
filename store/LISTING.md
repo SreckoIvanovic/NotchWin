@@ -7,6 +7,7 @@ Copy these into Partner Center → your app → Submission → Store listings �
 NotchWin brings a Dynamic Island–style notch to the top of your Windows screen. A small pill shows your battery, the time and the weather, or the cover of the song that is playing; rest the mouse on it and it smoothly grows into a panel with everything you reach for all day.
 
 • Music – album art, title, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows, with an equalizer that moves with the sound
+• Controls – switch Wi-Fi and Bluetooth, keep the PC awake, or turn on the battery saver
 • File shelf – drop files on the notch and drag them out later, anywhere
 • System – CPU, memory and how long the battery will last, with volume and brightness sliders
 • Calendar – a big clock, today's date and every month
@@ -20,7 +21,8 @@ Free and open source, with no account, ads or tracking.
 ## What's new in this version
 
 • A new look: pure black like a real notch, large covers that light it up in their color, clearer weather, system and calendar pages
-• The pill shows the cover and an equalizer while music plays
+• New Controls tab: Wi-Fi, Bluetooth, Keep awake and the battery saver
+• The pill shows the cover and an equalizer while music plays, and Play opens the player you used last
 • The System tab says how long the battery will last, a few seconds after you unplug
 • New settings: turn banners or music in the pill off, and choose °C or °F
 • Scroll over the icons to switch tabs, and over the calendar to see other months
@@ -32,6 +34,8 @@ Free and open source, with no account, ads or tracking.
 
 Music controls with album art for Spotify, browsers and other media apps
 Song cover and equalizer in the closed notch
+Switches for Wi-Fi, Bluetooth and the battery saver
+Keep awake: the PC and its display stay on
 Drag-and-drop file shelf
 CPU and memory use, battery level and time left
 Volume and brightness sliders
@@ -44,7 +48,7 @@ Win + Alt + N to hide or show
 
 ## Short description
 
-A Dynamic Island–style notch for Windows with music, files, system stats, weather and notifications.
+A Dynamic Island–style notch for Windows with music, quick controls, files, system stats, weather and notifications.
 
 ## Search terms (max 7)
 
@@ -75,7 +79,7 @@ dotnet run -c Release --project store/Trailer -- film store/out/trailer
 dotnet run -c Release --project store/Trailer -- pictures store/out/trailer docs/screenshots
 ```
 
-- Screenshots → Desktop: `screenshot-1-music.png` to `screenshot-7-notification.png`
+- Screenshots → Desktop: `screenshot-1-music.png` to `screenshot-8-notification.png`
 - Trailers → `NotchWin-trailer.mp4`, title "NotchWin: a notch for Windows", thumbnail `trailer-thumbnail.png`
 - Store logos and images → 16:9 super hero art: `super-hero-art.png`. The trailer is at the top of the page only if this one is there.
 
@@ -85,6 +89,6 @@ NotchWin is a full-trust desktop app (WPF, .NET). Restricted capabilities:
 
 - runFullTrust: the app is a Win32 desktop app.
 
-Other capabilities: userNotificationListener (shows the user's Windows notifications in the notch, after the user allows it), location (approximate location for the weather forecast, rounded to ~1 km), internetClient (weather data from Open-Meteo).
+Other capabilities: userNotificationListener (shows the user's Windows notifications in the notch, after the user allows it), location (approximate location for the weather forecast, rounded to ~1 km), radios (switches Wi-Fi and Bluetooth when the user clicks them in the Controls tab), internetClient (weather data from Open-Meteo).
 
-How to test: after launch a black pill appears at the top center of the main display. Rest the mouse on it to open the panel; click the icons in the top bar to switch tabs. Right-click the open panel for settings. Win + Alt + N hides/shows it.
+How to test: after launch a black pill appears at the top center of the main display. Rest the mouse on it to open the panel; click the icons in the top bar to switch tabs. Right-click the open panel for settings. Win + Alt + N hides/shows it. The four switches are in the second tab. The battery saver can only be switched on a laptop that runs on battery; its tile says so otherwise.

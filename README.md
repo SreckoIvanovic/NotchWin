@@ -5,8 +5,8 @@
 <h1 align="center">NotchWin</h1>
 
 <p align="center">
-  A Dynamic Island–style notch for Windows 10/11: music, a file shelf, system stats, calendar,
-  weather and notifications — always one hover away at the top of your screen.
+  A Dynamic Island–style notch for Windows 10/11: music, quick controls, a file shelf, system stats,
+  calendar, weather and notifications — always one hover away at the top of your screen.
 </p>
 
 <p align="center">
@@ -14,21 +14,24 @@
 </p>
 
 <p align="center">
-  <img src="docs/notchwin.webp" alt="The notch opens under the mouse, skips a song, shows the system, the weather and the calendar, and closes again" width="830">
+  <img src="docs/notchwin.webp" alt="The notch opens under the mouse, skips a song, keeps the PC awake, shows the system, the weather and the calendar, and closes again" width="830">
 </p>
 
 <p align="center">
-  <a href="docs/trailer.mp4?raw=true">Trailer with sound</a> (48 seconds, 6.8 MB)
+  <a href="docs/trailer.mp4?raw=true">Trailer with sound</a> (53 seconds, 7.3 MB)
 </p>
 
 ---
 
 ## Features
 
-- **Live pill** – battery level (fills in proportion, green while charging), clock and the current outdoor weather.
+- **Live pill** – battery level (fills in proportion, green while charging, yellow while Windows saves it), clock and the current outdoor weather.
   While music plays, its cover and an equalizer that moves with the sound replace battery and weather.
 - **Smooth, spring-based animations** – the notch grows and shrinks like a real island; interrupting it mid-way stays fluid.
 - **Music** – title, artist, album art, seek bar, shuffle/repeat and playback controls for Spotify, browsers and any app that reports media to Windows. The notch glows in the color of the cover.
+  When nothing is playing, Play opens the player you used last.
+- **Controls** – Wi‑Fi and Bluetooth, with the network and the devices they are connected to, **Keep awake** (neither the PC nor its display goes
+  to sleep until you turn it off or close NotchWin) and, while the laptop runs on battery, the battery saver.
 - **File shelf** – drop files on the notch, then drag them out anywhere later, one by one or all at once.
 - **System** – CPU with a graph of the last minute, memory (GB used), battery (time left) and volume and brightness sliders (drag, click or scroll; brightness works on laptop displays).
 - **Calendar** – big clock, today's date and the month, with the months before and after it a scroll away.
@@ -40,15 +43,17 @@
 
 ## Screenshots
 
-| Music | System |
+| Music | Controls |
 |:---:|:---:|
-| ![Music tab](docs/screenshots/music.png) | ![System tab](docs/screenshots/system.png) |
-| **Weather** | **Calendar** |
-| ![Weather tab](docs/screenshots/weather.png) | ![Calendar tab](docs/screenshots/calendar.png) |
-| **File shelf** | **Notifications** |
-| ![File shelf](docs/screenshots/files.png) | ![Notifications tab](docs/screenshots/notifications.png) |
-| **Closed, and while music plays** | **Notification banner** |
-| ![The closed notch: battery, clock and weather](docs/screenshots/pill.png) ![The closed notch while music plays: cover, clock and equalizer](docs/screenshots/pill-music.png) | ![Notification banner](docs/screenshots/notification.png) |
+| ![Music tab](docs/screenshots/music.png) | ![Controls tab](docs/screenshots/controls.png) |
+| **System** | **Weather** |
+| ![System tab](docs/screenshots/system.png) | ![Weather tab](docs/screenshots/weather.png) |
+| **Calendar** | **File shelf** |
+| ![Calendar tab](docs/screenshots/calendar.png) | ![File shelf](docs/screenshots/files.png) |
+| **Notifications** | **Notification banner** |
+| ![Notifications tab](docs/screenshots/notifications.png) | ![Notification banner](docs/screenshots/notification.png) |
+| **Closed** | **Closed, while music plays** |
+| ![The closed notch: battery, clock and weather](docs/screenshots/pill.png) | ![The closed notch while music plays: cover, clock and equalizer](docs/screenshots/pill-music.png) |
 
 ## Download
 
@@ -101,6 +106,7 @@ dotnet test tests/NotchWin.Tests
 | Open the notch | Rest the mouse on the pill for a moment |
 | Switch tabs | Click the icons in the top bar, or scroll over it |
 | Keep a file | Drag it onto the notch; drag it out again to copy it anywhere |
+| Switch Wi‑Fi, Bluetooth, Keep awake or the battery saver | Click its tile in the Controls tab |
 | Change volume or brightness | Drag, click or scroll the sliders in the System tab |
 | Open a notification | Click the banner or the item in the Notifications tab |
 | Put a banner away | Drag it up (it stays in the Notifications tab) |
@@ -130,9 +136,14 @@ a typo, NotchWin uses the defaults and keeps your version as `settings.invalid.j
 ## How it works
 
 - **WPF on .NET 10** with WinRT APIs: `GlobalSystemMediaTransportControlsSessionManager` (media),
-  `UserNotificationListener` (notifications), `Geolocator` (location).
+  `UserNotificationListener` (notifications), `Geolocator` (location), `Radio` (Wi‑Fi and Bluetooth).
 - **NAudio** for the system volume and for the loudness that moves the equalizer, **WMI** (`WmiMonitorBrightness`) for
   display brightness.
+- Keep awake is `SetThreadExecutionState`, the same request that video players make while a film is running.
+- Windows has no switch for the battery saver that an app may use, only the battery level at which it comes on by itself.
+  Windows reads that level when a power plan is activated, so NotchWin activates the current plan with another level and
+  puts yours back right away. When you plug the PC in or close NotchWin, your own level counts again. It works on battery
+  only: Windows doesn't go by that level while the PC is plugged in.
 - Everything moves on damped springs, so a movement can change its mind halfway. With *Animation effects* turned off in
   Windows, it goes straight to the end.
 - Weather from **[Open-Meteo](https://open-meteo.com)**, city name from **OpenStreetMap Nominatim**; coordinates are rounded
@@ -176,6 +187,9 @@ NotchWin/
 │   ├── MediaService.cs         now playing + controls
 │   ├── AudioService.cs         system volume and loudness
 │   ├── BrightnessService.cs    display brightness
+│   ├── RadioService.cs         Wi-Fi and Bluetooth
+│   ├── KeepAwake.cs, BatterySaver.cs  the other two switches
+│   ├── Apps.cs                 finds and opens other programs, like the player used last
 │   ├── SystemStats.cs          CPU, memory, battery
 │   ├── NotificationService.cs  reads Windows notifications
 │   ├── NotificationActivator.cs opens a clicked notification

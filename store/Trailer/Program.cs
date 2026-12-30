@@ -22,8 +22,20 @@ internal static class Program
 
         switch (args)
         {
+            case ["film", var folder]:
+                Film.Shoot(Directory.CreateDirectory(folder).FullName);
+                return 0;
+            case ["frames", var sound, var first, var every]: // started by "film"
+                Film.SendFrames(sound, int.Parse(first), int.Parse(every));
+                return 0;
             case ["pictures", var store, var readme]:
                 Pictures.Save(Directory.CreateDirectory(store).FullName, Directory.CreateDirectory(readme).FullName);
+                return 0;
+            case ["sound", var file]:
+                Film.Record(file);
+                return 0;
+            case ["look", var folder, .. var times]:
+                Film.Look(Directory.CreateDirectory(folder).FullName, Seconds(times));
                 return 0;
             case ["peek", var file, var folder, .. var times]:
                 Movie.Peek(file, Directory.CreateDirectory(folder).FullName, Seconds(times));
@@ -33,7 +45,10 @@ internal static class Program
                 return 0;
             default:
                 Console.WriteLine("""
+                    film <folder>                      the trailer for the Store and a smaller one to share
                     pictures <store> <readme>          the screenshots and the other pictures, in two folders
+                    sound <wav>                        only what can be heard in it
+                    look <folder> <seconds ...>        only single pictures of it
                     peek <mp4> <folder> <seconds ...>  single pictures out of a finished file
                     check <folder>                     every state of the notch
                     """);

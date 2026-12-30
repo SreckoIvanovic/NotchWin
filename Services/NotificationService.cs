@@ -30,7 +30,11 @@ public sealed class NotificationService
             var status = await _listener.RequestAccessAsync();
             Available = status == UserNotificationListenerAccessStatus.Allowed;
         }
-        catch { Available = false; }
+        catch (Exception ex)
+        {
+            Log.Error("Notifications can't be read", ex);
+            Available = false;
+        }
         return Available;
     }
 
@@ -69,7 +73,11 @@ public sealed class NotificationService
             _first = false;
             return (all.OrderByDescending(x => x.Time).ToList(), fresh);
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            Log.Error("Notifications could not be read", ex);
+            return null;
+        }
         finally { _busy = false; }
     }
 
@@ -78,7 +86,8 @@ public sealed class NotificationService
         _generation++;
         _dismissed.Add(id);
         _cache.Remove(id);
-        try { _listener?.RemoveNotification(id); } catch { }
+        try { _listener?.RemoveNotification(id); }
+        catch (Exception ex) { Log.Error("A notification could not be removed", ex); }
     }
 
     public void ClearAll()
@@ -88,10 +97,10 @@ public sealed class NotificationService
         _dismissed.UnionWith(ids);
         _cache.Clear();
         try { _listener?.ClearNotifications(); }
-        catch
+        catch (Exception ex)
         {
-            foreach (var id in ids)
-                try { _listener?.RemoveNotification(id); } catch { }
+            Log.Error("Notifications could not be cleared at once", ex);
+            foreach (var id in ids) Remove(id);
         }
     }
 
@@ -99,6 +108,7 @@ public sealed class NotificationService
     {
         string app = "";
         ImageSource? icon = null;
+        // Windows doesn't know every app that sends notifications, and then each of these can fail
         try { app = n.AppInfo?.DisplayInfo?.DisplayName ?? ""; } catch { }
         try { icon = await ImageUtil.LoadAsync(n.AppInfo?.DisplayInfo?.GetLogo(new Windows.Foundation.Size(64, 64))); } catch { }
 
@@ -109,7 +119,7 @@ public sealed class NotificationService
             if (binding != null)
                 texts = binding.GetTextElements().Select(t => t.Text?.Trim() ?? "").Where(t => t.Length > 0).ToList();
         }
-        catch { }
+        catch (Exception ex) { Log.Error("The text of a notification could not be read", ex); }
 
         string title = texts.FirstOrDefault() ?? (app.Length > 0 ? app : "Notification");
         string body = string.Join(" — ", texts.Skip(1));

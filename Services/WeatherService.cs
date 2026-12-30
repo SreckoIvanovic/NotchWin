@@ -69,7 +69,11 @@ public sealed class WeatherService
             Apply(json);
             return true;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            Log.Error("The weather could not be loaded", ex);
+            return false;
+        }
     }
 
     internal void Apply(string json)
@@ -136,7 +140,11 @@ public sealed class WeatherService
             var p = (await g.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(15))).Coordinate.Point.Position;
             return new Place(p.Latitude, p.Longitude, await ReverseGeocodeAsync((p.Latitude, p.Longitude)) ?? "My Location");
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            Log.Error("The Windows location is not available", ex);
+            return null;
+        }
     }
 
     private async Task<string?> ReverseGeocodeAsync((double lat, double lon) loc)
@@ -151,7 +159,7 @@ public sealed class WeatherService
             foreach (var key in new[] { "city", "town", "village", "municipality", "county" })
                 if (a.TryGetProperty(key, out var v) && v.GetString() is { Length: > 0 } s) return s;
         }
-        catch { }
+        catch (Exception ex) { Log.Error("The name of the city could not be looked up", ex); }
         return null;
     }
 

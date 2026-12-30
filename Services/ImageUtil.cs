@@ -24,6 +24,10 @@ internal static class ImageUtil
             bmp.Freeze();
             return bmp;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            Log.Error("An image could not be loaded", ex);
+            return null;
+        }
     }
 }

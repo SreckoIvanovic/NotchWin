@@ -137,6 +137,16 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void An_error_that_keeps_coming_is_logged_once()
+    {
+        string what = "Test " + Guid.NewGuid();
+        Assert.True(Log.IsNew(what, "offline"));
+        Assert.False(Log.IsNew(what, "offline"));
+        Assert.True(Log.IsNew(what, "timeout"));
+        Assert.True(Log.IsNew(what, "offline"));
+    }
+
+    [Fact]
     public void A_valid_file_leaves_no_copy()
     {
         Write("""{ "City": "Maribor" }""");

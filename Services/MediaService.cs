@@ -30,7 +30,7 @@ public sealed class MediaService
             _mgr.CurrentSessionChanged += (_, _) => Hook();
             Hook();
         }
-        catch {  }
+        catch (Exception ex) { Log.Error("Windows doesn't report what is playing", ex); }
     }
 
     private void Hook()
@@ -77,7 +77,7 @@ public sealed class MediaService
                 Art = await ImageUtil.LoadAsync(props.Thumbnail);
             }
         }
-        catch { }
+        catch (Exception ex) { Log.Error("The track could not be read", ex); }
         Changed?.Invoke();
     }
 
@@ -94,7 +94,11 @@ public sealed class MediaService
             if (pos < TimeSpan.Zero) pos = TimeSpan.Zero;
             return (pos, dur);
         }
-        catch { return (TimeSpan.Zero, TimeSpan.Zero); }
+        catch (Exception ex)
+        {
+            Log.Error("The position could not be read", ex);
+            return (TimeSpan.Zero, TimeSpan.Zero);
+        }
     }
 
     public void ToggleShuffle() => _ = _session?.TryChangeShuffleActiveAsync(!Shuffle);
@@ -118,7 +122,7 @@ public sealed class MediaService
             if (tl == null) return;
             _ = _session!.TryChangePlaybackPositionAsync((tl.StartTime + position).Ticks);
         }
-        catch { }
+        catch (Exception ex) { Log.Error("The player didn't accept a command", ex); }
     }
 
     public void PlayPause() => _ = _session?.TryTogglePlayPauseAsync();

@@ -16,7 +16,8 @@ public static class NotificationActivator
 
     static NotificationActivator()
     {
-        try { SQLitePCL.Batteries_V2.Init(); } catch { }
+        try { SQLitePCL.Batteries_V2.Init(); }
+        catch (Exception ex) { Log.Error("SQLite is not available", ex); }
     }
 
     public static bool Activate(uint notificationId)
@@ -41,7 +42,11 @@ public static class NotificationActivator
             Process.Start(new ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{t.Aumid}") { UseShellExecute = true });
             return true;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            Log.Error("A notification could not be opened", ex);
+            return false;
+        }
     }
 
     private record ToastInfo(string Aumid, string Launch, string ActivationType);
@@ -81,7 +86,11 @@ public static class NotificationActivator
             string type = toast?.Attribute("activationType")?.Value ?? "foreground";
             return new ToastInfo(aumid, launch, type);
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            Log.Error("The notification database could not be read", ex);
+            return null;
+        }
     }
 
     [ComImport, Guid("53E31837-6600-4A81-9395-75CFFE746F94"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -111,7 +120,11 @@ public static class NotificationActivator
             Marshal.ReleaseComObject(cb);
             return true;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            Log.Error("An app didn't take its notification", ex);
+            return false;
+        }
     }
 
     [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -132,7 +145,11 @@ public static class NotificationActivator
             Marshal.ReleaseComObject(mgr);
             return hr >= 0;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            Log.Error("A Store app could not be opened", ex);
+            return false;
+        }
     }
 
     [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);

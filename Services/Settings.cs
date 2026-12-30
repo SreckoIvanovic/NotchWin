@@ -113,7 +113,7 @@ public static class AutoStart
                 if (enabled && exe != null) CreateLogonTask(exe);
                 else RunSchtasks($"/Delete /TN \"{Name}\" /F");
             }
-            catch { }
+            catch (Exception ex) { Log.Write("Logon task failed: " + ex.Message); }
         });
     }
 
@@ -186,6 +186,7 @@ public static class Log
 {
     private static string FilePath => Path.Combine(Settings.Dir, "log.txt");
     private static readonly object Gate = new();
+    private static readonly Dictionary<string, string> LastErrors = new();
 
     public static void Write(string msg)
     {
@@ -198,6 +199,25 @@ public static class Log
                 File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {msg}{Environment.NewLine}");
             }
         }
-        catch { }
+        catch { } // nowhere left to report it
+    }
+
+    /// <summary>
+    /// For errors the notch can live with. Many of them would come back every few seconds, so each one is written only
+    /// when it changes.
+    /// </summary>
+    public static void Error(string what, Exception ex)
+    {
+        if (IsNew(what, $"{ex.GetType().Name}: {ex.Message}")) Write($"{what}: {ex.GetType().Name}: {ex.Message}");
+    }
+
+    internal static bool IsNew(string what, string details)
+    {
+        lock (LastErrors)
+        {
+            if (LastErrors.TryGetValue(what, out var last) && last == details) return false;
+            LastErrors[what] = details;
+            return true;
+        }
     }
 }

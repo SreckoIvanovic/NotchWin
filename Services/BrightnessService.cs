@@ -23,7 +23,8 @@ public sealed class BrightnessService
             foreach (ManagementObject o in s.Get())
                 using (o) return Convert.ToInt32(o["CurrentBrightness"]);
         }
-        catch { }
+        catch (ManagementException ex) when (ex.ErrorCode == ManagementStatus.NotSupported) { } // no such display: not an error
+        catch (Exception ex) { Log.Error("The brightness could not be read", ex); }
         return -1;
     }
 
@@ -56,7 +57,7 @@ public sealed class BrightnessService
                 foreach (ManagementObject o in s.Get())
                     using (o) o.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)value });
             }
-            catch { }
+            catch (Exception ex) { Log.Error("The brightness could not be changed", ex); }
         }
     }
 }

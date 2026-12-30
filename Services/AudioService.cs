@@ -13,7 +13,7 @@ public sealed class AudioService : IDisposable
             using var d = _enum.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
             return d.AudioEndpointVolume.MasterVolumeLevelScalar;
         }
-        catch { return 0; }
+        catch (Exception ex) { Log.Error("The sound output could not be used", ex); return 0; }
     }
 
     public void SetVolume(float v)
@@ -23,7 +23,7 @@ public sealed class AudioService : IDisposable
             using var d = _enum.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
             d.AudioEndpointVolume.MasterVolumeLevelScalar = Math.Clamp(v, 0f, 1f);
         }
-        catch { }
+        catch (Exception ex) { Log.Error("The sound output could not be used", ex); }
     }
 
     public void Dispose() => _enum.Dispose();

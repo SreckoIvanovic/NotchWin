@@ -12,7 +12,7 @@
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
             <Setter Property="FontSize" Value="15"/>
-            <Setter Property="Foreground" Value="{StaticResource Ash}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ash}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
@@ -24,10 +24,10 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource Light}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
                 </Trigger>
                 <Trigger Property="IsChecked" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource Light}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -63,7 +63,7 @@
             <v:BannerView x:Name="Banner"/>
 
             <Grid x:Name="Tabs" Width="294" Height="30">
-                <Border Width="38" Height="28" CornerRadius="14" Background="#2C2C31" HorizontalAlignment="Left" Margin="2,0,0,0">
+                <Border Width="38" Height="28" CornerRadius="14" Background="{DynamicResource Groove}" HorizontalAlignment="Left" Margin="2,0,0,0">
                     <Border.RenderTransform>
                         <TranslateTransform x:Name="TabIndicator"/>
                     </Border.RenderTransform>
@@ -78,7 +78,7 @@
                     <RadioButton Style="{StaticResource Tab}" ToolTip="Notifications" AutomationProperties.Name="Notifications" Click="Tab_Click">
                         <Grid>
                             <TextBlock Text="&#xEA8F;"/>
-                            <Border x:Name="UnreadBadge" Visibility="Collapsed" Background="{StaticResource Alert}" CornerRadius="7" MinWidth="14" Height="14"
+                            <Border x:Name="UnreadBadge" Visibility="Collapsed" Background="{DynamicResource Alert}" CornerRadius="7" MinWidth="14" Height="14"
                                     Padding="3.5,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-8,0">
                                 <TextBlock x:Name="UnreadText" FontFamily="{StaticResource Text}" FontSize="9.5" FontWeight="Bold" Foreground="White"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
@@ -95,7 +95,7 @@
             <Image x:Name="SkyMark" Width="19" Height="19" MouseLeftButtonUp="Mark_Click"/>
             <TextBlock x:Name="DegreesMark" Style="{StaticResource Strong}" MouseLeftButtonUp="Mark_Click"/>
             <TextBlock x:Name="ClockMark" Style="{StaticResource Strong}" FontSize="14" MouseLeftButtonUp="Mark_Click"/>
-            <Ellipse x:Name="UnreadDot" Width="6" Height="6" Fill="{StaticResource Alert}" IsHitTestVisible="False"/>
+            <Ellipse x:Name="UnreadDot" Width="6" Height="6" Fill="{DynamicResource Alert}" IsHitTestVisible="False"/>
             <c:CoverArt x:Name="Cover"/>
             <c:Equalizer x:Name="Equalizer"/>
         </Canvas>

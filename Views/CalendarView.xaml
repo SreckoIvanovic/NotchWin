@@ -6,7 +6,7 @@
         <StackPanel VerticalAlignment="Center" Margin="0,0,0,6">
             <TextBlock x:Name="ClockText" Style="{StaticResource Figure}" FontSize="72" LineHeight="74"/>
             <TextBlock x:Name="WeekdayText" Style="{StaticResource Strong}" FontSize="15" Margin="1,2,0,0"/>
-            <TextBlock x:Name="DateText" Style="{StaticResource Body}" FontSize="14" Foreground="{StaticResource Ash}" Margin="1,1,0,0"/>
+            <TextBlock x:Name="DateText" Style="{StaticResource Body}" FontSize="14" Foreground="{DynamicResource Ash}" Margin="1,1,0,0"/>
         </StackPanel>
 
         <Grid x:Name="Month" Width="238" HorizontalAlignment="Right" Background="Transparent" Margin="0,-5,-4,0" MouseWheel="Month_MouseWheel">

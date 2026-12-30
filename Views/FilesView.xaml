@@ -7,10 +7,10 @@
             <Grid Width="130" HorizontalAlignment="Left">
                 <StackPanel VerticalAlignment="Top" Margin="0,-6,0,0">
                     <TextBlock x:Name="CountText" Style="{StaticResource Figure}"/>
-                    <TextBlock x:Name="CountLabel" Style="{StaticResource Body}" Foreground="{StaticResource Ash}"/>
+                    <TextBlock x:Name="CountLabel" Style="{StaticResource Body}" Foreground="{DynamicResource Ash}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
-                    <Border x:Name="DragAll" Background="{StaticResource Smoke}" CornerRadius="14" Height="28" Padding="11,0,13,1" Cursor="SizeAll"
+                    <Border x:Name="DragAll" Background="{DynamicResource Smoke}" CornerRadius="14" Height="28" Padding="11,0,13,1" Cursor="SizeAll"
                             ToolTip="Hold and drag every file at once" PreviewMouseLeftButtonDown="DragAll_MouseDown">
                         <TextBlock Text="Drag all" Style="{StaticResource Strong}" FontSize="12.5" VerticalAlignment="Center"/>
                     </Border>
@@ -43,13 +43,13 @@
                                 <TextBlock Text="{Binding ShortName}" Style="{StaticResource Body}" FontSize="11" HorizontalAlignment="Center"
                                            VerticalAlignment="Bottom" Margin="4,0,4,6"/>
                                 <Button x:Name="remove" Style="{StaticResource SmallIconButton}" Content="&#xE711;" Width="20" Height="20" FontSize="8"
-                                        Background="{StaticResource SmokeHover}" Foreground="White" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Background="{DynamicResource SmokeHover}" Foreground="{DynamicResource Ink}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                         Margin="0,2,2,0" Visibility="Hidden" AutomationProperties.Name="Take off the shelf" Click="Remove_Click"/>
                             </Grid>
                         </Border>
                         <DataTemplate.Triggers>
                             <Trigger SourceName="tile" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tile" Property="Background" Value="{StaticResource Smoke}"/>
+                                <Setter TargetName="tile" Property="Background" Value="{DynamicResource Smoke}"/>
                                 <Setter TargetName="remove" Property="Visibility" Value="Visible"/>
                             </Trigger>
                         </DataTemplate.Triggers>
@@ -59,12 +59,12 @@
         </Grid>
 
         <Grid x:Name="DropZone">
-            <Rectangle x:Name="DropOutline" RadiusX="16" RadiusY="16" Stroke="#55555E" StrokeThickness="1.6" StrokeDashArray="4 3.4" StrokeDashCap="Round"/>
+            <Rectangle x:Name="DropOutline" RadiusX="16" RadiusY="16" Stroke="{DynamicResource Dash}" StrokeThickness="1.6" StrokeDashArray="4 3.4" StrokeDashCap="Round"/>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,4">
                 <TextBlock x:Name="DropTitle" Text="Drop files here" Style="{StaticResource Strong}" FontFamily="{StaticResource Display}" FontSize="17"
                            HorizontalAlignment="Center"/>
                 <TextBlock Text="They wait on the shelf until you drag them where you need them." Style="{StaticResource Body}"
-                           Foreground="{StaticResource Ash}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                           Foreground="{DynamicResource Ash}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
             </StackPanel>
         </Grid>
     </Grid>

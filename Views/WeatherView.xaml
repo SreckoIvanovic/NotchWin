@@ -16,16 +16,16 @@
             <Grid Margin="170,-6,-10,0">
                 <c:TemperatureCurve x:Name="Hours" Height="114" VerticalAlignment="Top"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="14,0,0,-1">
-                    <TextBlock Style="{StaticResource Caption}"><Run Text="UV index "/><Run x:Name="UvText" Foreground="White"/></TextBlock>
-                    <TextBlock Style="{StaticResource Caption}" Margin="26,0,0,0"><Run Text="Wind "/><Run x:Name="WindText" Foreground="White"/></TextBlock>
-                    <TextBlock Style="{StaticResource Caption}" Margin="26,0,0,0"><Run Text="Humidity "/><Run x:Name="HumidityText" Foreground="White"/></TextBlock>
+                    <TextBlock Style="{StaticResource Caption}"><Run Text="UV index "/><Run x:Name="UvText" Foreground="{DynamicResource Ink}"/></TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Margin="26,0,0,0"><Run Text="Wind "/><Run x:Name="WindText" Foreground="{DynamicResource Ink}"/></TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Margin="26,0,0,0"><Run Text="Humidity "/><Run x:Name="HumidityText" Foreground="{DynamicResource Ink}"/></TextBlock>
                 </StackPanel>
             </Grid>
         </Grid>
 
         <StackPanel x:Name="Missing" VerticalAlignment="Center" Margin="0,0,0,6">
             <TextBlock x:Name="MissingTitle" Style="{StaticResource Strong}" FontFamily="{StaticResource Display}" FontSize="19"/>
-            <TextBlock x:Name="MissingText" Style="{StaticResource Body}" Foreground="{StaticResource Ash}" TextWrapping="Wrap" MaxWidth="400"
+            <TextBlock x:Name="MissingText" Style="{StaticResource Body}" Foreground="{DynamicResource Ash}" TextWrapping="Wrap" MaxWidth="400"
                        HorizontalAlignment="Left" Margin="0,4,0,0"/>
             <StackPanel x:Name="MissingButtons" Orientation="Horizontal" Margin="0,14,0,0">
                 <Button Style="{StaticResource TextButton}" Content="Choose a city" Click="ChooseCity_Click"/>

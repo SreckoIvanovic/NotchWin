@@ -10,10 +10,6 @@ internal sealed class TemperatureCurve : FrameworkElement
 {
     private const double LineTop = 25, LineBottom = 56, IconTop = 66, IconSize = 23, HourTop = 95;
 
-    private static readonly Brush Label = Ink.Of(0xA6A6AE), Bright = Ink.Of(0xFFFFFF);
-    private static readonly Pen Gap = new(Brushes.Black, 3);
-    static TemperatureCurve() => Gap.Freeze();
-
     private static readonly (double Celsius, Color Color)[] Scale =
     {
         (-15, Ink.Color(0xB5A8FF)), (-5, Ink.Color(0x86B6FF)), (5, Ink.Color(0x6FD6F2)), (14, Ink.Color(0x8BE3A8)),
@@ -47,6 +43,7 @@ internal sealed class TemperatureCurve : FrameworkElement
     {
         int n = _hours.Count;
         if (n == 0) return;
+        var colors = Palette.Of(this);
         double slot = ActualWidth / n, low = _hours.Min(h => h.Temp), high = _hours.Max(h => h.Temp);
         // A change of a degree or two is small, and should look small
         double range = Math.Max(high - low, 5), middle = (high + low) / 2;
@@ -60,7 +57,7 @@ internal sealed class TemperatureCurve : FrameworkElement
                 var b = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = points[0], EndPoint = new Point(points[^1].X, points[0].Y) };
                 for (int i = 0; i < n; i++)
                 {
-                    var c = ColorOf(_hours[i].Temp);
+                    var c = colors.Adapt(ColorOf(_hours[i].Temp), most: 0.68);
                     c.A = (byte)(255 * (i == 0 || i == n - 1 ? atTheEnds : opacity));
                     b.GradientStops.Add(new GradientStop(c, (double)i / (n - 1)));
                 }
@@ -75,20 +72,20 @@ internal sealed class TemperatureCurve : FrameworkElement
             dc.Pop();
             dc.DrawGeometry(null, new Pen(Along(1, 1), 2.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Curve.Through(points));
         }
-        dc.DrawEllipse(Bright, Gap, points[0], 5, 5);
+        dc.DrawEllipse(colors[Tone.Ink], new Pen(colors[Tone.Gap], 3), points[0], 5, 5);
 
         var culture = CultureInfo.CurrentCulture;
         for (int i = 0; i < n; i++)
         {
             var h = _hours[i];
-            void Put(string text, double y, Typeface face, double size, Brush brush, double shift = 0)
+            void Put(string text, double y, Typeface face, double size, Tone tone, double shift = 0)
             {
-                var t = Ink.Write(text, face, size, brush, this);
+                var t = Ink.Write(text, face, size, colors[tone], this);
                 dc.DrawText(t, new Point(points[i].X - t.Width / 2 + shift, y));
             }
-            Put(Formatting.Degrees(h.Temp, _fahrenheit), points[i].Y - 24, Ink.SemiBold, 13, Bright, shift: 2); // the degree sign doesn't count
-            dc.DrawImage(WeatherIcons.For(h.Kind, h.IsDay), new Rect(points[i].X - IconSize / 2, IconTop, IconSize, IconSize));
-            Put(i == 0 ? "Now" : Formatting.Hour(h.Time, culture), HourTop, i == 0 ? Ink.SemiBold : Ink.Regular, 12, i == 0 ? Bright : Label);
+            Put(Formatting.Degrees(h.Temp, _fahrenheit), points[i].Y - 24, Ink.SemiBold, 13, Tone.Ink, shift: 2); // the degree sign doesn't count
+            dc.DrawImage(WeatherIcons.For(h.Kind, h.IsDay, colors), new Rect(points[i].X - IconSize / 2, IconTop, IconSize, IconSize));
+            Put(i == 0 ? "Now" : Formatting.Hour(h.Time, culture), HourTop, i == 0 ? Ink.SemiBold : Ink.Regular, 12, i == 0 ? Tone.Ink : Tone.Ash);
         }
     }
 }

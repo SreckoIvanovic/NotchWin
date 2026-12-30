@@ -14,6 +14,8 @@ internal static class Ink
     private static Typeface Face(string family, FontWeight weight) =>
         new(new FontFamily(family), FontStyles.Normal, weight, FontStretches.Normal);
 
+    public static Color FromArgb(uint c) => System.Windows.Media.Color.FromArgb((byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c);
+
     /// <param name="rgb">0xRRGGBB</param>
     public static Color Color(int rgb, double opacity = 1) =>
         System.Windows.Media.Color.FromArgb((byte)Math.Round(255 * opacity), (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);

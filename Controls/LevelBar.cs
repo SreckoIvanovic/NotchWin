@@ -4,12 +4,10 @@ using System.Windows.Media;
 
 namespace NotchWin.Controls;
 
-/// <summary>A wide slider that carries its own icon, name and value. The text turns dark where the bar is filled.</summary>
+/// <summary>A wide slider that carries its own icon, name and value. The text changes its color where the bar is filled.</summary>
 internal sealed class LevelBar : DragBar
 {
     private const double Corner = 14, IconEnd = 40;
-    private static readonly Brush Track = Ink.Of(0x1F1F23), Fill = Ink.Of(0xFFFFFF), DimFill = Ink.Of(0x6E6E77);
-    private static readonly Brush OnTrack = Ink.Of(0xFFFFFF), OnFill = Ink.Of(0x000000);
 
     public string Label { get; set; } = "";
 
@@ -60,13 +58,14 @@ internal sealed class LevelBar : DragBar
     {
         double w = ActualWidth, h = ActualHeight, x = Math.Clamp(Value, 0, 1) * w;
         var box = new Rect(0, 0, w, h);
-        dc.DrawRoundedRectangle(Track, null, box, Corner, Corner);
-        Write(dc, OnTrack);
+        var colors = Palette.Of(this);
+        dc.DrawRoundedRectangle(colors[Tone.Smoke], null, box, Corner, Corner);
+        Write(dc, colors[Tone.Ink]);
         if (x < 0.5) return;
         dc.PushClip(new RectangleGeometry(box, Corner, Corner));
-        dc.DrawRectangle(Off ? DimFill : Fill, null, new Rect(0, 0, x, h));
+        dc.DrawRectangle(colors[Off ? Tone.Muted : Tone.Ink], null, new Rect(0, 0, x, h));
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, x, h)));
-        Write(dc, OnFill);
+        Write(dc, colors[Tone.OnInk]);
         dc.Pop();
         dc.Pop();
     }

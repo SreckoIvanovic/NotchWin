@@ -9,8 +9,6 @@ namespace NotchWin.Controls;
 internal sealed class SwitchTile : ToggleButton
 {
     private const double Corner = 22, Circle = 43, Gap = 12, TextLeft = 68, IconSize = 19;
-    private static readonly Brush Card = Ink.Of(0x1B1B1E), CardUnderMouse = Ink.Of(0x26262A), CircleOff = Ink.Of(0x34343A);
-    private static readonly Brush NameInk = Ink.Of(0xFFFFFF), IconOff = Ink.Of(0xC4C4CB), StateInk = Ink.Of(0xA6A6AE);
     private static readonly ScaleTransform Pushed = new(0.97, 0.97);
     static SwitchTile() => Pushed.Freeze();
 
@@ -30,7 +28,7 @@ internal sealed class SwitchTile : ToggleButton
     public string Icon { get; set; } = "";
 
     /// <summary>Of the circle while the switch is on.</summary>
-    public Brush Color { get; set; } = Brushes.White;
+    public Tone Color { get; set; }
 
     /// <summary>Of the icon while the switch is on.</summary>
     public Brush IconColor { get; set; } = Brushes.White;
@@ -80,17 +78,18 @@ internal sealed class SwitchTile : ToggleButton
 
     protected override void OnRender(DrawingContext dc)
     {
-        dc.DrawRoundedRectangle(IsMouseOver && IsEnabled ? CardUnderMouse : Card, null, new Rect(RenderSize), Corner, Corner);
+        var colors = Palette.Of(this);
+        dc.DrawRoundedRectangle(colors[IsMouseOver && IsEnabled ? Tone.CardHover : Tone.Card], null, new Rect(RenderSize), Corner, Corner);
         if (!IsEnabled) dc.PushOpacity(0.45);
 
         var middle = new Point(Gap + Circle / 2, ActualHeight / 2);
-        Fade(CircleOff, IconOff, 1 - Lit);
-        Fade(Color, IconColor, Lit);
-        void Fade(Brush circle, Brush icon, double opacity)
+        Fade(colors[Tone.Knob], colors[Tone.KnobIcon], 1 - Lit, circleOpacity: 1);
+        Fade(colors[Color], IconColor, Lit, circleOpacity: Lit);
+        // The dark circle stays under the bright one, or both would let the card shine through halfway
+        void Fade(Brush circle, Brush icon, double opacity, double circleOpacity)
         {
             if (opacity <= 0) return;
-            // The dark circle stays under the bright one, or both would let the card shine through halfway
-            dc.PushOpacity(circle == CircleOff ? 1 : opacity);
+            dc.PushOpacity(circleOpacity);
             dc.DrawEllipse(circle, null, middle, Circle / 2, Circle / 2);
             dc.Pop();
             dc.PushOpacity(opacity);
@@ -98,8 +97,8 @@ internal sealed class SwitchTile : ToggleButton
             dc.Pop();
         }
 
-        Write(Label, Ink.SemiBold, 14, NameInk, 14);
-        Write(_state, Ink.Regular, 12.5, StateInk, 34);
+        Write(Label, Ink.SemiBold, 14, colors[Tone.Ink], 14);
+        Write(_state, Ink.Regular, 12.5, colors[Tone.Ash], 34);
         void Write(string text, Typeface face, double size, Brush brush, double top)
         {
             var t = Ink.Write(text, face, size, brush, this);

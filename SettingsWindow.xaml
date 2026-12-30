@@ -4,7 +4,7 @@
         Title="NotchWin Settings" Width="460" SizeToContent="Height"
         ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
         Icon="Assets/NotchWin.ico"
-        Background="Black" Foreground="{StaticResource Light}" UseLayoutRounding="True"
+        Background="Black" Foreground="{StaticResource Ink}" UseLayoutRounding="True"
         FontFamily="{StaticResource Text}" FontSize="14">
 
     <Window.Resources>
@@ -26,7 +26,7 @@
         </Style>
 
         <Style x:Key="Switch" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource Light}"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -65,7 +65,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="bg" Property="Background" Value="#55555D"/>
-                                <Setter Property="Foreground" Value="{StaticResource Light}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -97,8 +97,8 @@
         </Style>
 
         <Style x:Key="Field" TargetType="TextBox">
-            <Setter Property="Foreground" Value="{StaticResource Light}"/>
-            <Setter Property="CaretBrush" Value="{StaticResource Light}"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
             <Setter Property="SelectionBrush" Value="{StaticResource Iris}"/>
             <Setter Property="BorderBrush" Value="#77777F"/>
             <Setter Property="Template">
@@ -147,7 +147,7 @@
         <Border Style="{StaticResource Group}" Padding="16,14,16,12">
             <StackPanel>
                 <Grid>
-                    <Label Content="Weather _city" Target="{Binding ElementName=CityBox}" Foreground="{StaticResource Light}" Padding="0" VerticalAlignment="Center"/>
+                    <Label Content="Weather _city" Target="{Binding ElementName=CityBox}" Foreground="{StaticResource Ink}" Padding="0" VerticalAlignment="Center"/>
                     <Border Background="#2B2B30" CornerRadius="9" Padding="2" HorizontalAlignment="Right">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="CelsiusButton" Style="{StaticResource Unit}" Content="°C" Click="Unit_Click"

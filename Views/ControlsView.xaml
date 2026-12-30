@@ -14,10 +14,10 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <!-- The hyphen is one that no line breaks at -->
-        <c:SwitchTile x:Name="Wifi" Label="Wi&#x2011;Fi" Icon="&#xE701;" Color="{StaticResource Blue}" AutomationProperties.Name="Wi-Fi"/>
-        <c:SwitchTile x:Name="Bluetooth" Grid.Column="2" Label="Bluetooth" Icon="&#xE702;" Color="{StaticResource Blue}" AutomationProperties.Name="Bluetooth"/>
-        <c:SwitchTile x:Name="KeepAwake" Grid.Row="2" Label="Keep awake" Icon="&#xEC32;" Color="{StaticResource Orange}" AutomationProperties.Name="Keep awake"/>
-        <c:SwitchTile x:Name="BatterySaver" Grid.Row="2" Grid.Column="2" Label="Battery saver" Color="{StaticResource Yellow}" IconColor="Black"
+        <c:SwitchTile x:Name="Wifi" Label="Wi&#x2011;Fi" Icon="&#xE701;" Color="Blue" AutomationProperties.Name="Wi-Fi"/>
+        <c:SwitchTile x:Name="Bluetooth" Grid.Column="2" Label="Bluetooth" Icon="&#xE702;" Color="Blue" AutomationProperties.Name="Bluetooth"/>
+        <c:SwitchTile x:Name="KeepAwake" Grid.Row="2" Label="Keep awake" Icon="&#xEC32;" Color="Orange" AutomationProperties.Name="Keep awake"/>
+        <c:SwitchTile x:Name="BatterySaver" Grid.Row="2" Grid.Column="2" Label="Battery saver" Color="Yellow" IconColor="Black"
                       AutomationProperties.Name="Battery saver"/>
     </Grid>
 </UserControl>

@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using NotchWin.Controls;
 using NotchWin.Services;
 
@@ -75,7 +76,7 @@ internal sealed partial class FilesView : UserControl
         {
             _expecting = value;
             DropTitle.Text = value ? "Let go to keep them here" : "Drop files here";
-            DropOutline.Stroke = value ? (Brush)FindResource("Light") : new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x5E));
+            Palette.Paint(DropOutline, Shape.StrokeProperty, value ? Tone.Ink : Tone.Dash);
             ShowShelfOrZone();
         }
     }

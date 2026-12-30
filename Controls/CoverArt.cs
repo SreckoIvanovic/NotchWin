@@ -9,10 +9,6 @@ internal sealed class CoverArt : FrameworkElement
 {
     public const double Small = 22, Big = 146;
 
-    private static readonly Brush Empty = Ink.Of(0x1F1F23), Note = Ink.Of(0x7E7E87);
-    private static readonly Pen Edge = new(Ink.Of(0xFFFFFF, 0.10), 1);
-    static CoverArt() => Edge.Freeze();
-
     private ImageBrush? _now, _before;
     private double _side = Small, _blend = 1;
 
@@ -62,14 +58,15 @@ internal sealed class CoverArt : FrameworkElement
             dc.Pop();
         }
         // Keeps a black cover from melting into the notch
-        dc.DrawRoundedRectangle(null, Edge, Rect.Inflate(box, -0.5, -0.5), r - 0.5, r - 0.5);
+        dc.DrawRoundedRectangle(null, new Pen(Palette.Of(this).Thin(Tone.Ink, 0.10), 1), Rect.Inflate(box, -0.5, -0.5), r - 0.5, r - 0.5);
     }
 
     private void Draw(DrawingContext dc, ImageBrush? picture, Rect box, double r, double grown)
     {
-        dc.DrawRoundedRectangle(picture ?? Empty, null, box, r, r);
+        var colors = Palette.Of(this);
+        dc.DrawRoundedRectangle(picture ?? (Brush)colors[Tone.Smoke], null, box, r, r);
         if (picture != null) return;
-        var note = Ink.Write("\uE8D6", Ink.Icons, 11 + 33 * grown, Note, this);
+        var note = Ink.Write("\uE8D6", Ink.Icons, 11 + 33 * grown, colors[Tone.Faint], this);
         dc.DrawText(note, new Point((box.Width - note.Width) / 2, (box.Height - note.Height) / 2));
     }
 }

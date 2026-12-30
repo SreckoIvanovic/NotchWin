@@ -7,7 +7,7 @@
             <Grid Width="120" HorizontalAlignment="Left">
                 <StackPanel VerticalAlignment="Top" Margin="0,-6,0,0">
                     <TextBlock x:Name="CountText" Style="{StaticResource Figure}"/>
-                    <TextBlock x:Name="CountLabel" Style="{StaticResource Body}" Foreground="{StaticResource Ash}"/>
+                    <TextBlock x:Name="CountLabel" Style="{StaticResource Body}" Foreground="{DynamicResource Ash}"/>
                 </StackPanel>
                 <Button Style="{StaticResource TextButton}" Content="Clear all" HorizontalAlignment="Left" VerticalAlignment="Bottom" Click="Clear_Click"/>
             </Grid>
@@ -31,7 +31,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Width="31" Height="31" CornerRadius="8" HorizontalAlignment="Left" Background="{StaticResource Smoke}">
+                                <Border Width="31" Height="31" CornerRadius="8" HorizontalAlignment="Left" Background="{DynamicResource Smoke}">
                                     <Border CornerRadius="8">
                                         <Border.Background>
                                             <ImageBrush ImageSource="{Binding Icon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -43,14 +43,14 @@
                                     <TextBlock Text="{Binding Line}" Style="{StaticResource Caption}" FontSize="12.5"/>
                                 </StackPanel>
                                 <TextBlock x:Name="time" Grid.Column="2" Text="{Binding When}" Style="{StaticResource Caption}" FontSize="11.5"
-                                           Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="12,6,0,0"/>
+                                           Foreground="{DynamicResource Faint}" VerticalAlignment="Top" Margin="12,6,0,0"/>
                                 <Button x:Name="remove" Grid.Column="2" Style="{StaticResource SmallIconButton}" Content="&#xE711;" Visibility="Hidden"
                                         HorizontalAlignment="Right" AutomationProperties.Name="Delete this notification" Click="Remove_Click"/>
                             </Grid>
                         </Border>
                         <DataTemplate.Triggers>
                             <Trigger SourceName="row" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="row" Property="Background" Value="{StaticResource Smoke}"/>
+                                <Setter TargetName="row" Property="Background" Value="{DynamicResource Smoke}"/>
                                 <Setter TargetName="remove" Property="Visibility" Value="Visible"/>
                                 <Setter TargetName="time" Property="Visibility" Value="Hidden"/>
                             </Trigger>
@@ -63,7 +63,7 @@
         <StackPanel x:Name="None" VerticalAlignment="Center" Margin="0,0,0,6">
             <TextBlock x:Name="NoneTitle" Text="No notifications" Style="{StaticResource Strong}" FontFamily="{StaticResource Display}" FontSize="19"/>
             <TextBlock x:Name="AccessText" Text="Turn on notification access in Windows Settings to see them here." Style="{StaticResource Body}"
-                       Foreground="{StaticResource Ash}" Margin="0,4,0,0"/>
+                       Foreground="{DynamicResource Ash}" Margin="0,4,0,0"/>
             <Button x:Name="AccessButton" Style="{StaticResource TextButton}" Content="Open Windows Settings" HorizontalAlignment="Left"
                     Margin="0,14,0,0" Click="Access_Click"/>
         </StackPanel>

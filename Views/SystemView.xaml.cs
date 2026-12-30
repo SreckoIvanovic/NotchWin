@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using NotchWin.Controls;
 using NotchWin.Services;
 
@@ -29,7 +28,7 @@ internal sealed partial class SystemView : UserControl
         CpuLine.Show(s.CpuHistory, SystemStats.HistorySeconds);
 
         MemoryText.Text = s.RamPercent + "%";
-        MemoryMeter.Show(s.RamPercent / 100.0, (Brush)FindResource("Iris"));
+        MemoryMeter.Show(s.RamPercent / 100.0, Tone.Iris);
         MemoryDetail.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.0} of {1:0} GB", s.MemUsedGB, s.MemTotalGB);
 
         bool battery = s.BatteryPercent >= 0;
@@ -39,7 +38,7 @@ internal sealed partial class SystemView : UserControl
         if (!battery) return;
         BatteryText.Text = s.BatteryPercent + "%";
         bool low = !s.Charging && s.BatteryPercent <= BatteryIcon.LowPercent;
-        BatteryMeter.Show(s.BatteryPercent / 100.0, (Brush)FindResource(saver ? "Yellow" : low ? "Alert" : "Green"));
+        BatteryMeter.Show(s.BatteryPercent / 100.0, saver ? Tone.Yellow : low ? Tone.Alert : Tone.Green);
         BatteryDetail.Text = Describe(s.PluggedIn, s.Charging, s.BatteryPercent, s.TimeLeft);
     }
 

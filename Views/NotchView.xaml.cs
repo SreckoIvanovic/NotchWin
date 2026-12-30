@@ -199,7 +199,7 @@ internal sealed partial class NotchView : UserControl
         _hasWeather = w.HasData;
         if (w.HasData)
         {
-            SkyMark.Source = WeatherIcons.For(w.Kind, w.IsDay);
+            SkyMark.Source = WeatherIcons.For(w.Kind, w.IsDay, Palette.Of(this));
             DegreesMark.Text = Formatting.Degrees(w.Temperature, fahrenheit);
         }
         _skyColor = WeatherIcons.Sky(w.Kind, w.IsDay);

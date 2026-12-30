@@ -36,7 +36,7 @@ internal sealed partial class MusicView : UserControl
         // Everything keeps its place while there is no music, so nothing jumps when it starts
         _idle = !track.HasTrack && !track.Playing;
         TitleText.Text = _idle ? "Not playing" : track.Title.Length == 0 && (track.HasTrack || track.Unnamed) ? "Unknown title" : track.Title;
-        TitleText.Foreground = (Brush)FindResource(_idle ? "Ash" : "Light");
+        Palette.Paint(TitleText, TextBlock.ForegroundProperty, _idle ? Tone.Ash : Tone.Ink);
         ArtistText.Text = track.Artist;
 
         PlayIcon.Data = track.Playing ? PauseShape : PlayShape;
@@ -47,7 +47,8 @@ internal sealed partial class MusicView : UserControl
 
         void Toggle(Button button, UIElement dot, bool on, bool possible)
         {
-            button.Foreground = on ? accent : (Brush)FindResource("Ash");
+            if (on) button.Foreground = accent;
+            else Palette.Paint(button, ForegroundProperty, Tone.Ash);
             ((System.Windows.Shapes.Ellipse)dot).Fill = accent;
             dot.Visibility = on ? Visibility.Visible : Visibility.Hidden;
             button.IsEnabled = possible;

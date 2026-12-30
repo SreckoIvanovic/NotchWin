@@ -12,9 +12,10 @@ public sealed class Settings
 
     public string City { get; set; } = "";
 
+    /// <summary>Where the settings and the log are. Tests use a folder of their own.</summary>
     // The Store (MSIX) build keeps its files in the package's own LocalState folder, a real path that people can
     // open. Writes to %APPDATA% would be redirected by the package, so the file would not be where it seems to be.
-    public static readonly string Dir = NativeMethods.IsPackaged()
+    public static string Dir { get; internal set; } = NativeMethods.IsPackaged()
         ? Windows.Storage.ApplicationData.Current.LocalFolder.Path
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NotchWin");
     public static string FilePath => Path.Combine(Dir, "settings.json");
@@ -183,7 +184,7 @@ public static class AutoStart
 
 public static class Log
 {
-    private static readonly string FilePath = Path.Combine(Settings.Dir, "log.txt");
+    private static string FilePath => Path.Combine(Settings.Dir, "log.txt");
     private static readonly object Gate = new();
 
     public static void Write(string msg)

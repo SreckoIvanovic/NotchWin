@@ -225,7 +225,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ChooseRenderer()
     {
-        if (HwndSource.FromHwnd(_hwnd)?.CompositionTarget is not { } target) return;
+        if (_hwnd == IntPtr.Zero || HwndSource.FromHwnd(_hwnd)?.CompositionTarget is not { } target) return;
         var now = DateTime.UtcNow;
         if (Notch.Mode != NotchMode.Closed || Notch.Touched) _largeUntil = now + TimeSpan.FromSeconds(3);
         var mode = now < _largeUntil ? RenderMode.Default : RenderMode.SoftwareOnly;
@@ -341,6 +341,7 @@ public partial class MainWindow : Window
     private DateTime? _outsideSince, _insideSince, _bannerUntil;
     private DateTime _keepOpenUntil, _pointerMoved;
     private Point _pointer;
+    private Point? _leftAt; // where the mouse was when something came down onto it, as long as it stays there
 
     private void PollPointer()
     {
@@ -367,6 +368,7 @@ public partial class MainWindow : Window
     internal void FollowPointer(Point p, bool pressed, DateTime now)
     {
         if (p != _pointer) (_pointer, _pointerMoved) = (p, now);
+        if (_leftAt is { } place && (p - place).Length > 4) _leftAt = null;
 
         // Windows puts its snap layouts at the top of the display while a window is dragged there
         bool nearby = p.Y < 160 && Math.Abs(p.X - Notch.Width / 2) < 420;
@@ -409,7 +411,7 @@ public partial class MainWindow : Window
             _insideSince = null;
             _bannerUntil = now + BannerTime;
         }
-        else if (inside)
+        else if (inside && _leftAt == null)
         {
             // Resting on a banner opens the tab that has more about it
             StopRinging();
@@ -433,11 +435,20 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// What comes by itself can come down onto a mouse that somebody has left up there, on the tabs of a browser for example.
+    /// That isn't pointing at it. It is once they move the mouse, or if it was on the notch before.
+    /// </summary>
+    private void LeavePointer()
+    {
+        if (_leftAt == null && !(_shown && Notch.Pill.Contains(_pointer))) _leftAt = _pointer;
+    }
+
     private void FollowPointerOverPill(Point p, Rect pill, bool pressed, DateTime now)
     {
         // Hidden, only the very edge of the display brings it back, and nothing does over a fullscreen window
         if (!_shown) pill.Height = _front == Front.Fullscreen ? 0 : 3;
-        bool over = pill.Height > 0 && pill.Contains(p);
+        bool over = _leftAt == null && pill.Height > 0 && pill.Contains(p);
         Notch.Touched = over && !_aside && _shown;
         if (over) ChooseRenderer();
         if (!_gate.Update(over, pressed, movingWindow: _aside, _shown ? HoverDelay : RevealDelay, now)) return;
@@ -862,9 +873,10 @@ public partial class MainWindow : Window
     private bool _awakeIsNews;
 
     /// <param name="message">Null when there is nothing to say.</param>
-    private void Say(Message? message)
+    internal void Say(Message? message)
     {
         if (message == null || !_settings.Messages || _hidden || _locked || Undisturbed || Notch.Mode != NotchMode.Closed) return;
+        LeavePointer();
         Notch.Say(message);
         _messageUntil = DateTime.UtcNow + MessageTime;
         ApplyVisibility();
@@ -918,8 +930,9 @@ public partial class MainWindow : Window
     }
 
     /// <param name="tab">The one that has more about it. Only notifications come from outside and can be deleted.</param>
-    private void ShowBanner(NotifItem item, NotchTab? tab, TimeSpan time)
+    internal void ShowBanner(NotifItem item, NotchTab? tab, TimeSpan time)
     {
+        LeavePointer();
         bool fromOutside = tab == NotchTab.Notifications;
         (_bannerItem, _bannerTab) = (fromOutside ? item : null, tab);
         Notch.ShowBanner(item, canRemove: fromOutside);

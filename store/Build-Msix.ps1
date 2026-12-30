@@ -19,7 +19,8 @@ $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\ma
 if (-not $makeappx) { throw 'makeappx.exe not found: install the Windows SDK.' }
 
 Write-Host "Building NotchWin $version..." -ForegroundColor Cyan
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+# Only what this script makes itself: the folder also has earlier packages, the trailer and the screenshots
+foreach ($old in (Join-Path $out 'publish'), $layout) { if (Test-Path $old) { Remove-Item $old -Recurse -Force } }
 & dotnet publish (Join-Path $root 'NotchWin.csproj') -c Release -r win-x64 -o (Join-Path $out 'publish') --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 

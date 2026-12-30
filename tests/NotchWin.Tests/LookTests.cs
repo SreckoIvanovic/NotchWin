@@ -109,6 +109,17 @@ public class LookTests(WpfThread wpf)
     }
 
     [Fact]
+    public void A_fade_keeps_its_direction_until_it_is_gone()
+    {
+        var (blue, black) = (Color.FromRgb(20, 40, 90), Colors.Black);
+        var cover = new Fill(blue, Colors.Navy, black, Across: true);
+        Assert.True(cover.Toward(new Fill(black, black, black), 0.5).Across);
+        Assert.False(cover.Toward(Fill.Down(blue, black), 0.5).Across);
+        Assert.True(new Fill(black, black, black).Toward(cover, 0.5).Across);
+        Assert.Equal(cover, new Fill(black, black, black).Toward(cover, 1));
+    }
+
+    [Fact]
     public void The_hue_of_windows_stays_what_it_is()
     {
         var blue = Look.Of(Theme.Accent, new WindowsColors(Color.FromRgb(0x00, 0x63, 0xB1), false), false, null).Body.From;

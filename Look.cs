@@ -32,13 +32,16 @@ internal readonly record struct Fill(Color From, Color Middle, Color To, bool Ac
         return Color.FromArgb(M(a.A, b.A), M(a.R, b.R), M(a.G, b.G), M(a.B, b.B));
     }
 
+    /// <summary>One color, so it fades in no direction.</summary>
+    private bool Plain => From == Middle && Middle == To;
+
     /// <summary>On the way to another one.</summary>
     public Fill Toward(Fill to, double t) =>
-        t >= 1 ? to : new(Blend(From, to.From, t), Blend(Middle, to.Middle, t), Blend(To, to.To, t), to.Across);
+        t >= 1 ? to : new(Blend(From, to.From, t), Blend(Middle, to.Middle, t), Blend(To, to.To, t), to.Plain ? Across : to.Across);
 
     public Brush Brush()
     {
-        if (From == Middle && Middle == To) return Ink.Of(From);
+        if (Plain) return Ink.Of(From);
         var fade = new LinearGradientBrush(new GradientStopCollection { new(From, 0), new(Middle, 0.5), new(To, 1) },
             new Point(0, 0), Across ? new Point(1, 0.35) : new Point(0, 1));
         fade.Freeze();

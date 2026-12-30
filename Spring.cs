@@ -8,6 +8,9 @@ internal sealed class Spring
     public double Stiffness = 280;
     public double Damping = 26;
 
+    /// <summary>How close to the target counts as arrived: a twentieth of a pixel, or less for opacity and scale.</summary>
+    public double Precision = 0.05;
+
     public Spring(double value) { Value = Target = value; }
 
     public void Step(double dt)
@@ -23,7 +26,7 @@ internal sealed class Spring
         }
     }
 
-    public bool Settled => Math.Abs(Target - Value) < 0.05 && Math.Abs(Velocity) < 0.5;
+    public bool Settled => Math.Abs(Target - Value) < Precision && Math.Abs(Velocity) < Precision * 10;
 
     public void Snap() { Value = Target; Velocity = 0; }
 }

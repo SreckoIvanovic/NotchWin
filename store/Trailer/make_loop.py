@@ -1,7 +1,10 @@
-"""Turns the pictures of the short tour into the animation at the top of the README.
+"""Turns the pictures of the short tour into the animation at the top of the README, and into the same in 16:9 for my profile.
 
     dotnet run -c Release --project store/Trailer -- loop store/out/loop
     python store/Trailer/make_loop.py store/out/loop docs/notchwin.webp
+
+    dotnet run -c Release --project store/Trailer -- loop store/out/loop-wide wide
+    python store/Trailer/make_loop.py store/out/loop-wide docs/notchwin-wide.webp
 
 Needs Pillow, because Windows itself can't write animated WebP files.
 """

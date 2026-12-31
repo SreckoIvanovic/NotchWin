@@ -31,8 +31,8 @@ internal static class Program
             case ["pictures", var store, var readme]:
                 Pictures.Save(Directory.CreateDirectory(store).FullName, Directory.CreateDirectory(readme).FullName);
                 return 0;
-            case ["loop", var folder]:
-                Film.Loop(Directory.CreateDirectory(folder).FullName);
+            case ["loop", var folder, .. var shape]:
+                Film.Loop(Directory.CreateDirectory(folder).FullName, wide: shape is ["wide"]);
                 return 0;
             case ["sound", var file]:
                 Film.Record(file);
@@ -51,7 +51,7 @@ internal static class Program
                 Console.WriteLine("""
                     film <folder>                      the trailer for the Store and a smaller one to share
                     pictures <store> <readme>          the screenshots and the other pictures, in two folders
-                    loop <folder>                      the pictures for make_loop.py
+                    loop <folder> [wide]               the pictures for make_loop.py
                     sound <wav>                        only what can be heard in it
                     look <folder> <seconds ...>        only single pictures of it
                     peek <mp4> <folder> <seconds ...>  single pictures out of a finished file

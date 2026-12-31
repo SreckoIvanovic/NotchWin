@@ -72,10 +72,10 @@ internal static class Film
         Draw(t => 0.55 + 0.4 * Math.Sin(t * 9), wanted.Contains, wanted.Max() + 1, (i, picture) => Stills.Save(picture.Clone(), Path.Combine(folder, $"{i / (double)Scene.Fps:00.00}.png")));
     }
 
-    /// <summary>The short tour for the README, 30 pictures a second and only the part around the notch. See make_loop.py.</summary>
-    public static void Loop(string folder)
+    /// <summary>The short tour, 30 pictures a second and only the part around the notch: low for the README, or in the shape of a film. See make_loop.py.</summary>
+    public static void Loop(string folder, bool wide)
     {
-        var view = new Int32Rect(420, 0, 1080, 400);
+        var view = wide ? new Int32Rect(448, 0, 1024, 576) : new Int32Rect(420, 0, 1080, 400);
         Draw(t => 0.55 + 0.4 * Math.Sin(t * 9), i => i % 2 == 0, (int)(Story.LoopLength * Scene.Fps), (i, picture) => Stills.Save(new CroppedBitmap(picture, view), Path.Combine(folder, $"{i / 2:000}.png")), loop: true);
     }
 

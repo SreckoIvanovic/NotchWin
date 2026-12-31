@@ -20,7 +20,8 @@ The film takes about two minutes. Everything it needs comes with Windows and .NE
 | `NotchWin-trailer-small.mp4` | GitHub, chats: 1280 × 720, small enough for the 10 MB that GitHub takes. `docs/trailer.mp4` is a copy of it |
 | `soundtrack.wav` | The sound on its own |
 
-The animation at the top of the README is a second, shorter film without words. `make_loop.py` says how to make it.
+The animation at the top of the README is a second, shorter film without words. `docs/notchwin-wide.webp` is the same in 16:9, for
+my GitHub profile. `make_loop.py` says how to make both.
 
 ## Changing it
 

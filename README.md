@@ -85,7 +85,13 @@ Or download the standalone version:
 In it is a single self-contained file, .NET included, with nothing else to install. Unpack it, run it and the notch appears at the top of your screen. `NotchWin.exe` in the same place is that file as it is (200 MB).
 Windows SmartScreen may warn that the publisher is unknown, because the app is not code-signed: click **More info → Run anyway**.
 
-Or install it with [Scoop](https://scoop.sh):
+Or install it with [winget](https://learn.microsoft.com/windows/package-manager/winget/), which is part of Windows. Then open a new terminal and start it with `notchwin`:
+
+```powershell
+winget install SreckoIvanovic.NotchWin
+```
+
+Or with [Scoop](https://scoop.sh):
 
 ```powershell
 scoop bucket add sreckoivanovic https://github.com/SreckoIvanovic/scoop-bucket
